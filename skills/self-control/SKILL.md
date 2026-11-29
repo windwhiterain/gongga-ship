@@ -311,10 +311,13 @@ you never pause is a loop.
 |---|---|---|---|
 | `prompt` | named (`--prompt`) | no | the standing instruction; omitted re-states only the state of the goal already there |
 | `session` | named (`--session`), kind `session` | no | whose goal; omitted is the caller's own |
-| `paused` | named (`--paused`) | no | `true` keeps the prompt and starts no turn; `false` continues a paused goal at once |
+| `paused` | named (`--paused`) | no | omitted is `false`: the goal runs, and a paused one continues at once. `true` keeps the prompt and starts no turn |
 
 A goal has two states, `running` and `paused`, and one of each per session. `paused` is
 the switch; there is no token count and no look at how long it has run.
+
+The switch is written on every call and defaults to `false`, so a `set_goal` that says
+nothing about it asks for a running goal -- it does not leave a paused one paused.
 
 **Pause it when the goal is done, or when you are blocked.** Those are the two answers the
 goal notice asks for, and a turn that ends without pausing the goal starts another one.
