@@ -214,7 +214,8 @@ gongga-cli '{"name":"set_session","args":{"id":"work/child","ctx_limit":"40%"}}'
 Deletes the session's channels (their programs end), its background jobs, its
 subscriptions, its pending task rows and its transcript. A running turn is interrupted
 first, so nothing is left owing a reply. A path deletes every session below it and
-answers `deleted N session(s) under "<path>": ...`.
+answers `deleted N session(s) under "<path>": ...`; a row it could not delete makes the
+call a refusal (`ok=false`) with `N session(s) were left in place` naming each one.
 
 ```bash
 gongga-cli '{"name":"del_session","args":{"path":"work/child"}}'
