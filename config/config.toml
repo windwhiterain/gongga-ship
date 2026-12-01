@@ -691,3 +691,10 @@ sentence = '''A list of hunks, each `{"old": ..., "new": ...}`. `old` is a list 
 [[tool.edit.parameters]]
 name = "all"
 sentence = '''Replace every occurrence of a single-segment `old` instead of insisting it occurs once. Refused with more than one segment: an elided span has no repeat to speak of.'''
+
+[tool.rename]
+cmd = "rename"
+# The workspace edit changes files, so a session that only looks refuses it.
+writes = true
+offered = true
+summary = '''Rename the symbol at one line everywhere its language server says it is used. The server's workspace edit is applied and every changed file is reported; read the diff afterwards. Use `at` or `column` to name the symbol, and `language` when the project speaks several.'''
