@@ -34,6 +34,7 @@ Use the system CLI for readiness and LSP work:
 ```text
 gongga-lsp wait-ready --project <root> --language rust
 gongga-lsp request --project <root> --language rust <method> <params-json>
+gongga-lsp rename --project <root> --language rust <path> <line> <new-name>
 gongga-lsp wait-closed --project <root> --language rust
 ```
 
