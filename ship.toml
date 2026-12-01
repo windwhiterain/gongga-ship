@@ -115,8 +115,3 @@ function = "write"
 name = "edit"
 skill = "file"
 function = "edit"
-
-[[command]]
-name = "rename"
-skill = "lsp"
-function = "rename"
