@@ -1,33 +1,24 @@
 {
   "functions": {
-    "definition": {
+    "close": {
       "properties": {
-        "at": {
-          "type": "string"
-        },
-        "column": {
-          "type": "integer"
-        },
         "cwd": {
           "type": "string"
         },
         "language": {
           "type": "string"
         },
-        "line": {
-          "type": "integer"
-        },
-        "path": {
+        "project": {
           "type": "string"
         }
       },
       "required": [
-        "path",
-        "line"
+        "project",
+        "language"
       ],
       "type": "object"
     },
-    "diagnostics": {
+    "create": {
       "properties": {
         "cwd": {
           "type": "string"
@@ -35,173 +26,13 @@
         "language": {
           "type": "string"
         },
-        "path": {
+        "project": {
           "type": "string"
         }
       },
       "required": [
-        "path"
-      ],
-      "type": "object"
-    },
-    "document_symbols": {
-      "properties": {
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path"
-      ],
-      "type": "object"
-    },
-    "hover": {
-      "properties": {
-        "at": {
-          "type": "string"
-        },
-        "column": {
-          "type": "integer"
-        },
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "line": {
-          "type": "integer"
-        },
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "line"
-      ],
-      "type": "object"
-    },
-    "references": {
-      "properties": {
-        "at": {
-          "type": "string"
-        },
-        "column": {
-          "type": "integer"
-        },
-        "cwd": {
-          "type": "string"
-        },
-        "declaration": {
-          "type": "boolean"
-        },
-        "language": {
-          "type": "string"
-        },
-        "line": {
-          "type": "integer"
-        },
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "line"
-      ],
-      "type": "object"
-    },
-    "rename": {
-      "properties": {
-        "at": {
-          "type": "string"
-        },
-        "column": {
-          "type": "integer"
-        },
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "line": {
-          "type": "integer"
-        },
-        "new_name": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "line",
-        "new_name"
-      ],
-      "type": "object"
-    },
-    "request": {
-      "properties": {
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "method": {
-          "type": "string"
-        },
-        "params": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "method"
-      ],
-      "type": "object"
-    },
-    "status": {
-      "properties": {
-        "cwd": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "stop": {
-      "properties": {
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "workspace_symbols": {
-      "properties": {
-        "cwd": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "query": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "query"
+        "project",
+        "language"
       ],
       "type": "object"
     }

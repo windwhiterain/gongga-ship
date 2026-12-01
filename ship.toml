@@ -58,10 +58,7 @@
 # 19: `goal_notice` is required. A server that reads this protocol refuses to start on
 # content without it, because a goal turn with no words is a chain that spends a request
 # saying nothing; a protocol-18 server reads the same file and never asks for the name.
-# 20: the `lsp` skill calls `lsp_request`, `ls_lsp` and `del_lsp`, and its `rename`
-# command is a write. A server that reads 19 has none of those commands: it would
-# install this content and refuse every call, so it keeps the newest 19 commit.
-protocol = 20
+protocol = 19
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
