@@ -99,10 +99,9 @@ def request(
     params: typing.Optional[dict] = None,
     language: typing.Optional[str] = None,
     cwd: typing.Optional[str] = None,
-    wait: typing.Optional[int] = None,
 ):
     """Any LSP method, with the server's own result and no shaping."""
-    return _lsp.request(method, params, language, cwd, wait)
+    return _lsp.request(method, params, language, cwd)
 
 
 def status(cwd: typing.Optional[str] = None):

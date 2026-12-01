@@ -47,10 +47,9 @@ names before acting on it.
 ## The disk is what the server knows
 
 The harness sends each document as the disk holds it before asking about it. Write the
-file first, then ask. The first question on a large project waits for its index; a
-refusal saying the server is still starting or loading is not an answer about the
-code. Do something else and ask again, or ask once early in a task that will need the
-server.
+file first, then ask. The first question on a large project may wait for its index. A
+direct skill call waits for the server's answer; when you need a bounded wait, run the
+server command through `exec` as a channel, as below.
 
 ## Functions
 
@@ -69,9 +68,8 @@ server.
 - `rename(path, line, new_name, at=None, column=None, language=None, cwd=None)` --
   asks the server for the symbol's new name and applies its workspace edit. The answer
   lists every file changed and how many edits each took. Read the diff afterwards.
-- `request(method, params=None, language=None, cwd=None, wait=None)` -- any LSP method,
-  with the server's own result and no shaping. `wait` is milliseconds on this call,
-  never a limit on the server's work.
+- `request(method, params=None, language=None, cwd=None)` -- any LSP method, with the
+  server's own result and no shaping.
 - `status(cwd=None)` -- the project's languages and the servers running for them. It
   starts nothing.
 - `stop(language=None, cwd=None)` -- end one language's server, or the project's. The
@@ -80,6 +78,30 @@ server.
 Every function takes `cwd`, the project's directory when it is not the session's own.
 A path may name its machine as `remote://<peer>/...`; the files are read on that
 machine and the server runs there.
+
+## Waiting through a channel
+
+A server command has no `wait` argument. `exec` owns waiting: `bin = "gongga_cli"`
+selects the command route, and `args` are the words `gongga-cli` takes. Start the
+command with `wait: 0`, then read the same channel until it ends.
+
+```json
+{
+  "bin": "gongga_cli",
+  "args": ["{\"name\":\"lsp_request\",\"args\":{\"method\":\"textDocument/definition\",\"params\":{}}}"],
+  "id": "/lsp/definition/1",
+  "wait": 0
+}
+```
+
+A later call names only the channel and its wait:
+
+```json
+{"id": "/lsp/definition/1", "wait": 30000}
+```
+
+The command keeps running when the first call's wait ends. The channel's answer is
+the command's answer, and deleting the channel stops the command.
 
 ## Rename is a write
 

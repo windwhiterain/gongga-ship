@@ -19,19 +19,18 @@ class Refused(ValueError):
     """A call this skill will not make, said in one line to the caller."""
 
 
-def _connect(wait=None):
-    timeout = max(30.0, (wait or 30_000) / 1000.0 + 5.0)
+def _connect():
     try:
-        return gongga.connect(timeout=timeout)
+        return gongga.connect()
     except (gongga.GonggaError, OSError) as error:
         raise Refused(str(error)) from None
 
 
-def _call(method, params=None, language=None, cwd=None, wait=None):
-    server = _connect(wait)
+def _call(method, params=None, language=None, cwd=None):
+    server = _connect()
     try:
         arguments = {"method": method, "params": params or {}}
-        for name, value in (("language", language), ("cwd", cwd), ("wait", wait)):
+        for name, value in (("language", language), ("cwd", cwd)):
             if value is not None:
                 arguments[name] = value
         reply = server.call("lsp_request", **arguments)
@@ -472,8 +471,8 @@ def rename(path, line, new_name, at=None, column=None, language=None, cwd=None):
     return {"symbol": {"old": old_name, "new": new_name}, **_apply_workspace_edit(space, edit, resolved, text)}
 
 
-def request(method, params=None, language=None, cwd=None, wait=None):
-    return _call(method, params, language, cwd, wait)
+def request(method, params=None, language=None, cwd=None):
+    return _call(method, params, language, cwd)
 
 
 def status(cwd=None):

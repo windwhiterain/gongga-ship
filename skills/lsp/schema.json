@@ -162,9 +162,6 @@
         },
         "params": {
           "type": "object"
-        },
-        "wait": {
-          "type": "integer"
         }
       },
       "required": [

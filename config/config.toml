@@ -491,19 +491,19 @@ offered = true
 # enough for a program to say its first line) and returns whatever the program has said
 # by then. A read gives up only at the program's end or at the text
 # `[channel.<name>]` ends a reply with.
-summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; the `id` it answers by is how a later call speaks to it again, with no `bin`. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. Long output is capped, the whole of it kept in a file the answer names.'''
+summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. Long output is capped, the whole of it kept in a file the answer names.'''
 
 [[tool.exec.parameters]]
 name = "bin"
 positional = 1
 hint = "path"
-sentence = '''The program to run: a name on this machine's PATH, or a path to it. `bash`, `python`, `python3` and `powershell` are the names worth trying first. Omitted, this call speaks to the channel `id` names, as the program it was started as.'''
+sentence = '''The program to run: a name on this machine's PATH, or a path to it. `gongga_cli` selects the server-command route; it runs beside this server's home, not on the session's peer. `bash`, `python`, `python3` and `powershell` are the program names worth trying first. Omitted, this call speaks to the channel `id` names, as the program it was started as.'''
 
 [[tool.exec.parameters]]
 name = "args"
 type = "list[str]"
 positional = 2
-sentence = '''Its words, one per element: the program's arguments. Omitted, the words `[channel.<name>]` declares are used. Only a program about to start takes them; a call that speaks to a running channel passes none. A list of words, one per element, never a JSON-encoded string -- `exec` runs programs, not server cmds; a server cmd is run by the `gongga_cli` tool, its schema taught by a skill. On Windows a single word longer than about 8 KB is cut silently on its way to the program -- a limit of the shell's command line, not of this tool (measured: 8186 bytes) -- so a long script is not one word: start `bash -s` and send it through `input`, which reaches the program's stdin.'''
+sentence = '''Its words, one per element: the program's arguments, or the `gongga_cli` route's command-line words. Omitted, the words `[channel.<name>]` declares are used. Only a channel about to start takes them; a call that speaks to a running channel passes none. A list of words, one per element, never a JSON-encoded string -- for `gongga_cli`, pass one JSON `Cmd` string as the single word. On Windows a single word longer than about 8 KB is cut silently on its way to the program -- a limit of the shell's command line, not of this tool (measured: 8186 bytes) -- so a long script is not one word: start `bash -s` and send it through `input`, which reaches the program's stdin.'''
 
 [[tool.exec.parameters]]
 name = "input"
@@ -529,7 +529,7 @@ sentence = '''Read until this text appears, and answer with what came before it.
 name = "cwd"
 type = "optional[path]"
 hint = "path"
-sentence = '''Where the program starts, and which machine it runs on: a `remote://<machine>/<absolute path>` runs it there, a bare one here -- or on the session's own machine when it has a remote, in the session's directory. Omitted is the session's own directory and machine. A channel keeps the machine it was started on; this decides it once.'''
+sentence = '''Where the program starts, and which machine it runs on: a `remote://<machine>/<absolute path>` runs it there, a bare one here -- or on the session's own machine when it has a remote, in the session's directory. Omitted is the session's own directory and machine. A channel keeps the machine it was started on; this decides it once. The `gongga_cli` route ignores this and runs beside the server's home, because it addresses this server's command layer.'''
 
 [tool.wait]
 cmd = "wait"
