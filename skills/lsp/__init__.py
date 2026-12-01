@@ -28,9 +28,9 @@ def _package():
 
 def create(project: str, language: str, cwd: typing.Optional[str] = None):
     """Start or attach to a project's daemon without waiting for its handshake."""
-    return _package().create(project, language, cwd=cwd)
+    return _package().submit_create(project, language, cwd=cwd)
 
 
 def close(project: str, language: str, cwd: typing.Optional[str] = None):
     """Ask a project's daemon to stop without waiting for its exit."""
-    return _package().close(project, language, cwd=cwd)
+    return _package().submit_close(project, language, cwd=cwd)
