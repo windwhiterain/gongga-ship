@@ -72,8 +72,9 @@ max_output_chars = 8000
 # change: every *.py here is asked for its manifest, and what it
 # declares appears in the catalog like any other command.
 # dir = "scripts"
-# Interpreter. Commented out: one that answers `-V` is detected.
-# program = "/usr/bin/python3"
+# Runner. Commented out: `uv run --project <home>/ship/python python` is the default.
+# program = "/path/to/uv"
+# args = ["run", "--project", "/path/to/ship/python", "python"]
 
 [agent]
 # No step limit: a turn runs until the work is done.
