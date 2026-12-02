@@ -1578,8 +1578,34 @@ def repair_step_range(conn, home, done, session_id, turn, step, start_seq, end_s
         "AND r.call_id = c.call_id))",
         (session_id, start_seq, end_seq),
     ).fetchone()[0]
-    if drafts_left or calls_left:
-        raise RuntimeError("step repair left an unfinished draft or call")
+    wire_left = conn.execute(
+        "SELECT kind, display FROM messages "
+        "WHERE session_id = ? AND seq BETWEEN ? AND ? AND content IS NULL",
+        (session_id, start_seq, end_seq),
+    ).fetchall()
+    for kind, display in wire_left:
+        try:
+            value = json.loads(display)
+        except (TypeError, ValueError):
+            value = None
+        if wire_item(kind, value, home) is not None:
+            raise RuntimeError("step repair left a row without its wire item")
+    reasoning_left = conn.execute(
+        "SELECT EXISTS(SELECT 1 FROM messages WHERE session_id = ? AND seq BETWEEN ? AND ? "
+        "AND kind = 'reasoning' AND content IS NOT NULL "
+        "AND json_extract(content, '$.type') = 'reasoning' "
+        "AND (COALESCE(json_type(content, '$.content'), '') <> 'array' "
+        "OR COALESCE(json_type(content, '$.summary'), '') <> 'array'))",
+        (session_id, start_seq, end_seq),
+    ).fetchone()[0]
+    steps_left = conn.execute(
+        "SELECT EXISTS(SELECT 1 FROM messages WHERE session_id = ? AND seq BETWEEN ? AND ? "
+        "AND json_valid(display) AND ((turn IS NULL AND json_extract(display, '$.turn') IS NOT NULL) "
+        "OR (step IS NULL AND json_extract(display, '$.step') IS NOT NULL)))",
+        (session_id, start_seq, end_seq),
+    ).fetchone()[0]
+    if drafts_left or calls_left or reasoning_left or steps_left:
+        raise RuntimeError("step repair left an unfinished transcript invariant")
     return repaired
 
 
