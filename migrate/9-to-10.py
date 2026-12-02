@@ -3,8 +3,11 @@
 
 Version 10 removes the Rust store-schema revision. The home's `version` file is
 therefore the only migration version, and this step owns every schema change and
-historical row repair that the removed Rust pass performed. It runs before the
-server opens the database and is idempotent: a failed step is run again.
+historical row repair that the removed Rust pass performed. Repair is step-scoped:
+old rows are grouped into steps, only a step that violates a repair invariant is
+repaired, and every step is marked complete only after those invariants hold. It
+runs before the server opens the database and is idempotent: a failed step is run
+again.
 """
 
 import argparse
@@ -144,6 +147,21 @@ CREATE TABLE IF NOT EXISTS sessions (
     answer_headers_ms INTEGER
 );
 CREATE INDEX IF NOT EXISTS sessions_by_status ON sessions(status);
+
+CREATE TABLE IF NOT EXISTS steps (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    turn       INTEGER NOT NULL,
+    step       INTEGER NOT NULL,
+    start_seq  INTEGER NOT NULL,
+    end_seq    INTEGER,
+    completed  INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    UNIQUE (session_id, turn, step, start_seq)
+);
+CREATE INDEX IF NOT EXISTS steps_by_session ON steps(session_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS steps_one_incomplete
+    ON steps(session_id) WHERE completed = 0;
 
 -- SPEC's Goal: the standing instruction a session keeps answering. One row per
 -- session, so the table's primary key is the session and a second `set_goal` is an
@@ -713,6 +731,21 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_by_status ON sessions(status);
 
+CREATE TABLE IF NOT EXISTS steps (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    turn       INTEGER NOT NULL,
+    step       INTEGER NOT NULL,
+    start_seq  INTEGER NOT NULL,
+    end_seq    INTEGER,
+    completed  INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    UNIQUE (session_id, turn, step, start_seq)
+);
+CREATE INDEX IF NOT EXISTS steps_by_session ON steps(session_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS steps_one_incomplete
+    ON steps(session_id) WHERE completed = 0;
+
 -- SPEC's Goal: the standing instruction a session keeps answering. One row per
 -- session, so the table's primary key is the session and a second `set_goal` is an
 -- update of the same goal rather than a second one. No foreign key: `del_session`
@@ -1234,17 +1267,21 @@ def interrupted_call(home):
     return f"<harness>{text}</harness>"
 
 
-def message_insert(conn, session_id, kind, content, display, call_id, created_at):
+def message_insert(conn, session_id, kind, content, display, call_id, created_at, seq=None, turn=None, step=None):
     have = columns(conn, "messages")
     names = ["session_id", "seq", "kind", "content", "display"]
-    placeholders = [
-        "?",
-        "(SELECT COALESCE(MAX(seq), 0) + 1 FROM messages WHERE session_id = ?)",
-        "?",
-        "?",
-        "?",
-    ]
-    values = [session_id, session_id, kind, content, display]
+    if seq is None:
+        placeholders = [
+            "?",
+            "(SELECT COALESCE(MAX(seq), 0) + 1 FROM messages WHERE session_id = ?)",
+            "?",
+            "?",
+            "?",
+        ]
+        values = [session_id, session_id, kind, content, display]
+    else:
+        placeholders = ["?", "?", "?", "?", "?"]
+        values = [session_id, seq, kind, content, display]
     if "call_id" in have:
         names.append("call_id")
         placeholders.append("?")
@@ -1252,11 +1289,11 @@ def message_insert(conn, session_id, kind, content, display, call_id, created_at
     if "turn" in have:
         names.append("turn")
         placeholders.append("?")
-        values.append(None)
+        values.append(turn)
     if "step" in have:
         names.append("step")
         placeholders.append("?")
-        values.append(None)
+        values.append(step)
     names.append("created_at")
     placeholders.append("?")
     values.append(created_at)
@@ -1281,13 +1318,15 @@ def settle_handover(conn, done):
     done.append(f"settled {len(notes)} handover note(s)")
 
 
-def seal_calls(conn, home, done):
+def seal_calls(conn, home, done, session_id, start_seq, end_seq):
     rows = conn.execute(
         "SELECT c.session_id, c.call_id, c.display FROM messages c "
-        "WHERE c.kind = 'tool_call' AND c.call_id IS NOT NULL AND NOT EXISTS ("
+        "WHERE c.session_id = ? AND c.seq BETWEEN ? AND ? "
+        "AND c.kind = 'tool_call' AND c.call_id IS NOT NULL AND NOT EXISTS ("
         "SELECT 1 FROM messages r WHERE r.session_id = c.session_id "
         "AND r.kind = 'tool_result' AND r.call_id = c.call_id) "
-        "ORDER BY c.session_id, c.seq"
+        "ORDER BY c.session_id, c.seq",
+        (session_id, start_seq, end_seq),
     ).fetchall()
     now = int(time.time() * 1000)
     output = interrupted_call(home)
@@ -1322,7 +1361,9 @@ def seal_calls(conn, home, done):
                 "WHERE session_id = ? AND call_id = ?",
                 (output, now, session_id, call_id),
             )
-    done.append(f"sealed {len(rows)} interrupted call(s)")
+    if rows:
+        done.append(f"sealed {len(rows)} interrupted call(s)")
+    return len(rows)
 
 
 def wire_item(kind, value, home):
@@ -1387,8 +1428,12 @@ def wire_item(kind, value, home):
     return None
 
 
-def backfill_wire_items(conn, home, done):
-    rows = conn.execute("SELECT id, kind, display FROM messages WHERE content IS NULL ORDER BY id").fetchall()
+def backfill_wire_items(conn, home, done, session_id, start_seq, end_seq):
+    rows = conn.execute(
+        "SELECT id, kind, display FROM messages "
+        "WHERE session_id = ? AND seq BETWEEN ? AND ? AND content IS NULL ORDER BY id",
+        (session_id, start_seq, end_seq),
+    ).fetchall()
     changed = 0
     for row_id, kind, display in rows:
         try:
@@ -1404,11 +1449,15 @@ def backfill_wire_items(conn, home, done):
         changed += 1
     if changed:
         done.append(f"backfilled {changed} wire item(s)")
+    return changed
 
 
-def repair_reasoning_items(conn, done):
+def repair_reasoning_items(conn, done, session_id, start_seq, end_seq):
     rows = conn.execute(
-        "SELECT id, content FROM messages WHERE kind = 'reasoning' AND content IS NOT NULL ORDER BY id"
+        "SELECT id, content FROM messages "
+        "WHERE session_id = ? AND seq BETWEEN ? AND ? "
+        "AND kind = 'reasoning' AND content IS NOT NULL ORDER BY id",
+        (session_id, start_seq, end_seq),
     ).fetchall()
     changed = 0
     for row_id, content in rows:
@@ -1431,6 +1480,154 @@ def repair_reasoning_items(conn, done):
             changed += 1
     if changed:
         done.append(f"repaired {changed} reasoning item(s)")
+    return changed
+
+
+def backfill_steps(conn, done, session_id, start_seq, end_seq):
+    changed = conn.execute(
+        "UPDATE messages SET turn = json_extract(display, '$.turn'), "
+        "step = json_extract(display, '$.step') "
+        "WHERE session_id = ? AND seq BETWEEN ? AND ? AND json_valid(display) "
+        "AND ((turn IS NULL AND json_extract(display, '$.turn') IS NOT NULL) "
+        "OR (step IS NULL AND json_extract(display, '$.step') IS NOT NULL))",
+        (session_id, start_seq, end_seq),
+    ).rowcount
+    if changed:
+        done.append(f"backfilled {changed} step label(s)")
+    return changed
+
+
+def settle_step_drafts(conn, home, done, session_id, turn, step, start_seq, end_seq):
+    rows = conn.execute(
+        "SELECT item_id, seq, part, text, summary FROM drafts "
+        "WHERE session_id = ? AND (seq BETWEEN ? AND ? OR (seq = 0 AND turn = ? AND step = ?)) "
+        "ORDER BY (seq = 0), seq, updated_at, item_id",
+        (session_id, start_seq, end_seq, turn, step),
+    ).fetchall()
+    changed = 0
+    now = int(time.time() * 1000)
+    for item_id, at, part, text, summary in rows:
+        if not text.strip() and not summary.strip():
+            continue
+        if part == "output":
+            display = {
+                "role": "assistant",
+                "text": text,
+                "interrupted": True,
+                "item_id": item_id,
+                "turn": turn,
+                "step": step,
+            }
+            kind = "text"
+        elif part == "reasoning":
+            parts = lambda value, name: [] if not value.strip() else [{"type": name, "text": value}]
+            item = {
+                "type": "reasoning",
+                "content": parts(text, "reasoning_text"),
+                "summary": parts(summary, "summary_text"),
+            }
+            if item_id:
+                item["id"] = item_id
+            display = {
+                "item": item,
+                "summary": summary if not text.strip() else text,
+                "interrupted": True,
+                "item_id": item_id,
+                "turn": turn,
+                "step": step,
+            }
+            kind = "reasoning"
+        else:
+            continue
+        content = wire_item(kind, display, home)
+        if content is None:
+            continue
+        encoded = json.dumps(display, ensure_ascii=False, separators=(",", ":"))
+        wire = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
+        if at > 0 and not conn.execute(
+            "SELECT EXISTS(SELECT 1 FROM messages WHERE session_id = ? AND seq = ?)",
+            (session_id, at),
+        ).fetchone()[0]:
+            message_insert(conn, session_id, kind, wire, encoded, None, now, seq=at, turn=turn, step=step)
+        else:
+            message_insert(conn, session_id, kind, wire, encoded, None, now, turn=turn, step=step)
+        changed += 1
+    conn.execute(
+        "DELETE FROM drafts WHERE session_id = ? AND (seq BETWEEN ? AND ? OR (seq = 0 AND turn = ? AND step = ?))",
+        (session_id, start_seq, end_seq, turn, step),
+    )
+    if changed:
+        done.append(f"settled {changed} draft(s)")
+    return changed
+
+
+def repair_step_range(conn, home, done, session_id, turn, step, start_seq, end_seq):
+    repaired = settle_step_drafts(conn, home, done, session_id, turn, step, start_seq, end_seq)
+    repaired += seal_calls(conn, home, done, session_id, start_seq, end_seq)
+    repaired += backfill_steps(conn, done, session_id, start_seq, end_seq)
+    repaired += backfill_wire_items(conn, home, done, session_id, start_seq, end_seq)
+    repaired += repair_reasoning_items(conn, done, session_id, start_seq, end_seq)
+    drafts_left = conn.execute(
+        "SELECT EXISTS(SELECT 1 FROM drafts WHERE session_id = ? AND (seq BETWEEN ? AND ? OR (seq = 0 AND turn = ? AND step = ?)))",
+        (session_id, start_seq, end_seq, turn, step),
+    ).fetchone()[0]
+    calls_left = conn.execute(
+        "SELECT EXISTS(SELECT 1 FROM messages c WHERE c.session_id = ? AND c.seq BETWEEN ? AND ? "
+        "AND c.kind = 'tool_call' AND c.call_id IS NOT NULL AND NOT EXISTS ("
+        "SELECT 1 FROM messages r WHERE r.session_id = c.session_id AND r.kind = 'tool_result' "
+        "AND r.call_id = c.call_id))",
+        (session_id, start_seq, end_seq),
+    ).fetchone()[0]
+    if drafts_left or calls_left:
+        raise RuntimeError("step repair left an unfinished draft or call")
+    return repaired
+
+
+def migrate_steps(conn, home, done):
+    if "steps" not in tables(conn):
+        return
+    if conn.execute("SELECT COUNT(*) FROM steps").fetchone()[0]:
+        return
+    rows = conn.execute(
+        "SELECT session_id, seq, turn, step FROM messages "
+        "WHERE turn IS NOT NULL AND step IS NOT NULL "
+        "UNION ALL "
+        "SELECT session_id, seq, turn, step FROM drafts "
+        "WHERE turn IS NOT NULL AND step IS NOT NULL "
+        "ORDER BY session_id, seq"
+    ).fetchall()
+    groups = []
+    current = None
+    for session_id, seq, turn, step in rows:
+        key = (session_id, turn, step)
+        if current is None or current["key"] != key:
+            current = {"key": key, "start": seq, "end": seq}
+            groups.append(current)
+        else:
+            current["start"] = min(current["start"], seq)
+            current["end"] = max(current["end"], seq)
+    repaired_steps = 0
+    for group in groups:
+        session_id, turn, step = group["key"]
+        start_seq, end_seq = group["start"], group["end"]
+        conn.execute(
+            "INSERT INTO steps (session_id, turn, step, start_seq, end_seq, completed, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 0, ?)",
+            (session_id, turn, step, start_seq, end_seq, int(time.time() * 1000)),
+        )
+        step_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        repaired = repair_step_range(conn, home, done, session_id, turn, step, start_seq, end_seq)
+        last_seq = conn.execute(
+            "SELECT COALESCE(MAX(seq), 0) FROM messages WHERE session_id = ?", (session_id,)
+        ).fetchone()[0]
+        conn.execute(
+            "UPDATE steps SET end_seq = ?, completed = 1 WHERE id = ?",
+            (max(end_seq, last_seq), step_id),
+        )
+        if repaired:
+            repaired_steps += 1
+    if groups:
+        done.append(f"registered {len(groups)} step(s), repaired {repaired_steps}")
 
 
 def widen_channel_session(conn, done):
@@ -1597,7 +1794,6 @@ def migrate(conn, home):
     conn.execute("DROP TABLE IF EXISTS detached_calls")
 
     if "step" not in columns(conn, "messages"):
-        seal_calls(conn, home, done)
         conn.execute("ALTER TABLE messages ADD COLUMN turn INTEGER")
         conn.execute("ALTER TABLE messages ADD COLUMN step INTEGER")
         conn.execute(
@@ -1616,9 +1812,6 @@ def migrate(conn, home):
     for column in ("bash", "cmd", "python", "code", "action"):
         add_column(conn, "subscriptions", column, f"ALTER TABLE subscriptions ADD COLUMN {column} TEXT", done)
 
-    backfill_wire_items(conn, home, done)
-    repair_reasoning_items(conn, done)
-
     for column in ("live_compact_requested", "live_compact_started"):
         drop_column(conn, "sessions", column, done)
     conn.execute(
@@ -1627,6 +1820,7 @@ def migrate(conn, home):
     )
     execute_script(conn, LIVE_SCHEMA)
     migrate_memory(conn, done)
+    migrate_steps(conn, home, done)
     execute_script(conn, SCHEMA)
     conn.commit()
     print("9-to-10: " + (", ".join(done) if done else "already version 10"))
