@@ -26,8 +26,8 @@ a mentor, whose transcript starts at 1 and runs on -- is left alone, because mov
 it would renumber transcript this step does not own.
 
 The triggers that forbid rewriting a context row and cutting anywhere but the tail
-are dropped here and left for the server to recreate when it opens the database;
-the migrator runs before that open. Running the step twice is a no-op.
+are dropped here; `9-to-10.py` recreates them after the earlier migrators finish.
+Running the step twice is a no-op.
 """
 
 import argparse
@@ -81,8 +81,7 @@ def main():
         if "messages" not in tables(conn):
             print("7-to-8: no messages table; nothing to migrate")
             return 0
-        # Dropped for the duration of this step only; the server recreates both with
-        # CREATE TRIGGER IF NOT EXISTS when it opens the database.
+        # 9-to-10.py recreates both after the earlier migrators finish.
         conn.execute("DROP TRIGGER IF EXISTS context_no_update")
         conn.execute("DROP TRIGGER IF EXISTS context_cut_tail_only")
         for sid in session_ids(conn):

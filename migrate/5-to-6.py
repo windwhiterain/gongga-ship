@@ -21,9 +21,9 @@ reference valid. The rows themselves -- id, payload, turn, step -- are carried
 across unchanged; only their seq moves.
 
 The BEFORE UPDATE trigger that forbids rewriting a context row is dropped for
-this step and left for the server to recreate when it opens the database; the
-migrator runs before that open. Running the step twice is a no-op: a session
-whose head is already in slots 1 and 2 is left alone.
+this step; `9-to-10.py` recreates it after the earlier migrators finish. Running the
+step twice is a no-op: a session whose head is already in slots 1 and 2 is left
+alone.
 """
 
 import argparse
@@ -88,7 +88,7 @@ def main():
             print("5-to-6: no messages table; nothing to migrate")
             return 0
         # The append-only guard would reject every seq rewrite. Drop it here;
-        # the server recreates it with CREATE TRIGGER IF NOT EXISTS on open.
+        # 9-to-10.py recreates it after the earlier migrators finish.
         conn.execute("DROP TRIGGER IF EXISTS context_no_update")
         for sid in session_ids(conn):
             plan = reshaped(conn, sid)

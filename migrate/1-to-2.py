@@ -19,7 +19,7 @@ has to be a no-op, because a step that failed once is run again.
 Deriving `content` from `display` is not this script's job: the rule that says
 what a row sends lives in the server, next to the code that writes rows, and a
 second spelling of it here would drift. This script only clears the ground --
-the new column arrives empty and the server fills it as it opens.
+the new column arrives empty and `9-to-10.py` fills it before version 10 opens.
 """
 
 import argparse

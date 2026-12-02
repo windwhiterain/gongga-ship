@@ -20,8 +20,8 @@ payload, turn and step; only their seq moves.
 
 Nothing else changes: a version-7 session (instructions at 1, no system row) is
 left alone, so running the step twice is a no-op. The BEFORE UPDATE trigger that
-forbids rewriting a context row is dropped here and left for the server to
-recreate when it opens the database; the migrator runs before that open.
+forbids rewriting a context row is dropped here; `9-to-10.py` recreates it after the
+earlier migrators finish.
 """
 
 import argparse
@@ -177,7 +177,7 @@ def main():
             return 0
         now = conn.execute("SELECT COALESCE(MAX(created_at), 0) FROM messages").fetchone()[0]
         # The append-only guard would reject every seq rewrite. Drop it here;
-        # the server recreates it with CREATE TRIGGER IF NOT EXISTS on open.
+        # 9-to-10.py recreates it after the earlier migrators finish.
         conn.execute("DROP TRIGGER IF EXISTS context_no_update")
         for sid in session_ids(conn):
             if migrate_session(conn, sid, now):

@@ -32,9 +32,8 @@ was written: none of them carries a compact checkpoint, an artifact, a memory
 block or a monitor mark, so renumbering moves no reference. A session with a
 checkpoint is left alone rather than renumbered underneath a reader.
 
-The trigger that forbids rewriting a context row is dropped here and left for
-the server to recreate when it opens the database; the migrator runs before that
-open. Running the step twice is a no-op.
+The trigger that forbids rewriting a context row is dropped here; `9-to-10.py`
+recreates it after the earlier migrators finish. Running the step twice is a no-op.
 """
 
 import argparse
@@ -168,8 +167,7 @@ def main():
         if "messages" not in tables(conn):
             print("8-to-9: no messages table; nothing to migrate")
             return 0
-        # Dropped for the duration of this step only; the server recreates it with
-        # CREATE TRIGGER IF NOT EXISTS when it opens the database.
+        # 9-to-10.py recreates it after the earlier migrators finish.
         conn.execute("DROP TRIGGER IF EXISTS context_no_update")
         conn.execute("DROP TRIGGER IF EXISTS context_cut_tail_only")
         for sid in session_ids(conn):
