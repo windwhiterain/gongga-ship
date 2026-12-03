@@ -61,11 +61,11 @@ H handoff '{"note":"<交接笔记>"}'
 
 mentor 不存在就用当前的 model 和 cwd 建一个；它是普通会话（档案），之后能用 `get_messages` 读、用 `send_message` 问。
 
-`read` 读的是**对话本身**：模型说的话和注入的消息。每条带 `seq`、`role`、`chars`、`text`；工具调用、工具结果、reasoning 被过滤。默认读最后 40 条、给全文。需要回顾时才用它。
+`read` 读的是**对话本身**：模型说的话和注入的消息。每条带 `index`、`role`、`chars`、`text`；工具调用、工具结果、reasoning 被过滤。默认读最后 40 条、给全文。需要回顾时才用它。
 
 | 参数 | 用处 |
 |---|---|
-| `after` | 默认从最早开始；给一个 seq 只看��之后的 |
+| `after` | 默认从最早开始；给一个 index 只看��之后的 |
 | `limit` | 默认 40 条消息；`0` 是全部 |
 | `preview` | 每条只给前 120 字符，用来看形状 |
 | `handoff` 之后 | 指引就在这条调用的结果里；mentor 也会收到一条说明自己职责的 tool_result |
@@ -102,7 +102,7 @@ mentor 的 `turn_end` 上替你订阅一条 ping，然后告诉你答复在哪�
 
 `handoff` 在一个事务里：追加到 mentor → 逐行比对 `(kind, content, display, call_id)` → 才剪。任何一行对不上就整体回滚，当前会话不会先空。
 
-上下文只有 **append/cut** 两种操作，且 cut 只能从尾部剪（服务端 `context_cut_tail_only` 触发器挡住任何剪掉非最新行的删除）。所以原 transcript 是从最新一行往回逐行剪掉的；在飞的那个 call 本身就是尾部，会随历史一起被剪掉、再原样 append 回来——`call_id` 不变，服务端随后写的 result 靠它配对——落在 seq 1。
+上下文只有 **append/cut** 两种操作，且 cut 只能从尾部剪（服务端 `context_cut_tail_only` 触发器挡住任何剪掉非最新行的删除）。所以原 transcript 是从最新一行往回逐行剪掉的；在飞的那个 call 本身就是尾部，会随历史一起被剪掉、再原样 append 回来——`call_id` 不变，服务端随后写的 result 靠它配对——落在 index 1。
 
 ## 为什么这是一个 skill 而不是服务端工具
 
@@ -154,7 +154,7 @@ index（笔记是空会话的第一条消息），写 `docs/notes/plan.md` 只�
 - **笔记发不出去就整体报告出来**：会话此时已空，脚本会把笔记原样写进结果（也就是这条 call 的 tool_result）并非零退出。那不是丢笔记，是换了个位置存。
 - **笔记里的引用要用 `@file(...)`/`@skill(...)`**，括号写全：它是整份 transcript 被清空之后唯一的一条消息，写对了只付一次费，写错了模型只能自己再去读。
 - **先整理再交接，但不要求 clean state**：先 commit、写下状态、归拢引用；未完成和失败如实记录，不要先修复或验证再运行命令。
-- **`handoff` 之后 `seq` 从 1 重新开始**：留在飞的 call 时，它被剪掉再原样 append 回 seq 1，result 与笔记依次随后；没有在飞的 call 时笔记就是第 1 行。没有隐藏边界，也没有"笔记列"。不要自己手写 SQL 动这张表。
+- **`handoff` 之后 `index` 从 1 重新开始**：留在飞的 call 时，它被剪掉再原样 append 回 index 1，result 与笔记依次随后；没有在飞的 call 时笔记就是第 1 行。没有隐藏边界，也没有"笔记列"。不要自己手写 SQL 动这张表。
 - **不要频繁交接**：每次都要重新写笔记；但收到新的 `Context notice` 时仍应尽快行动。
 - 图片的 provider 侧 `file_id` 随原行走；接手方需要再次发送同一张图时要重新上传。
 - 成功后 `context_tokens` 归零是正常的，下一次请求会重新测量。
@@ -171,4 +171,4 @@ scripts/handoff_selftest.sh
 
 ## 留下了什么记录
 
-`handoff` 成功后往 `events` 表写一条 `kind = 'handover'`：机制、mentor、行数、seq、在飞的 call、笔记字数、当时的 `context_tokens` 和 `context_limit`。这是记录，不是决定请求内容的事实来源；写入失败只报告 stderr，不让已经成功的交接过程回滚。
+`handoff` 成功后往 `events` 表写一条 `kind = 'handover'`：机制、mentor、行数、index、在飞的 call、笔记字数、当时的 `context_tokens` 和 `context_limit`。这是记录，不是决定请求内容的事实来源；写入失败只报告 stderr，不让已经成功的交接过程回滚。

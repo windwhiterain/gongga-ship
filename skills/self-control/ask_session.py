@@ -71,7 +71,7 @@ def _tail(client, session):
     if not reply.ok:
         _die(reply.message or f"cannot read the transcript of {session}")
     data = reply.data if isinstance(reply.data, dict) else {}
-    end = data.get("last_seq")
+    end = data.get("last_index")
     return end if isinstance(end, int) else 0
 
 

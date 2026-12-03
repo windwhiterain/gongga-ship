@@ -29,6 +29,7 @@ SCHEMA = """
 create table sessions (
     id integer primary key,
     name text not null unique,
+    session_key text not null default '',
     status text not null default 'idle',
     model text not null,
     cwd text not null,
@@ -42,7 +43,7 @@ create table sessions (
 create table messages (
     id integer primary key,
     session_id integer not null,
-    seq integer not null,
+    [index] integer not null,
     kind text not null,
     content text,
     display text not null,
@@ -53,17 +54,33 @@ create table messages (
 
 
 def server_schema(path):
-    """The schema constant, extracted rather than copied from the server."""
+    """The schema the server writes, taken from the file that holds it.
+
+    It used to be an inline `const SCHEMA` in `store.rs`; it is now `schema_tables.sql`,
+    which `store.rs` includes. Read SQL as SQL, and keep both older forms working: a
+    checkout that still has the constant, and one that names the file with `include_str!`.
+    """
     source = open(path, encoding="utf-8").read()
+    if os.path.splitext(path)[1] == ".sql":
+        return source
     opening = 'const SCHEMA: &str = r#"'
     start = source.find(opening)
-    if start < 0:
-        raise ValueError(f"no schema constant in {path}")
-    start += len(opening)
-    end = source.find('"#;', start)
-    if end < 0:
-        raise ValueError(f"unterminated schema constant in {path}")
-    return source[start:end]
+    if start >= 0:
+        start += len(opening)
+        end = source.find('"#;', start)
+        if end < 0:
+            raise ValueError(f"unterminated schema constant in {path}")
+        return source[start:end]
+    marker = 'include_str!("'
+    at = source.find(marker)
+    if at >= 0:
+        at += len(marker)
+        close = source.find('"', at)
+        if close > at:
+            beside = os.path.join(os.path.dirname(path), source[at:close])
+            with open(beside, encoding="utf-8") as file:
+                return file.read()
+    raise ValueError(f"no schema in {path}")
 
 
 def wire_item(kind, payload):
@@ -137,34 +154,34 @@ class Home:
 
     def session(self, name, model="p/m1", cwd="C:/work", tokens=777000):
         self.c.execute(
-            "insert into sessions (name, model, cwd, created_at, updated_at, context_tokens)"
-            " values (?, ?, ?, 1, 1, ?)",
-            (name, model, cwd, tokens),
+            "insert into sessions (name, session_key, model, cwd, created_at, updated_at, context_tokens)"
+            " values (?, ?, ?, ?, 1, 1, ?)",
+            (name, "key-" + name, model, cwd, tokens),
         )
         self.c.commit()
         return self.c.execute("select id from sessions where name=?", (name,)).fetchone()["id"]
 
-    def add(self, sid, kind, payload, seq=None):
-        if seq is None:
-            seq = self.c.execute(
-                "select coalesce(max(seq),0)+1 from messages where session_id=?", (sid,)
+    def add(self, sid, kind, payload, index=None):
+        if index is None:
+            index = self.c.execute(
+                "select coalesce(max([index]),0)+1 from messages where session_id=?", (sid,)
             ).fetchone()[0]
         content = json.dumps(wire_item(kind, payload), ensure_ascii=False)
         display = json.dumps(payload, ensure_ascii=False)
         call_id = payload.get("call_id") if kind in ("tool_call", "tool_result") else None
         self.c.execute(
             """insert into messages
-                (session_id, seq, kind, content, display, call_id, created_at)
+                (session_id, [index], kind, content, display, call_id, created_at)
                 values (?, ?, ?, ?, ?, ?, 1)""",
-            (sid, seq, kind, content, display, call_id),
+            (sid, index, kind, content, display, call_id),
         )
         self.c.commit()
-        return seq
+        return index
 
     def rows(self, sid):
         return self.c.execute(
-            """select seq, kind, content, display, call_id from messages
-                where session_id=? order by seq""",
+            """select [index], kind, content, display, call_id from messages
+                where session_id=? order by [index]""",
             (sid,),
         ).fetchall()
 
@@ -288,14 +305,14 @@ def test_handoff_moves_every_row_then_empties():
         s = h.c.execute("select context_tokens from sessions where id=?", (sid,)).fetchone()
         assert s["context_tokens"] == 0, dict(s)
         h.add(sid, "text", {"role": "user", "text": "醒来第一句"})
-        assert [json.loads(r["display"])["text"] for r in h.rows(sid)] == ["醒来第一句"], "seq restarts at 1"
+        assert [json.loads(r["display"])["text"] for r in h.rows(sid)] == ["醒来第一句"], "index restarts at 1"
         m = h.c.execute("select model, cwd from sessions where id=?", (mid,)).fetchone()
         assert (m["model"], m["cwd"]) == ("p/m1", "C:/work"), dict(m)
 
         # A second handover asks for the same mentor and gets a new name under it:
         # one archive per handover, because the continuation reads its mentor from row one
         # and two generations in one transcript cannot be told apart.
-        keep = h.add(mid, "text", {"role": "user", "text": "mentor 自己的旧行"}, seq=900)
+        keep = h.add(mid, "text", {"role": "user", "text": "mentor 自己的旧行"}, index=900)
         h.add(sid, "text", {"role": "user", "text": "第二轮"})
         before = len(h.rows(mid))
         p = run(h, "handoff", mentor="main/mentor-main", note="第二份")
@@ -303,7 +320,7 @@ def test_handoff_moves_every_row_then_empties():
         second = json.loads(p.stdout)
         # Two rows this time: what the emptied session woke up to, and what came
         # after it. No call was in flight, so the archive takes both and the
-        # session starts from seq 1 again.
+        # session starts from index 1 again.
         assert second["rows_copied"] == 2 and second["call_in_flight"] is None, second
         assert second["mentor"] == "main/mentor-main/2", second
         assert second["mentor_created"] is True, second
@@ -312,7 +329,7 @@ def test_handoff_moves_every_row_then_empties():
         # The first archive is exactly as it was left: not one row gained, and its
         # own row is still there.
         assert len(h.rows(mid)) == before, (before, len(h.rows(mid)))
-        again = h.c.execute("select content from messages where session_id=? and seq=900", (mid,)).fetchone()
+        again = h.c.execute("select content from messages where session_id=? and [index]=900", (mid,)).fetchone()
         assert "mentor 自己的旧行" in again["content"], "the old archive must not be rewritten"
         assert keep == 900
         # And the second archive holds the second handover, names in the report.
@@ -341,7 +358,7 @@ def test_handoff_keeps_nothing_but_the_note():
         report = json.loads(p.stdout)
         assert report["call_in_flight"] == "c-live", report
         assert report["rows_copied"] == 2 and report["deleted"] == 2, report
-        assert report["through_seq"] == 2 and report["mentor_rows"] == 4, report
+        assert report["through_index"] == 2 and report["mentor_rows"] == 4, report
         assert "archive" in report["you"] and "get_messages" in report["you"], report
         assert "continue the current work" in report["you"], report
         assert "no clean state is required" in report["you"], report
@@ -376,8 +393,8 @@ def test_a_bad_copy_rolls_everything_back():
         # The next handover asks for the same mentor and is given `m1/2`: the
         # tampering below has to follow the name the script will really use.
         target = h.c.execute(
-            """insert into sessions (name, status, model_name, model, cwd, created_at, updated_at)
-                values ('main/m1/2', 'idle', 'm1', 'p/m1', 'C:/work', 0, 0)"""
+            """insert into sessions (name, session_key, status, model_name, model, cwd, created_at, updated_at)
+                values ('main/m1/2', 'key-main/m1/2', 'idle', 'm1', 'p/m1', 'C:/work', 0, 0)"""
         ).lastrowid
         h.c.commit()
         mid = target
@@ -419,7 +436,7 @@ def test_read_shows_every_row_that_is_actually_sent():
         out = json.loads(run(h, "read").stdout)
         assert out["live_messages"] == 2 and out["shown_messages"] == 2, out
         assert [message["text"] for message in out["messages"]] == ["第一句", "第二句"], out
-        assert out["last_seq"] == 4, out
+        assert out["last_index"] == 4, out
 
         # A note is a message like any other, so reading has nothing to add to it.
         h.add(sid, "text", {"role": "user", "text": "第一课"})

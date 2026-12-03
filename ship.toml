@@ -63,7 +63,11 @@
 # so it must keep installing the last commit that speaks 19: this one changes a script a
 # migrator runs against the database, which is the definition of content that cannot be
 # read by the server it lands on.
-protocol = 20
+# 21: `handoff` writes the database directly, and the rows it writes are
+# `messages.index` (called `seq` before) with a session's NOT NULL `session_key`. A
+# protocol-20 server from before that rename has neither, so the handoff here fails on
+# it; a build reading 20 keeps the last commit that speaks 20, whose handoff says `seq`.
+protocol = 21
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

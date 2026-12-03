@@ -250,8 +250,8 @@ gongga-cli '{"name":"ls_session","args":{"path":"work/"}}'
 | `id` | named (`--id`), kind `session` | yes | the session to copy; it keeps its own rows |
 | `new_id` | positional (`<new_id>`) | yes | the name the copy takes; it must be free |
 
-Row for row at the same `seq`, so the copy reads exactly as the source does; its next
-turn is its own. Row count and the last `seq` are in the answer.
+Row for row at the same `index`, so the copy reads exactly as the source does; its next
+turn is its own. Row count and the last `index` are in the answer.
 
 ```bash
 gongga-cli '{"name":"clone_session","args":{"id":"mentor","new_id":"work/mentor-copy"}}'
@@ -478,7 +478,7 @@ gongga-cli '{"name":"del_channel","args":{"id":"/bash/main","session":"work/chil
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `range` | positional (`<range>`) | no | which rows, as `begin:end` over sequence numbers; omitted is the whole transcript |
+| `range` | positional (`<range>`) | no | which rows, as `begin:end` over row indexes; omitted is the whole transcript |
 | `session` | named (`--session`), kind `session` | yes | whose transcript |
 | `replay` | named (`--replay`) | no | `true` sends it as a window draws it, with the stream position the answer is a picture of |
 
@@ -493,10 +493,10 @@ How a range reads:
 | `-1` | the newest row |
 | `-5:` | the newest five |
 
-A sequence number starts at 1 and a negative one counts back from the tail, so `0` is a
+A row index starts at 1 and a negative one counts back from the tail, so `0` is a
 typo either way and is refused. A range past the end is fewer rows, not an error. Each
 row arrives as the event it was published as, before the result, and the result carries
-`last_seq` (where the transcript ends) and `status`.
+`last_index` (where the transcript ends) and `status`.
 
 `replay: "true"` is the window's reading: rows as a window draws them, the operator's
 own messages as input lines, and the answer still being written. A person reading does
@@ -515,7 +515,7 @@ gongga-cli '{"name":"get_messages","args":{"session":"mentor","range":"-5:"}}'
 | `session` | named (`--session`), kind `session` | no | only rows about this session; rows that belong to no session are then left out |
 | `limit` | named (`--limit`) | no | at most this many rows, oldest first; default `200`, at most `5000` |
 
-Each row arrives as a log record `{id, seq, session, kind, payload, at}`, and the result
+Each row arrives as a log record `{id, index, session, kind, payload, at}`, and the result
 carries `{count, last_id, since}`. Continue by passing the `last_id` you last saw as
 `since`. There is no live tail here: a wait on what happens next is a `subscribe`.
 
@@ -566,7 +566,7 @@ sequence, not a batch, so a later command may count on the earlier ones having r
 `{event.outcome}`, `{event.session}`, `{event.name}`: the server puts the value there
 before the command runs, so one `send_message` can carry what happened. A log row's
 free-form fields sit at that level (`{event.answer}`, never `{event.payload.answer}`), and
-the envelope's own keys (`id`, `seq`, `kind`, `at`) are there too. Nothing else is a
+the envelope's own keys (`id`, `index`, `kind`, `at`) are there too. Nothing else is a
 reference -- other braces and words reach the command as written -- and a field the event
 does not have is a refusal that lists the fields it does have, rather than a message that
 quietly says `{event.answer}` where the answer should be.

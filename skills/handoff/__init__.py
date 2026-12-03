@@ -42,7 +42,7 @@ import typing as _typing
 
 DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120
-# The first five seqs of a session are the head: instructions, the tool set,
+# The first five indexes of a session are the head: instructions, the tool set,
 # agents.md, the index and the card. Ordinary rows start after them, and an
 # archive's copied transcript is ordinary rows.
 HEAD_SLOTS = 5
@@ -117,7 +117,7 @@ def read(
 ):
     """The messages this session actually sends, newest `limit` of them, as JSON text.
 
-    `after` is a sequence number: only rows past it are read, and nothing is the
+    `after` is a row index: only rows past it are read, and nothing is the
     beginning of the transcript. `limit` of 0 or None is every row. `preview`
     flattens each message to one line, which is what choosing a cut wants.
     """
@@ -128,9 +128,9 @@ def read(
     limit = DEFAULT_LIMIT if limit is None else limit
 
     rows = conn.execute(
-        """select seq, kind, display from messages
-            where session_id = ? and kind = 'text' and seq > ?
-            order by seq""",
+        """select [index], kind, display from messages
+            where session_id = ? and kind = 'text' and [index] > ?
+            order by [index]""",
         (sid, after),
     ).fetchall()
     # Only the tail: the newest messages are where a cut gets chosen.
@@ -151,22 +151,22 @@ def read(
             if len(flat) > PREVIEW_CHARS:
                 shown += f"... ({len(text)} chars)"
         messages.append(
-            {"seq": row["seq"], "role": role, "chars": len(text), "text": shown}
+            {"index": row["index"], "role": role, "chars": len(text), "text": shown}
         )
 
     live = conn.execute(
-        "select count(*) from messages where session_id = ? and kind = 'text' and seq > ?",
+        "select count(*) from messages where session_id = ? and kind = 'text' and [index] > ?",
         (sid, after),
     ).fetchone()[0]
     last = conn.execute(
-        "select coalesce(max(seq), 0) from messages where session_id = ?", (sid,)
+        "select coalesce(max([index]), 0) from messages where session_id = ?", (sid,)
     ).fetchone()[0]
     conn.close()
 
     return _json.dumps(
         {
             "session": session,
-            "last_seq": last,
+            "last_index": last,
             "live_messages": live,
             "shown_messages": len(messages),
             "messages": messages,
@@ -246,7 +246,7 @@ def _command_result(stdout):
     # Invariant
 
     A line is an envelope, not the event: the layer prints what the wire said, and
-    an event reaches a client inside one -- `{"t": "event", "v": {"seq": n,
+    an event reaches a client inside one -- `{"t": "event", "v": {"index": n,
     "event": {...}}}`, or `"row"` for one only this connection is handed. Both
     shapes are read, so a reader that meets either the layer's own lines or a bare
     outcome still answers with the outcome.
@@ -420,9 +420,9 @@ def _ensure_mentor(conn, name, source):
     # `mentor_of` is the session this row archives: it is how the server knows an
     # archive keeps the transcript and is never asked to hand it off.
     conn.execute(
-        """insert into sessions (name, status, model_name, model, cwd, created_at, updated_at,
-                                mentor_of)
-            values (?, 'idle', ?, ?, ?, ?, ?, ?)""",
+        """insert into sessions (session_key, name, status, model_name, model, cwd,
+                                 created_at, updated_at, mentor_of)
+            values ('gongga-' || lower(hex(randomblob(16))), ?, 'idle', ?, ?, ?, ?, ?, ?)""",
         (name, bare, source["model"], source["cwd"], now, now, source["id"]),
     )
     return (
@@ -479,8 +479,8 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         (sid,),
     ).fetchone()
     rows = conn.execute(
-        """select seq, kind, content, display, call_id, created_at
-            from messages where session_id = ? order by seq""",
+        """select [index], kind, content, display, call_id, created_at
+            from messages where session_id = ? order by [index]""",
         (sid,),
     ).fetchall()
     if not rows:
@@ -496,9 +496,9 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     call_in_flight = (
         _json.loads(in_flight["content"])["call_id"] if in_flight is not None else None
     )
-    through = rows[-1]["seq"]
+    through = rows[-1]["index"]
     marker = (
-        f"[handoff] `{session}` handed off through seq {through} ({len(rows)} rows). "
+        f"[handoff] `{session}` handed off through index {through} ({len(rows)} rows). "
         "The continuation may read this mentor with get_messages and ask it with "
         "send_message."
     )
@@ -510,13 +510,13 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         # the way the server's own append reserves them.
         base = max(
             conn.execute(
-                "select coalesce(max(seq), 0) from messages where session_id = ?", (mid,)
+                "select coalesce(max([index]), 0) from messages where session_id = ?", (mid,)
             ).fetchone()[0],
             HEAD_SLOTS,
         )
         now = int(_time.time() * 1000)
         conn.execute(
-            """insert into messages (session_id, seq, kind, content, display, call_id, created_at)
+            """insert into messages (session_id, [index], kind, content, display, call_id, created_at)
                 values (?, ?, 'text', ?, ?, NULL, ?)""",
             (
                 mid,
@@ -528,7 +528,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         )
         for offset, row in enumerate(rows):
             conn.execute(
-                """insert into messages (session_id, seq, kind, content, display, call_id, created_at)
+                """insert into messages (session_id, [index], kind, content, display, call_id, created_at)
                     values (?, ?, ?, ?, ?, ?, ?)""",
                 (
                     mid,
@@ -545,7 +545,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         # deleted first would turn a half-written copy into lost work.
         copied = conn.execute(
             """select kind, content, display, call_id from messages
-                where session_id = ? and seq > ? order by seq""",
+                where session_id = ? and [index] > ? order by [index]""",
             (mid, base + 1),
         ).fetchall()
         if len(copied) != len(rows):
@@ -558,7 +558,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                 original["call_id"],
             ):
                 _die(
-                    f"the copy differs at seq {original['seq']}; nothing was deleted "
+                    f"the copy differs at index {original['index']}; nothing was deleted "
                     f"(mentor {mentor} holds {len(copied)} copied row(s))"
                 )
 
@@ -569,7 +569,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
             call_id = _json.loads(in_flight["display"])["call_id"]
             output = _mentor_message(session)
             conn.execute(
-                """insert into messages (session_id, seq, kind, content, display, call_id, created_at)
+                """insert into messages (session_id, [index], kind, content, display, call_id, created_at)
                     values (?, ?, 'tool_result', ?, ?, ?, ?)""",
                 (
                     mid,
@@ -595,8 +595,8 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         # only row the continuation reads.
         for row in reversed(rows):
             conn.execute(
-                "delete from messages where session_id = ? and seq = ?",
-                (sid, row["seq"]),
+                "delete from messages where session_id = ? and [index] = ?",
+                (sid, row["index"]),
             )
         # context_tokens counted a transcript that no longer exists: leaving it
         # would have the server measure this session as still full and remind on
@@ -616,15 +616,15 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                 """create table if not exists events (
                     id         INTEGER PRIMARY KEY,
                     session_id INTEGER,
-                    seq        INTEGER NOT NULL,
+                    [index]        INTEGER NOT NULL,
                     kind       TEXT NOT NULL,
                     payload    TEXT NOT NULL,
                     created_at INTEGER NOT NULL
                 )"""
             )
             conn.execute(
-                """insert into events (session_id, seq, kind, payload, created_at)
-                    values (?, (select coalesce(max(seq), 0) + 1 from events), 'handover', ?, ?)""",
+                """insert into events (session_id, [index], kind, payload, created_at)
+                    values (?, (select coalesce(max([index]), 0) + 1 from events), 'handover', ?, ?)""",
                 (
                     sid,
                     _json.dumps(
@@ -633,7 +633,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                             "mentor": mentor,
                             "mentor_created": created,
                             "rows": len(rows),
-                            "through_seq": through,
+                            "through_index": through,
                             "call_in_flight": call_in_flight,
                             "note_chars": len(note),
                             "context_tokens": source["context_tokens"],
@@ -669,7 +669,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
             "mentor": mentor,
             "mentor_created": created,
             "rows_copied": len(rows),
-            "through_seq": through,
+            "through_index": through,
             "call_in_flight": call_in_flight,
             "mentor_rows": len(copied) + 1 + (1 if in_flight is not None else 0),
             "deleted": len(rows),
