@@ -12,7 +12,7 @@ command line and reading JSON off stdout:
     for session in server.sessions:                 # what the server published
         print(session["name"])
 
-    server.call("get_messages", session="main", range="-5:")   # a Reply, not an exception
+    server.call("get_trajectory", session="main", range="-5:")   # a Reply, not an exception
 
 Which names exist is the server's answer, not this file's: the greeting carries
 the catalog, and a name it does not publish raises `AttributeError` here rather
@@ -28,7 +28,7 @@ The commands SPEC's `## Python Cmd` names are commands like the rest, so a
 package skill calls them the same way:
 
     server.ls_skill(path="harness", session="main")        # -> its name, bucket, SKILL.md
-    server.get_messages(session="main", range="-20:-1")    # a range of the transcript
+    server.get_trajectory(session="main", range="-20:-1")    # a range of the transcript
     server.clone_session(id="main", new_id="main-copy")    # a copy that runs its own turns
 
 A skill's function is a call with `skill` set -- SPEC's `Cmd := {name, args, skill}`:

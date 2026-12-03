@@ -1,7 +1,7 @@
 """The harness's own client, imported from the home that serves this shell.
 
     server = connect()                  # a connected `gongga.Client`
-    server.call("get_messages", session="x", range="-1:-1")
+    server.call("get_trajectory", session="x", range="-1:-1")
 
 `<home>/lib/gongga.py` is the client the server installs beside its home (see
 `docs/notes/server-pylib.md`): one method per command it publishes, a `Reply`

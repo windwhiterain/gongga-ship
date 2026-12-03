@@ -56,10 +56,10 @@ H handoff '{"note":"<交接笔记>"}'
 
 `mentor` 省略就是 **`<你的会话名>/mentor`**，而且**必须**在你自己的路径下（`<你的会话名>/…`），否则拒绝。所以：
 
-- `main` 的第一份档案在 `main/mentor`，第二份在 `main/mentor/2`——**不会**续进同一份 archive。理由是接手方要用 `get_messages`（`{"session":"<mentor>","range":"1:"}`）读回全部原文，两代档案串在一个会话里，它分不出哪一段是自己的过去、哪一段是上一代的。
+- `main` 的第一份档案在 `main/mentor`，第二份在 `main/mentor/2`——**不会**续进同一份 archive。理由是接手方要用 `get_trajectory`（`{"session":"<mentor>","range":"1:"}`）读回全部原文，两代档案串在一个会话里，它分不出哪一段是自己的过去、哪一段是上一代的。
 - `handoff(note, mentor="@monitor")` 或 `mentor="other/x"` 一律拒绝：档案是"造它的那个会话的子节点"，这条规则是结构性的，不需要包知道哪些名字是保留的。`@monitor` 自己被叫去交接时，档案落在 `@monitor/mentor`，仍然是它自己名下。
 
-mentor 不存在就用当前的 model 和 cwd 建一个；它是普通会话（档案），之后能用 `get_messages` 读、用 `send_message` 问。
+mentor 不存在就用当前的 model 和 cwd 建一个；它是普通会话（档案），之后能用 `get_trajectory` 读、用 `send_message` 问。
 
 `read` 读的是**对话本身**：模型说的话和注入的消息。每条带 `index`、`role`、`chars`、`text`；工具调用、工具结果、reasoning 被过滤。默认读最后 40 条、给全文。需要回顾时才用它。
 
@@ -78,25 +78,25 @@ mentor 不存在就用当前的 model 和 cwd 建一个；它是普通会话（�
 
 ```bash
 # 读 mentor 的整份原文：不走模型、不花额度
-gongga-cli '{"name":"get_messages","args":{"session":"<你的会话名>/mentor","range":"1:"}}'
+gongga-cli '{"name":"get_trajectory","args":{"session":"<你的会话名>/mentor","range":"1:"}}'
 # 问它一句（`self-control` 的 `ask`）：问题发出去、答复的 ping 替你订阅上，返回的是去读哪几行
 A() { gongga-cli "{\"name\":\"ask\",\"skill\":\"self-control\",\"args\":{\"session\":\"<你的会话名>/mentor\",\"question\":\"$1\"}}"; }
 A '<你的问题>'
 ```
 
-**先读。** 做过什么、决定过什么、哪次失败为什么失败都在原文里；`get_messages` 不走模型、不花额度。
+**先读。** 做过什么、决定过什么、哪次失败为什么失败都在原文里；`get_trajectory` 不走模型、不花额度。
 
 **必须问，不要重做。** 要动手之前先问 mentor 一句：它手上有整份原文，包括那些你已经不记得的失败和它们失败的原因。问一句是一个回合，重新摸索一遍是把整场搜索再付一次——上下文就是这么没的。
 
 上面第二条就是问它的命令（`self-control` skill 的 `ask`）：参数是两个名字，`session` 和
 `question`，写错了 `gongga_skill` 会直接把它的签名念给你听。它**不等**：把问题发出去、在
-mentor 的 `turn_end` 上替你订阅一条 ping，然后告诉你答复在哪几行（`get_messages --range <行>:`）。
+mentor 的 `turn_end` 上替你订阅一条 ping，然后告诉你答复在哪几行（`get_trajectory --range <行>:`）。
 
 问的时候把问题说具体：**要什么答案、为什么现在要**。"当时能不能这么写"这种问法只能换来一句"能"，把你卡住的那一步写进去，才有东西可答。
 
 答案也会以一条消息回到你当前会话里：继续做你的事，消息到了再读。
 
-一次 `send_message` 就是一个真实回合，mentor 的上下文也会增长；它收到的 `Context notice` 只有两个数字（当前 context 与总量），不含交接要求：档案不交接——档案本身就是那份原文，交接只是把同一份再抄一遍，还照样生在上限上。它答不了时在答复里说清自己饱和了，让接手方改问更窄的一段，或直接 `get_messages` 读原文（不走模型、不花额度）。
+一次 `send_message` 就是一个真实回合，mentor 的上下文也会增长；它收到的 `Context notice` 只有两个数字（当前 context 与总量），不含交接要求：档案不交接——档案本身就是那份原文，交接只是把同一份再抄一遍，还照样生在上限上。它答不了时在答复里说清自己饱和了，让接手方改问更窄的一段，或直接 `get_trajectory` 读原文（不走模型、不花额度）。
 
 ## 为什么删之前要校验
 

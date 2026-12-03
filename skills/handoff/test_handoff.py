@@ -359,7 +359,7 @@ def test_handoff_keeps_nothing_but_the_note():
         assert report["call_in_flight"] == "c-live", report
         assert report["rows_copied"] == 2 and report["deleted"] == 2, report
         assert report["through_index"] == 2 and report["mentor_rows"] == 4, report
-        assert "archive" in report["you"] and "get_messages" in report["you"], report
+        assert "archive" in report["you"] and "get_trajectory" in report["you"], report
         assert "continue the current work" in report["you"], report
         assert "no clean state is required" in report["you"], report
 
