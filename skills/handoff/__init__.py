@@ -102,7 +102,7 @@ def _session_id(conn, name):
 
 
 def _body(row):
-    """The text of a stored message row, as `get_messages` renders it."""
+    """The text of a stored message row, as `get_trajectory` renders it."""
     try:
         value = _json.loads(row["display"])
     except ValueError:
@@ -343,7 +343,7 @@ def _continuation_message(session, mentor, continue_turn=True):
         "This session is empty: everything below this paragraph is the handoff note the session "
         "you continue wrote for you, and it carries the current objective, state, failed attempts, "
         "and next action. Everything before it remains readable in the mentor.\n"
-        f"  read it:  gongga-cli '{_json.dumps({'name': 'get_messages', 'args': {'session': mentor, 'range': '1:'}})}'\n"
+        f"  read it:  gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': mentor, 'range': '1:'}})}'\n"
         f"  ask it:   gongga-cli '{_json.dumps({'name': 'ask', 'skill': 'self-control', 'args': {'session': mentor, 'question': '<your question>'}})}'\n"
         "Ask before you redo. The mentor holds the earlier attempts, the failures and why they "
         "failed, so one question costs one turn where a repeated search costs the whole search "
@@ -364,7 +364,7 @@ def _mentor_message(continuation):
         f"You are the mentor of `{continuation}`: its complete transcript was copied into "
         "this session row for row, and this row answers its last call. It is "
         "continuing the current work there. Answer only what it asks, and answer it in one "
-        f"message: read its questions with `gongga-cli '{_json.dumps({'name': 'get_messages', 'args': {'session': continuation, 'range': '1:'}})}'`, "
+        f"message: read its questions with `gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': continuation, 'range': '1:'}})}'`, "
         f"reply with `gongga-cli '{_json.dumps({'name': 'send_message', 'args': {'message': '<your answer>', 'session': continuation}})}'`. "
         "Put the whole answer in your own turn as well: that turn is what the continuation's "
         "`ask` reads, and a message alone leaves that reader with your receipt. "
@@ -499,7 +499,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     through = rows[-1]["index"]
     marker = (
         f"[handoff] `{session}` handed off through index {through} ({len(rows)} rows). "
-        "The continuation may read this mentor with get_messages and ask it with "
+        "The continuation may read this mentor with get_trajectory and ask it with "
         "send_message."
     )
 

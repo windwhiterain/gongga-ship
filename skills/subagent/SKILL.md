@@ -115,7 +115,7 @@ main/impl finished its turn (done, 14 step(s), 182031ms):
 到底有哪些字段。答案是整段的：`turn_end` 存的是全量，没有截断。
 
 **它替它说的话担保，不替它的活担保。** 那条消息是它自己的总结，可能漏、可能夸大、可能只说
-了它做的那一半。要核对，读 transcript：`get_messages --session main/impl`（见下）。模式两端锚死
+了它做的那一半。要核对，读 transcript：`get_trajectory --session main/impl`（见下）。模式两端锚死
 （`^…$`），所以 `main/impl` 不会听见 `main/impl/2` 的回合——那正是 `new_subagent` 替你拼的东西。
 
 **动作直接走命令层，不起 shell。** 订阅匹配时服务端在自己的命令层里跑这个动作，所以没有
@@ -134,7 +134,7 @@ $G '{"name":"events","args":{"kind":"subscription","session":"'"$GONGGA_SESSION"
 正在停的服务端是例外：`cancel` 会等回调跑完，那时寄出的 `send_message` 变成一条 pending 行，
 下次启动照常投给你。
 
-它是**通知，不是结果**：它停了，不等于它说的话已经在你手里。要读，用 `get_messages`。
+它是**通知，不是结果**：它停了，不等于它说的话已经在你手里。要读，用 `get_trajectory`。
 
 `--persistant true` 是"以后每一轮都告诉我"；不给就只有下一轮。订阅挂在**订阅者的名字**上：
 `del_session` 删掉的如果是子会话，走的是子会话自己名下的订阅，你那条还在（它挂在你的名字
@@ -170,14 +170,14 @@ wait {time: 600000}
 **但回执已经在你眼前时不要 `wait`。** `wait` 等的是"下一件"，不是"上一件"：那条通知如果已经
 是这一轮的输入（它把你叫起来的，或上一步边界已经投递的），`wait` 里什么都等不到，只会坐满
 超时——实测 2.5 s 的 `wait` 正是这样坐满的，而回执就在同一段上下文里。看一眼再等：它已经
-说过 `turn_end`，就去 `get_messages` 读结果。
+说过 `turn_end`，就去 `get_trajectory` 读结果。
 
 会等空的只有一种**写法**：订阅挂在事件之后。手写 `set_session` 建的会话没有订阅，事后补一条
 `subscribe` 也只覆盖补上之后的回合（`--persistant false` 更只覆盖一轮）；那一条 `turn_end`
 没有回执，`wait` 就只会坐到超时。自己搭的子会话要么补订阅、要么别 `wait`，直接看状态：
 
 ```bash
-$G '{"name":"get_messages","args":{"session":"'"$name"'","range":"-1:"}}'     # data.status 是 idle 就已经结束
+$G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'     # data.status 是 idle 就已经结束
 $G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<派活前的 last_id>"}}'
 ```
 
@@ -185,11 +185,11 @@ $G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<�
 进程既不进 transcript，也不会随回合取消。脚本想知道一轮什么时候结束就去问日志——
 `events --kind turn_end --session <name> --since <id>`，那些行的 `answer` 字段正是上面通知里那段正文。
 
-## 读它：`get_messages`
+## 读它：`get_trajectory`
 
 ```bash
-$G '{"name":"get_messages","args":{"session":"'"$name"'","range":"-20:"}}'     # 它最后 20 行（负数是倒数，闭区间）
-$G '{"name":"get_messages","args":{"session":"'"$name"'","range":"-1:"}}'       # 顺带看 data.status
+$G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-20:"}}'     # 它最后 20 行（负数是倒数，闭区间）
+$G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'       # 顺带看 data.status
 $G '{"name":"interrupt_session","args":{"id":"'"$name"'"}}'              # 别干了，丢掉这一轮
 $G '{"name":"del_session","args":{"id":"'"$name"'"}}'                    # 收尾：transcript、它名下的 channel 一起走
 ```
@@ -286,7 +286,7 @@ probe 的后一条 = "Now also look at @file(late.md) and @skill(late), then sto
    全部工作时，上下文会一路涨到阈值以上几倍。反过来，它收到 `Context notice` 时也要尽快交接（handoff），先整理好材料再交，和你没有区别。
 4. **通知带着它最后说的话，不替它担保。** 那条 `send_message` 的正文是它这一轮的
    `{event.answer}`——它自己的总结，不是验收结论。
-   它说了什么、改了什么、走了哪条路，都要 `get_messages` 读 transcript 才知道；别把"回合结束"
+   它说了什么、改了什么、走了哪条路，都要 `get_trajectory` 读 transcript 才知道；别把"回合结束"
    当成"活干对了"。
 5. **它和你抢同一个 provider 配额。** 并发越多，单个请求越慢；开到你自己读得过来的数量，
    并用 model_pool 把它们摊到不同 provider 上。

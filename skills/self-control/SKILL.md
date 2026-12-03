@@ -1,6 +1,6 @@
 ---
 name: self-control
-description: The server's command schemas as this build publishes them -- the twenty-five commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_messages, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
+description: The server's command schemas as this build publishes them -- the twenty-five commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_trajectory, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
 compatibility: the command schemas need nothing but the server; `ask` needs Python 3, the client the server writes at <home>/ship/python/gongga.py, and the session it runs in (`$GONGGA_SESSION`, which a skill runner exports)
 ---
 
@@ -25,7 +25,7 @@ skill's business, so they are not repeated here.
 | a turn | `send_message`, `interrupt_session`, `cancel` |
 | sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session` |
 | channels | `new_channel`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
-| reading | `get_messages`, `events` |
+| reading | `get_trajectory`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
 | goals | `set_goal`, `ls_goal`, `del_goal` |
 | paths | `list_paths` |
@@ -474,7 +474,7 @@ gongga-cli '{"name":"del_channel","args":{"id":"/bash/main","session":"work/chil
 
 ## Reading
 
-### `get_messages` -- a range of the transcript
+### `get_trajectory` -- a range of the transcript
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
@@ -503,7 +503,7 @@ own messages as input lines, and the answer still being written. A person readin
 not need it; anything that waits for an answer does.
 
 ```bash
-gongga-cli '{"name":"get_messages","args":{"session":"mentor","range":"-5:"}}'
+gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"-5:"}}'
 ```
 
 ### `events` -- the server's event log as a cursor
@@ -659,7 +659,7 @@ turn you were handed.
 import gongga_skill    # the home's `gongga_skill.py`, the contract a package is run through
 where = gongga_skill.run(SKILL_DIR, "ask", {"session": "mentor", "question": "how did I write the snapshot step?"})
 # asked mentor; its turn end sends you the answer (subscription `sub3`).
-# You can read it yourself any time: get_messages --session mentor --range 512:
+# You can read it yourself any time: get_trajectory --session mentor --range 512:
 ```
 
 ```bash
@@ -707,7 +707,7 @@ mentor ended a turn (event row 9173); the question was asked at row 9160:
 
 If the row is older than the question's, the mentor was mid-turn when you asked and that
 turn ended first: its answer may be in the turn that follows. Read the transcript
-(`get_messages --session mentor --range <that row>:`) or ask again.
+(`get_trajectory --session mentor --range <that row>:`) or ask again.
 
 ## The Python client inside a script
 
@@ -720,7 +720,7 @@ the server started -- and imports it:
 ```python
 import _client
 server = _client.connect()                      # or catch _client.Unusable
-reply = server.call("get_messages", session="mentor", range="-1:-1", replay="true")
+reply = server.call("get_trajectory", session="mentor", range="-1:-1", replay="true")
 reply.ok, reply.message, reply.data, reply.events
 reply.raise_for_status()                        # a refusal becomes gongga.GonggaError
 gongga = _client.module()                       # the client module: exceptions, connect()

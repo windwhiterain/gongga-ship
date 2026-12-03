@@ -67,7 +67,7 @@ def _caller():
 
 def _tail(client, session):
     """Where the transcript of `session` ends now, before the question is sent."""
-    reply = client.call("get_messages", session=session, range="-1:-1", replay="true")
+    reply = client.call("get_trajectory", session=session, range="-1:-1", replay="true")
     if not reply.ok:
         _die(reply.message or f"cannot read the transcript of {session}")
     data = reply.data if isinstance(reply.data, dict) else {}
@@ -166,5 +166,5 @@ def ask(session, question):
         client.close()
     return (
         f"asked {session}; its turn end sends you the answer (subscription `{armed}`). "
-        f"You can read it yourself any time: get_messages --session {session} --range {first}:"
+        f"You can read it yourself any time: get_trajectory --session {session} --range {first}:"
     )

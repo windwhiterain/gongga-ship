@@ -38,7 +38,7 @@ Channel = str
 #: spelling. A closed set per model, so a plain string here rather than an enum.
 Thinking = str
 
-#: SPEC `Range`: `begin:end` over row indexes, as `get_messages` reads it.
+#: SPEC `Range`: `begin:end` over row indexes, as `get_trajectory` reads it.
 Range = str
 
 #: The prefix SPEC gives a stated machine (`crates/server/src/space.rs::PREFIX`).
