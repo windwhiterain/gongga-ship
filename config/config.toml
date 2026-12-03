@@ -468,8 +468,11 @@ description = '''What this call is for, in a few words -- it is read right after
 [channel.bash]
 spawn = ["--norc", "--noprofile"]
 # The reply to one command ends where the sentinel this server writes ends it, and the
-# digits that follow are the command's status: `echo __gongga-...__$?`.
-write = "{{input}}; echo {{sentinel}}$?\n"
+# digits that follow are the command's status: `echo __gongga-...__$?`. The marker rides
+# on a line of its own, never glued after the input: an input that is empty, ends with a
+# newline, or ends with an operator is still one script bash accepts, and a `;` before
+# the echo would make each of those a line bash refuses.
+write = "{{input}}\necho {{sentinel}}$?\n"
 until = "{{sentinel}}"
 exit_from_marker = true
 
