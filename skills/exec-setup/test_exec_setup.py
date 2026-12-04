@@ -158,6 +158,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(answer["user"], "gongga-selftest-read-does-not-exist")
         self.assertFalse(answer["user_exists"])
         self.assertFalse(answer["password_exists"])
+        self.assertFalse(answer["password_usable"])
         self.assertFalse(answer["stamp_exists"])
         self.assertTrue(answer["actions"])
         self.assertFalse(os.path.exists(untouched))

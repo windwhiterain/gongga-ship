@@ -194,14 +194,21 @@ function Write-Failure {
     }
 }
 
+function Test-PasswordFile {
+    if (-not (Test-Path -LiteralPath $PasswordFile)) {
+        return $false
+    }
+    return (Get-Item -LiteralPath $PasswordFile).Length -gt 0
+}
+
 function Get-Actions {
     $actions = @()
     if (-not (Test-User $User)) {
         $actions += ('create local user {0}' -f $User)
-    } elseif (-not (Test-Path -LiteralPath $PasswordFile)) {
+    } elseif (-not (Test-PasswordFile)) {
         $actions += ('reset the password of {0}' -f $User)
     }
-    if (-not (Test-Path -LiteralPath $PasswordFile)) {
+    if (-not (Test-PasswordFile)) {
         $actions += ('write {0}' -f $PasswordFile)
     }
     $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
@@ -222,6 +229,7 @@ if ($Check) {
         user_exists    = (Test-User $User)
         password_file  = $PasswordFile
         password_exists = (Test-Path -LiteralPath $PasswordFile)
+        password_usable = (Test-PasswordFile)
         stamp_exists   = (Test-Path -LiteralPath $Stamp)
         ssh            = $Ssh
         elevated       = (Test-Elevated)
@@ -274,7 +282,7 @@ try {
     $password = $null
     if (-not (Test-User $User)) {
         $password = New-GonggaUser
-    } elseif (-not (Test-Path -LiteralPath $PasswordFile)) {
+    } elseif (-not (Test-PasswordFile)) {
         $password = New-Password
         Set-UserPassword $password
     }
