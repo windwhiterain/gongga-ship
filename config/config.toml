@@ -13,6 +13,15 @@ bind = "127.0.0.1:9700"
 # The database is `<home>/gongga.db` and there is no key for it: a home that could
 # name its database elsewhere could also name somebody else's.
 
+[session]
+# The mode a session starts in, before it asks for another with `set_session
+# --mode`: `all` (this user's own rights, deletion included), `no-del-home` (the
+# account `[exec]` names, no delete) or `read` (the account `[exec.read]` names).
+# `all` is the shipped default, so a session is not born behind a second account
+# by accident; a home that wants the narrower start states it here. A row that
+# stored no mode at all is an old row and still reads as `no-del-home`.
+mode = "all"
+
 [model]
 # Which model to talk to. These are left commented out on purpose:
 # the roster at ~/.agents/gongga-agents/providers.toml already says what this
