@@ -1,6 +1,6 @@
 ---
 name: exec-setup
-description: 为一个 mode 创建/删除本机执行账户（Windows 专用）——按 home 的 `[exec]` / `[exec.read]` 表创建本地用户、生成随机密码文件、授予 `~` 与 home 的 ACL，并写下 setup stamp。服务端在 channel 启动前发现账户 pending 时会调用 `__main__.py`；本 skill 也可由操作者手动运行 `setup` / `check` / `remove`。`check` 只报告不改动，不需要提权；`setup` 与 `remove` 需要 UAC。`ssh = "copy"` 尚未实现。
+description: 为一个 mode 创建/删除本机执行账户（Windows 专用）——按 home 的 `[exec]` / `[exec.read]` 表创建本地用户、生成随机密码文件、授予 `~` 与 home 的 ACL，并写下 setup stamp。服务端在 channel 启动前发现账户 pending 时会调用 `__main__.py`；本 skill 也可由操作者手动运行 `setup` / `check` / `remove`。`check` 只报告不改动，不需要提权；`setup` 与 `remove` 需要 UAC。`ssh = "copy"` 时给该账户复制一份私钥（owner 改成账户）并在系统 `ssh_config` 写 `Match User` 块；原 key 不动。
 compatibility: 需要 Windows 10/11 与 PowerShell 5.1；读取配置用 Python 3.11+ 的 tomllib
 ---
 
@@ -19,8 +19,9 @@ file the server logs on with, and grants the ACLs the mode means:
 Both get `(OI)(CI)(RX)` over the Gongga home, and `(OI)(CI)(R)` over `.ssh`.
 The password file is the exception: its DACL is the invoking user, `SYSTEM` and
 `Administrators` alone, inheritance off, so the account cannot read how it logs
-on. The private key is never touched: the profile grant skips `.ssh` and the
-SSH grant stops at the directory.
+on. The source private key is never touched: the profile grant skips `.ssh` and
+the SSH grant stops at the directory. `ssh = "copy"` is the one deliberate
+exception; see below.
 
 ## Configuration
 
@@ -37,11 +38,32 @@ password_file = "exec/password-ro"
 
 [exec.setup]
 create = true     # a missing user or password file is pending, not a startup error
-ssh = "none"      # "copy" is a future feature and is refused today
+ssh = "none"      # or "copy": give the account its own copy of the private key
 ```
 
 Without `create = true`, the server keeps refusing a table whose password file
 is missing, exactly as before.
+
+## SSH copy
+
+`ssh = "copy"` is the operator's explicit delegation of the SSH identity:
+
+- copy `~/.ssh/id_ed25519` to `~/.ssh/id_ed25519_<mode>`;
+- make the copy owned by the account (`/setowner`), DACL the account `(R)` plus
+  `SYSTEM`/`Administrators`, inheritance off;
+- append a marked `Match User <account>` block to
+  `C:\ProgramData\ssh\ssh_config` with `IdentityFile` pointing at the copy and
+  `IdentitiesOnly yes`.
+
+The public key is unchanged (GitHub needs no new key), and the source key's owner
+and DACL are not touched. `remove` deletes the copy and the config block.
+
+It is a delegation, not a link: one file has one owner and one DACL, and OpenSSH
+refuses a key that another account can read. A hardlink or symlink to the source
+would fail for both accounts. The account can read and copy its key out — that is
+what `copy` means. Use `none` unless the account genuinely needs the identity; an
+agent/signing service is the alternative that lets it sign without holding the
+key.
 
 ## Running it
 
@@ -77,12 +99,20 @@ user are the operator's, not a test's. To exercise it by hand:
 3. Click **Yes**. The channel should start. Then check that
    `<home>/exec/setup-<mode>.json` exists, that `<home>/exec/password*` exists,
    and that `icacls <home>/exec/password*` names only the invoking user,
-   `SYSTEM` and `Administrators`. `~/.ssh/id_*` must have lost no ACE.
-4. Repeat and click **No** (or cancel). The channel must fail with
+   `SYSTEM` and `Administrators`. `~/.ssh/id_ed25519` must have lost no ACE.
+4. With `ssh = "copy"`, also check that `~/.ssh/id_ed25519_<mode>` exists, is
+   owned by the account, and its DACL is the account `(R)` plus
+   `SYSTEM`/`Administrators`; that the account can run
+   `ssh-keygen -y -f ~/.ssh/id_ed25519_<mode>`; that `ssh -G github.com` as the
+   account shows that `IdentityFile`; and that
+   `C:\ProgramData\ssh\ssh_config` carries the marked `Match User` block. The
+   source `~/.ssh/id_ed25519` is unchanged.
+5. Repeat and click **No** (or cancel). The channel must fail with
    `permission setup declined/failed: ...` and must not run as the server.
 
-`remove` follows the same prompt and takes the user, password file, rights and
-stamp back out; the SSH key stays the operator's.
+`remove` follows the same prompt and takes the user, password file, rights,
+stamp, and (with `ssh = "copy"`) the key copy and its config block back out; the
+source SSH key stays the operator's.
 
 ## Platforms
 

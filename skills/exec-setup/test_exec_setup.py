@@ -4,9 +4,8 @@
     python test_exec_setup.py
 
 `check` runs the real `setup.ps1 -Check`, which is read-only and unelevated; the
-writing paths are exercised only up to their refusals, so no UAC prompt appears
-and no local user is made. The temporary home stays beside this package and is
-removed by `TemporaryDirectory`.
+writing path is mocked, so no UAC prompt appears and no local user is made. The
+temporary home stays beside this package and is removed by `TemporaryDirectory`.
 """
 
 import json
@@ -114,14 +113,15 @@ class DispatchTest(unittest.TestCase):
         run.assert_not_called()
         self.assertIn("create = true", str(refused.exception))
 
-    def test_setup_refuses_ssh_copy_before_elevating(self):
+    def test_setup_passes_ssh_copy_to_the_backend(self):
         config = CONFIG.replace('ssh = "none"', 'ssh = "copy"')
         with home(config) as directory:
-            with mock.patch.object(_setup, "_run") as run:
-                with self.assertRaises(RuntimeError) as refused:
-                    _setup.setup("read", directory)
-        run.assert_not_called()
-        self.assertIn("not implemented", str(refused.exception))
+            finished = subprocess.CompletedProcess([], 0, "", "")
+            with mock.patch.object(_setup, "_run", return_value=finished) as run:
+                answer = _setup.setup("read", directory)
+        argv = run.call_args[0][0]
+        self.assertEqual(argv[argv.index("-Ssh") + 1], "copy")
+        self.assertTrue(answer["ok"])
 
     def test_setup_reports_the_elevated_failure_record(self):
         with home() as directory:
@@ -162,6 +162,17 @@ class CheckTest(unittest.TestCase):
         self.assertFalse(answer["stamp_exists"])
         self.assertTrue(answer["actions"])
         self.assertFalse(os.path.exists(untouched))
+
+    def test_check_can_plan_the_ssh_copy(self):
+        config = CONFIG.replace('ssh = "none"', 'ssh = "copy"')
+        with home(config) as directory:
+            answer = _setup.check("read", directory)
+        self.assertTrue(
+            any("id_ed25519_read" in action for action in answer["actions"])
+        )
+        self.assertTrue(
+            any("Match User" in action for action in answer["actions"])
+        )
 
     def test_entry_prints_check_json(self):
         with home() as directory:

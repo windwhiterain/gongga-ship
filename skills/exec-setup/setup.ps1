@@ -10,14 +10,17 @@
 
   The one file this script deliberately protects is the password file: its DACL is
   the invoking user, SYSTEM and Administrators alone, inheritance off, so the
-  account it logs on cannot read how. The operator's SSH key is never touched: the
-  home grant skips .ssh, which then receives a read-only grant of its own.
+  account it logs on cannot read how. The source SSH key is never touched: the
+  home grant skips .ssh, which then receives a read-only grant of its own. With
+  -Ssh copy the account gets its own copy of that key (owned by the account, so
+  OpenSSH accepts it) and a Match User block in the machine's client config.
 
 .PARAMETER Check
   Print JSON describing what setup would do, then exit 0.
 
 .PARAMETER Remove
-  Remove the user, password file, rights and stamp. The SSH key is not touched.
+  Remove the user, password file, rights, stamp, and the ssh copy and its config
+  block when one was made. The source key is not touched.
 #>
 [CmdletBinding()]
 param(
@@ -47,6 +50,10 @@ $ScriptVersion = 1
 $ExecDir = Join-Path $GonggaHome 'exec'
 $Stamp = Join-Path $ExecDir ('setup-{0}.json' -f $Mode)
 $Failure = $Stamp + '.error'
+$SshDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.ssh'
+$SshSource = Join-Path $SshDir 'id_ed25519'
+$SshKey = Join-Path $SshDir ('id_ed25519_{0}' -f $Mode)
+$SystemConfig = Join-Path $env:ProgramData 'ssh\ssh_config'
 if (-not [System.IO.Path]::IsPathRooted($PasswordFile)) {
     $PasswordFile = Join-Path $GonggaHome $PasswordFile
 }
@@ -135,6 +142,92 @@ function Grant-SshDirectory {
     }
 }
 
+<#
+The ssh copy is the operator's explicit delegation: the account gets its own copy
+of the same private key, owned by the account so OpenSSH accepts it, plus a
+`Match User` block in the machine's client config. The source key is not changed,
+and the copy is not a link: one file has one owner and one DACL, and OpenSSH
+refuses a key another account can read. `-Remove` deletes the copy and the block.
+
+The system config is shared; the block is marked and replaced as one unit so two
+modes' copies can coexist.
+#>
+function Set-SshConfig {
+    $begin = '# gongga exec-setup: {0}' -f $User
+    $end = '# end gongga exec-setup: {0}' -f $User
+    $lines = @()
+    if (Test-Path -LiteralPath $SystemConfig) {
+        $lines = Get-Content -LiteralPath $SystemConfig
+    }
+    $out = New-Object System.Collections.Generic.List[string]
+    $inside = $false
+    foreach ($line in $lines) {
+        if ($line.Trim() -eq $begin) { $inside = $true; continue }
+        if ($inside) {
+            if ($line.Trim() -eq $end) { $inside = $false }
+            continue
+        }
+        $out.Add($line)
+    }
+    if ($out.Count -gt 0 -and $out[$out.Count - 1].Trim() -ne '') { $out.Add('') }
+    $out.Add($begin)
+    $out.Add(('Match User {0}' -f $User))
+    $out.Add(('    IdentityFile {0}' -f ($SshKey -replace '\\', '/')))
+    $out.Add('    IdentitiesOnly yes')
+    $out.Add($end)
+    $parent = Split-Path -Parent $SystemConfig
+    if (-not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    [System.IO.File]::WriteAllText($SystemConfig, (($out -join "`r`n") + "`r`n"),
+        (New-Object System.Text.UTF8Encoding($false)))
+}
+
+function Remove-SshConfig {
+    if (-not (Test-Path -LiteralPath $SystemConfig)) { return }
+    $begin = '# gongga exec-setup: {0}' -f $User
+    $end = '# end gongga exec-setup: {0}' -f $User
+    $out = New-Object System.Collections.Generic.List[string]
+    $inside = $false
+    foreach ($line in (Get-Content -LiteralPath $SystemConfig)) {
+        if ($line.Trim() -eq $begin) { $inside = $true; continue }
+        if ($inside) {
+            if ($line.Trim() -eq $end) { $inside = $false }
+            continue
+        }
+        $out.Add($line)
+    }
+    $text = ($out -join "`r`n").TrimEnd()
+    if ($text.Length -eq 0) {
+        Remove-Item -LiteralPath $SystemConfig -Force -ErrorAction SilentlyContinue
+    } else {
+        [System.IO.File]::WriteAllText($SystemConfig, ($text + "`r`n"),
+            (New-Object System.Text.UTF8Encoding($false)))
+    }
+}
+
+function Copy-SshKey {
+    if (-not (Test-Path -LiteralPath $SshSource)) {
+        throw ('ssh = "copy" was asked for, but {0} does not exist' -f $SshSource)
+    }
+    if (-not (Test-Path -LiteralPath $SshDir)) {
+        New-Item -ItemType Directory -Path $SshDir -Force | Out-Null
+    }
+    Copy-Item -LiteralPath $SshSource -Destination $SshKey -Force
+    Invoke-Icacls @($SshKey, '/setowner', $User, '/C')
+    Invoke-Icacls @($SshKey, '/inheritance:r')
+    Invoke-Icacls @($SshKey, '/grant:r', ('{0}:(R)' -f $User),
+        '*S-1-5-18:(F)', '*S-1-5-32-544:(F)')
+    Set-SshConfig
+}
+
+function Remove-SshKey {
+    if (Test-Path -LiteralPath $SshKey) {
+        Remove-Item -LiteralPath $SshKey -Force -ErrorAction SilentlyContinue
+    }
+    Remove-SshConfig
+}
+
 function Protect-PasswordFile {
     if (-not (Test-Path -LiteralPath $PasswordFile)) {
         return
@@ -216,7 +309,12 @@ function Get-Actions {
     $actions += ('grant {0} (OI)(CI)(RX) over {1}' -f $User, $GonggaHome)
     $actions += ('write {0}' -f $Stamp)
     if ($Ssh -eq 'copy') {
-        $actions += 'ssh copy is not implemented'
+        if (Test-Path -LiteralPath $SshSource) {
+            $actions += ('copy {0} to {1}, owned by {2}' -f $SshSource, $SshKey, $User)
+        } else {
+            $actions += ('ssh = "copy" asked for, but {0} is missing' -f $SshSource)
+        }
+        $actions += ('add Match User {0} to {1}' -f $User, $SystemConfig)
     }
     return $actions
 }
@@ -261,6 +359,7 @@ if (-not (Test-Elevated)) {
 
 try {
     if ($Remove) {
+        if ($Ssh -eq 'copy') { Remove-SshKey }
         Remove-Rights
         foreach ($path in @($PasswordFile, $Stamp, $Failure)) {
             Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
@@ -293,6 +392,7 @@ try {
         Invoke-Icacls @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/C')
     }
     Grant-SshDirectory
+    if ($Ssh -eq 'copy') { Copy-SshKey }
 
     if ($null -ne $password) {
         $parent = Split-Path -Parent $PasswordFile

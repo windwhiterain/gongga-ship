@@ -182,8 +182,6 @@ def setup(mode, home):
     if not _windows():
         _refuse(_unsupported())
     stated = account(load_config(home), mode, home, need_create=True)
-    if stated["ssh"] == "copy":
-        _refuse('ssh = "copy" is not implemented yet: leave [exec.setup] ssh = "none"')
     finished = _run(command(stated))
     if finished.returncode != 0:
         _refuse("the elevated setup was declined or failed: %s" % _failure(stated, finished))
