@@ -356,7 +356,7 @@ if (-not (Test-Elevated)) {
         # A string[] here, not a pre-joined string: Start-Process passes each element
         # as its own word. A joined string arrives as one argument, and powershell
         # opens an interactive console instead of running the script.
-        $child = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $arguments
+        $child = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $arguments -WindowStyle Hidden
         exit $child.ExitCode
     } catch {
         Write-Failure ('elevation was declined: {0}' -f $_.Exception.Message)

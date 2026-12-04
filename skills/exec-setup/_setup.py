@@ -145,6 +145,9 @@ def _run(argv):
         text=True,
         encoding="utf-8",
         errors="replace",
+        # The server is a windowless process; without this the first PowerShell
+        # opens a console of its own and the operator sees a blue window per try.
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
 
 
