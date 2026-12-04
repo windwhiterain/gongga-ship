@@ -360,9 +360,9 @@ if ($Check) {
 
 if (-not (Test-Elevated)) {
     $arguments = @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $PSCommandPath),
-        '-Mode', $Mode, '-User', ('"{0}"' -f $User),
-        '-PasswordFile', ('"{0}"' -f $PasswordFile), '-GonggaHome', ('"{0}"' -f $GonggaHome),
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath,
+        '-Mode', $Mode, '-User', $User,
+        '-PasswordFile', $PasswordFile, '-GonggaHome', $GonggaHome,
         '-Ssh', $Ssh
     )
     if ($Remove) {
