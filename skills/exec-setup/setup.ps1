@@ -38,7 +38,7 @@ param(
     [string] $GonggaHome,
 
     [ValidateSet('none', 'copy')]
-    [string] $Ssh = 'none',
+    [string] $Ssh = 'copy',
 
     [switch] $Check,
 
@@ -208,7 +208,10 @@ function Remove-SshConfig {
 
 function Copy-SshKey {
     if (-not (Test-Path -LiteralPath $SshSource)) {
-        throw ('ssh = "copy" was asked for, but {0} does not exist' -f $SshSource)
+        # The source key is the operator's, not this skill's: a machine without one
+        # still gets its account, and a later re-run (or a key added) makes the copy.
+        Write-Warning ('ssh = "copy": no key at {0}; the account is made without one' -f $SshSource)
+        return
     }
     if (-not (Test-Path -LiteralPath $SshDir)) {
         New-Item -ItemType Directory -Path $SshDir -Force | Out-Null
@@ -267,6 +270,8 @@ function Write-Stamp {
         user           = $User
         mode           = $Mode
         password_file  = $PasswordFile
+        ssh            = $Ssh
+        ssh_key        = (Test-Path -LiteralPath $SshKey)
         created_at     = (Get-Date).ToUniversalTime().ToString('o')
         script_version = $ScriptVersion
     }
@@ -311,10 +316,10 @@ function Get-Actions {
     if ($Ssh -eq 'copy') {
         if (Test-Path -LiteralPath $SshSource) {
             $actions += ('copy {0} to {1}, owned by {2}' -f $SshSource, $SshKey, $User)
+            $actions += ('add Match User {0} to {1}' -f $User, $SystemConfig)
         } else {
-            $actions += ('ssh = "copy" asked for, but {0} is missing' -f $SshSource)
+            $actions += ('ssh = "copy": no key at {0}; skipped' -f $SshSource)
         }
-        $actions += ('add Match User {0} to {1}' -f $User, $SystemConfig)
     }
     return $actions
 }

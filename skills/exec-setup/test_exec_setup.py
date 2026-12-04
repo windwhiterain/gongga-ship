@@ -91,6 +91,20 @@ password_file = "exec/password"
                 _setup.account(loaded(directory), "read", directory)
         self.assertIn("ssh", str(refused.exception))
 
+    def test_absent_ssh_defaults_to_copy(self):
+        config = CONFIG.replace('\nssh = "none"', "")
+        with home(config) as directory:
+            stated = _setup.account(loaded(directory), "read", directory)
+        self.assertEqual(stated["ssh"], "copy")
+
+    def test_the_shipped_config_asks_for_a_copy(self):
+        path = os.path.join(HERE, "..", "..", "config", "config.toml")
+        with open(path, "rb") as stream:
+            config = tomllib.load(stream)
+        setup = config["exec"]["setup"]
+        self.assertTrue(setup["create"])
+        self.assertEqual(setup["ssh"], "copy")
+
 
 class DispatchTest(unittest.TestCase):
     def test_command_names_every_argument(self):

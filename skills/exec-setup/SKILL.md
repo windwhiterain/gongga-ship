@@ -25,7 +25,7 @@ exception; see below.
 
 ## Configuration
 
-The home must allow this before the server will run it:
+The content ships the setup table enabled, with the SSH copy on:
 
 ```toml
 [exec]
@@ -38,15 +38,17 @@ password_file = "exec/password-ro"
 
 [exec.setup]
 create = true     # a missing user or password file is pending, not a startup error
-ssh = "none"      # or "copy": give the account its own copy of the private key
+ssh = "copy"      # the shipped default; "none" opts out
 ```
 
 Without `create = true`, the server keeps refusing a table whose password file
-is missing, exactly as before.
+is missing, exactly as before. The accounts themselves are still hardcoded in
+the `[exec]` tables; the setup never invents a name.
 
 ## SSH copy
 
-`ssh = "copy"` is the operator's explicit delegation of the SSH identity:
+`ssh = "copy"` is the default (it comes from the shipped `[exec.setup]`) and is
+the operator's explicit delegation of the SSH identity:
 
 - copy `~/.ssh/id_ed25519` to `~/.ssh/id_ed25519_<mode>`;
 - make the copy owned by the account (`/setowner`), DACL the account `(R)` plus
@@ -56,14 +58,17 @@ is missing, exactly as before.
   `IdentitiesOnly yes`.
 
 The public key is unchanged (GitHub needs no new key), and the source key's owner
-and DACL are not touched. `remove` deletes the copy and the config block.
+and DACL are not touched. `remove` deletes the copy and the config block. If the
+machine has no `~/.ssh/id_ed25519`, the account is still made without a copy; the
+stamp records `ssh_key: false`, and a later `setup` after a key is added makes
+the copy.
 
 It is a delegation, not a link: one file has one owner and one DACL, and OpenSSH
 refuses a key that another account can read. A hardlink or symlink to the source
 would fail for both accounts. The account can read and copy its key out — that is
-what `copy` means. Use `none` unless the account genuinely needs the identity; an
-agent/signing service is the alternative that lets it sign without holding the
-key.
+what `copy` means. A home that does not want the account to hold the identity
+sets `ssh = "none"`; an agent/signing service is the alternative that lets it
+sign without holding the key.
 
 ## Running it
 

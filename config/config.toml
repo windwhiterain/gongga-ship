@@ -206,7 +206,7 @@ Besides the arguments its own row lists, a tool call carries these, and every to
 - `description`: **required**, one sentence saying what this call is for, in your own words. A call without it is refused and does not run. It is read on the call's own row -- a folded call shows it after its name -- and it names the file a capped answer was written to. The row is the act's summary: when a call's payload is masked, this is what still says what it did.
 - `max_output`: the longest answer this call returns. Past it the middle is cut and the whole of it goes to a file the answer names.
 
-A **path** may name the machine that holds it, and that is the only way a call names one: `remote://<machine>/<path in that machine's own spelling>`. On a peer whose paths start with `/` the name and the path give two slashes in a row -- `remote://build//home/build/x`. `remote://local/<path>` is this machine stated, and a bare path is wherever the call already stands (the session's own machine, or the one its `cwd` names). A prefixed path has to be absolute: a relative one would be looked for on this machine and then sent to another. Any machine `[remotes]` configures is reachable from any call, so one call may look at a peer without the session moving there; a name no table configures is refused, never quietly this machine.
+A **path** may name the machine that holds it, and that is the only way a call names one: `remote://<machine>/<path in that machine's own spelling>`. On a peer whose paths start with `/` the name and the path give two slashes in a row -- `remote://build//home/build/x`. `remote://local/<path>` is this machine stated, and a bare path is wherever the call already stands -- the session's own machine and directory, or, for a call whose own row lists one, the directory its `cwd` names. A prefixed path has to be absolute: a relative one would be looked for on this machine and then sent to another. Any machine `[remotes]` configures is reachable from any call, so one call may look at a peer without the session moving there; a name no table configures is refused, never quietly this machine.
 '''
 
 # What opens the input: the facts of this session, one message, before the first user
@@ -696,3 +696,12 @@ sentence = '''A list of hunks, each `{"old": ..., "new": ...}`. `old` is a list 
 [[tool.edit.parameters]]
 name = "all"
 sentence = '''Replace every occurrence of a single-segment `old` instead of insisting it occurs once. Refused with more than one segment: an elided span has no repeat to speak of.'''
+
+# A home that names an account for a mode may have it made on first use. The
+# `exec-setup` skill creates the user, the password file and the ACLs, and by
+# default copies the operator's SSH key to an account-owned file so git and ssh
+# work without exposing the source key. Set create = false or ssh = "none" to opt
+# out; a machine without ~/.ssh/id_ed25519 is made without a copy.
+[exec.setup]
+create = true
+ssh = "copy"

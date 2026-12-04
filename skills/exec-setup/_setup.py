@@ -95,7 +95,7 @@ def account(config, mode, home, need_create=False):
             "%s is not pending: set [exec.setup] create = true to let a channel make it"
             % table
         )
-    ssh = str(setup.get("ssh") or "none").strip().lower()
+    ssh = str(setup.get("ssh") or "copy").strip().lower()
     if ssh not in ("none", "copy"):
         _refuse('[exec.setup] ssh = %r: say "none" or "copy"' % ssh)
     return {
