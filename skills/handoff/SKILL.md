@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: 把当前上下文交接出去（handoff）——先把文档、历史/记忆和引用整理好，再把当前目标、试过什么、成败与失败原因、文件状态和下一步写成一份交接笔记；这个包把 transcript 整份存进 mentor 会话、清空当前会话，再把笔记作为一条消息发给自己，你带着新上下文从那条消息继续当前工作。收到「Context notice」是要求尽快交接，但不是立刻砍断：先整理好交接材料再运行 handoff，不要求任务完成或测试全绿。本 skill 是一个包，函数是 `read(after, limit, preview)` 与 `handoff(note, mentor, continue=true)`；`continue=false` 只把笔记写进 context，不开续接的 turn。删行之前会逐行校验 mentor 的完整副本。没有 `session` 参数：会话名取自 `$GONGGA_SESSION`。`mentor` 默认 `<你的会话>/mentor`，且必须在你自己的路径下；已被占就加 `/2`——一代档案一份会话，绝不续进上一代。
+description: 把当前上下文交接出去（handoff）——先把文档、历史/记忆和引用整理好，再把当前目标、试过什么、成败与失败原因、文件状态和下一步写成一份交接笔记；这个包把 trajectory 整份存进 mentor 会话、清空当前会话，再把笔记作为一条消息发给自己，你带着新上下文从那条消息继续当前工作。收到「Context notice」是要求尽快交接，但不是立刻砍断：先整理好交接材料再运行 handoff，不要求任务完成或测试全绿。本 skill 是一个包，函数是 `read(after, limit, preview)` 与 `handoff(note, mentor, continue=true)`；`continue=false` 只把笔记写进 context，不开续接的 turn。删行之前会逐行校验 mentor 的完整副本。没有 `session` 参数：会话名取自 `$GONGGA_SESSION`。`mentor` 默认 `<你的会话>/mentor`，且必须在你自己的路径下；已被占就加 `/2`——一代档案一份会话，绝不续进上一代。
 compatibility: 需要 Python 3 与 sqlite3
 ---
 
@@ -52,7 +52,7 @@ H read '{"preview":true,"limit":10}'
 H handoff '{"note":"<交接笔记>"}'
 ```
 
-**没有 `session` 参数。** 会话是谁，这个包从 `GONGGA_SESSION` 读——那是服务端给每个会话的每个 shell 注入的。一条会删行的命令不该接受"我清的是谁"这种说法：能自己指定会话名的调用方，就能清空别人的 transcript，再多的名字检查都不如把这个参数去掉。
+**没有 `session` 参数。** 会话是谁，这个包从 `GONGGA_SESSION` 读——那是服务端给每个会话的每个 shell 注入的。一条会删行的命令不该接受"我清的是谁"这种说法：能自己指定会话名的调用方，就能清空别人的 trajectory，再多的名字检查都不如把这个参数去掉。
 
 `mentor` 省略就是 **`<你的会话名>/mentor`**，而且**必须**在你自己的路径下（`<你的会话名>/…`），否则拒绝。所以：
 
@@ -102,7 +102,7 @@ mentor 的 `turn_end` 上替你订阅一条 ping，然后告诉你答复在哪�
 
 `handoff` 在一个事务里：追加到 mentor → 逐行比对 `(kind, content, display, call_id)` → 才剪。任何一行对不上就整体回滚，当前会话不会先空。
 
-上下文只有 **append/cut** 两种操作，且 cut 只能从尾部剪（服务端 `context_cut_tail_only` 触发器挡住任何剪掉非最新行的删除）。所以原 transcript 是从最新一行往回逐行剪掉的；在飞的那个 call 本身就是尾部，会随历史一起被剪掉、再原样 append 回来——`call_id` 不变，服务端随后写的 result 靠它配对——落在 index 1。
+上下文只有 **append/cut** 两种操作，且 cut 只能从尾部剪（服务端 `context_cut_tail_only` 触发器挡住任何剪掉非最新行的删除）。所以原 trajectory 是从最新一行往回逐行剪掉的；在飞的那个 call 本身就是尾部，会随历史一起被剪掉、再原样 append 回来——`call_id` 不变，服务端随后写的 result 靠它配对——落在 index 1。
 
 ## 为什么这是一个 skill 而不是服务端工具
 
@@ -152,7 +152,7 @@ index（笔记是空会话的第一条消息），写 `docs/notes/plan.md` 只�
 
 - **`note` 不能空**：原文在 mentor，接手方每次真正带着的是交接笔记。
 - **笔记发不出去就整体报告出来**：会话此时已空，脚本会把笔记原样写进结果（也就是这条 call 的 tool_result）并非零退出。那不是丢笔记，是换了个位置存。
-- **笔记里的引用要用 `@file(...)`/`@skill(...)`**，括号写全：它是整份 transcript 被清空之后唯一的一条消息，写对了只付一次费，写错了模型只能自己再去读。
+- **笔记里的引用要用 `@file(...)`/`@skill(...)`**，括号写全：它是整份 trajectory 被清空之后唯一的一条消息，写对了只付一次费，写错了模型只能自己再去读。
 - **先整理再交接，但不要求 clean state**：先 commit、写下状态、归拢引用；未完成和失败如实记录，不要先修复或验证再运行命令。
 - **`handoff` 之后 `index` 从 1 重新开始**：留在飞的 call 时，它被剪掉再原样 append 回 index 1，result 与笔记依次随后；没有在飞的 call 时笔记就是第 1 行。没有隐藏边界，也没有"笔记列"。不要自己手写 SQL 动这张表。
 - **不要频繁交接**：每次都要重新写笔记；但收到新的 `Context notice` 时仍应尽快行动。
@@ -161,7 +161,7 @@ index（笔记是空会话的第一条消息），写 `docs/notes/plan.md` 只�
 
 ## 验证与发布门禁
 
-修改 `transcript.py` 后，在 server 仓库根目录运行：
+修改 `skills/handoff/__init__.py` 后，在 server 仓库根目录运行：
 
 ```bash
 scripts/handoff_selftest.sh

@@ -6,13 +6,13 @@ description: 让 provider 的前缀缓存替你付文件的钱——把要读的
 # 引用写进消息，前缀缓存只替你付一次
 
 provider 按**字节前缀**缓存。一个请求的最前面永远是系统提示（instructions + index），
-后面才是 transcript。所以**同一段文本放在越前面，它后面的东西越可能还是热的**。
+后面才是 trajectory。所以**同一段文本放在越前面，它后面的东西越可能还是热的**。
 
 ## 两种拿到文件内容的方式
 
 | 方式 | 文本落在哪 | 付费方式 |
 | --- | --- | --- |
-| `exec: cat plan.md` | 一条 tool_result，在 transcript 中间 | 它在 transcript 里，每一轮都跟着前缀一起重发，而且它在**上一条 index 之后**——改一次 index 就把它后面全冲掉 |
+| `exec: cat plan.md` | 一条 tool_result，在 trajectory 中间 | 它在 trajectory 里，每一轮都跟着前缀一起重发，而且它在**上一条 index 之后**——改一次 index 就把它后面全冲掉 |
 | 消息里写 `@file(plan.md)` | index（只在会话的第一条消息里），紧跟 instructions | 一次进系统提示，之后每轮都是缓存命中；之后改文件不再重发 |
 
 所以：**你希望这一整轮工作里反复看到的东西，写进消息；只读一次的东西，用 exec。**

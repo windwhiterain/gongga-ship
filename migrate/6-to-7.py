@@ -110,7 +110,7 @@ def migrate_session(conn, session_id, now):
         (json.dumps(payload, ensure_ascii=False), head[0]),
     )
     # Three new head rows at 3, 4, 5. `content` is NULL: a record, not a message
-    # the transcript walks -- the same as the row they were split from.
+    # the trajectory walks -- the same as the row they were split from.
     for seq, (kind, payload) in [
         (HEAD_AGENTS_SEQ, agents),
         (HEAD_INDEX_SEQ, index),

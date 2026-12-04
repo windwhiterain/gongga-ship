@@ -1,4 +1,4 @@
-"""Read a session and hand off its transcript.
+"""Read a session and hand off its trajectory.
 
 Handing off is a decision about work only the agent has seen, so the server does
 not take it: it measures the context and says so (`Context notice`), and these
@@ -9,11 +9,11 @@ functions are how the agent hands off once its materials are in order.
 
 Both read the caller's own session from `GONGGA_SESSION`, which the server exports
 to every shell it starts. There is no `session` parameter: a caller that may name
-any session is a caller that can empty someone else's transcript, and no check on
+any session is a caller that can empty someone else's trajectory, and no check on
 the name is as strong as not having the parameter.
 
 `handoff` empties the current session so it continues with a fresh context: it
-copies the whole transcript into a mentor session, verifies the copy, and cuts
+copies the whole trajectory into a mentor session, verifies the copy, and cuts
 every row of the original (context only has append/cut). Nothing is kept, not
 even the call this handover runs: its answer is cut with it, so the note is the
 whole of the continuation's new context. The work continues from the note; no
@@ -44,7 +44,7 @@ DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120
 # The first five indexes of a session are the head: instructions, the tool set,
 # agents.md, the index and the card. Ordinary rows start after them, and an
-# archive's copied transcript is ordinary rows.
+# archive's copied trajectory is ordinary rows.
 HEAD_SLOTS = 5
 # The server writes are short but frequent; give a racing write time to clear
 # instead of failing the one operation that must not fail halfway.
@@ -118,7 +118,7 @@ def read(
     """The messages this session actually sends, newest `limit` of them, as JSON text.
 
     `after` is a row index: only rows past it are read, and nothing is the
-    beginning of the transcript. `limit` of 0 or None is every row. `preview`
+    beginning of the trajectory. `limit` of 0 or None is every row. `preview`
     flattens each message to one line, which is what choosing a cut wants.
     """
     session = _caller()
@@ -275,7 +275,7 @@ def _send_note(session, note, continue_turn=True):
     # Invariant
 
     A failure here never loses the note: it is printed, which is what the call's
-    result carries into the continuation's own transcript -- the session is already
+    result carries into the continuation's own trajectory -- the session is already
     empty, so that result is the only copy left.
 
     Answers what the command said it did, because whether a message is delivered now
@@ -323,7 +323,7 @@ def _send_note(session, note, continue_turn=True):
                 or f"the command exited {sent.returncode}"
             )
     _die(
-        f"the transcript was copied to a mentor and emptied, but the note could not be "
+        f"the trajectory was copied to a mentor and emptied, but the note could not be "
         f"sent to {session!r} ({detail}). It is repeated here because this result is now "
         f"the only place it exists; continue from it, and from now on carry it as your "
         f"own message:\n\n{note}"
@@ -339,7 +339,7 @@ def _continuation_message(session, mentor, continue_turn=True):
             "keeps that context. Send a message when you want the continuation to run."
         )
     return (
-        f"You are continuing `{session}` with a fresh context, and `{mentor}` holds the complete transcript. "
+        f"You are continuing `{session}` with a fresh context, and `{mentor}` holds the complete trajectory. "
         "This session is empty: everything below this paragraph is the handoff note the session "
         "you continue wrote for you, and it carries the current objective, state, failed attempts, "
         "and next action. Everything before it remains readable in the mentor.\n"
@@ -348,7 +348,7 @@ def _continuation_message(session, mentor, continue_turn=True):
         "Ask before you redo. The mentor holds the earlier attempts, the failures and why they "
         "failed, so one question costs one turn where a repeated search costs the whole search "
         "again. The call does not wait: it delivers the question, arms a ping on the mentor's turn "
-        "end, and prints the transcript range the answer starts at; the mentor also sends its "
+        "end, and prints the trajectory range the answer starts at; the mentor also sends its "
         "answer to this session, so keep working and read it when it lands.\n"
         "Nothing about the task changed and no clean state is required: continue the current work "
         "from the note's next action.\n"
@@ -361,7 +361,7 @@ def _continuation_message(session, mentor, continue_turn=True):
 def _mentor_message(continuation):
     """The mentor's duty while the continuation carries on the current work."""
     return (
-        f"You are the mentor of `{continuation}`: its complete transcript was copied into "
+        f"You are the mentor of `{continuation}`: its complete trajectory was copied into "
         "this session row for row, and this row answers its last call. It is "
         "continuing the current work there. Answer only what it asks, and answer it in one "
         f"message: read its questions with `gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': continuation, 'range': '1:'}})}'`, "
@@ -376,8 +376,8 @@ def _established(conn, name):
     """Whether `name` is a session that already holds rows.
 
     A mentor an earlier handover used is an archive, not a scratch pad: handing
-    off into it again would put two archives in one transcript, and the continuation
-    reads that transcript from its first row.
+    off into it again would put two archives in one trajectory, and the continuation
+    reads that trajectory from its first row.
     """
     row = conn.execute("select id from sessions where name = ?", (name,)).fetchone()
     if row is None:
@@ -418,7 +418,7 @@ def _ensure_mentor(conn, name, source):
     # written without the first failed the constraint outright.
     bare = str(source["model"]).split("/")[-1]
     # `mentor_of` is the session this row archives: it is how the server knows an
-    # archive keeps the transcript and is never asked to hand it off.
+    # archive keeps the trajectory and is never asked to hand it off.
     conn.execute(
         """insert into sessions (session_key, name, status, model_name, model, cwd,
                                  created_at, updated_at, mentor_of)
@@ -432,11 +432,11 @@ def _ensure_mentor(conn, name, source):
 
 
 def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = True):
-    """Archive this session's transcript in `mentor`, verify it, empty this one.
+    """Archive this session's trajectory in `mentor`, verify it, empty this one.
 
     `mentor` is where the archive goes, and it is always a child of this session:
     `<session>/mentor` when omitted, and a name under this session's own path when
-    given. A child that already holds a transcript is not reused -- `2`, `3`, ... is
+    given. A child that already holds a trajectory is not reused -- `2`, `3`, ... is
     added under it -- so one archive never becomes two.
 
     Answers what the handover did as JSON text, including `you`: the instructions the
@@ -459,7 +459,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
         _die(
             f"mentor {mentor!r} is not under {session!r}: an archive is a child of the "
             f"session that made it, e.g. {session}/mentor. Writing one anywhere else "
-            "would put this transcript in a session nobody asked for."
+            "would put this trajectory in a session nobody asked for."
         )
     if not note.strip():
         _die(
@@ -485,13 +485,13 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     ).fetchall()
     if not rows:
         conn.close()
-        _die(f"{session} has no transcript to hand off; nothing was written")
+        _die(f"{session} has no trajectory to hand off; nothing was written")
 
     # The server runs a call the moment it streams, so the last row is this call and its
     # answer does not exist yet. The archive gets the call and, after the copied rows, the
     # answer that closes it -- an archive whose last call has no answer is one nobody can
     # ask. The learner keeps nothing: the server refuses the answer to a call its
-    # transcript no longer holds, which is what leaves the note as its whole context.
+    # trajectory no longer holds, which is what leaves the note as its whole context.
     in_flight = rows[-1] if rows[-1]["kind"] == "tool_call" else None
     call_in_flight = (
         _json.loads(in_flight["content"])["call_id"] if in_flight is not None else None
@@ -506,7 +506,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     with conn:
         mid, created = _ensure_mentor(conn, mentor, source)
         # Slots 1 through 5 are the head the server stamps on a session's first
-        # request. An archive is a session too, so its transcript starts past them,
+        # request. An archive is a session too, so its trajectory starts past them,
         # the way the server's own append reserves them.
         base = max(
             conn.execute(
@@ -563,7 +563,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                 )
 
         # The copied call is a question with no answer, in a session that will now
-        # be read back as a transcript. Give it its result, and tell the mentor
+        # be read back as a trajectory. Give it its result, and tell the mentor
         # what it has become: this is the row that says so.
         if in_flight is not None:
             call_id = _json.loads(in_flight["display"])["call_id"]
@@ -589,7 +589,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
 
         # Context only has append/cut, and a cut may only take the tail: the
         # `context_cut_tail_only` trigger aborts deleting any row below the
-        # session's newest. So the transcript is cut one row at a time, newest first,
+        # session's newest. So the trajectory is cut one row at a time, newest first,
         # and every row goes -- the call this handover runs included. Its answer is
         # the one the server refuses to append, which is what leaves the note as the
         # only row the continuation reads.
@@ -598,7 +598,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                 "delete from messages where session_id = ? and [index] = ?",
                 (sid, row["index"]),
             )
-        # context_tokens counted a transcript that no longer exists: leaving it
+        # context_tokens counted a trajectory that no longer exists: leaving it
         # would have the server measure this session as still full and remind on
         # every single step.
         conn.execute(
@@ -658,8 +658,8 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     # from here rather than written into the database: `send_message` expands the
     # note's references and is what the server knows as a first prompt, and a session
     # emptied under a running turn takes it as one -- written now, not queued behind
-    # what the cut transcript left waiting. The opening instructions travel inside it,
-    # because the call they used to answer went with the transcript.
+    # what the cut trajectory left waiting. The opening instructions travel inside it,
+    # because the call they used to answer went with the trajectory.
     opening = _continuation_message(session, mentor, continue_turn)
     delivery = _send_note(session, f"{opening}\n\n{note}", continue_turn)
 

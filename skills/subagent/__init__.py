@@ -20,7 +20,7 @@ because the second is worthless when it is a step somebody has to remember:
    that already exists (SPEC: it is `set_session` that must create), so choosing and
    claiming are one step: a probe followed by a create leaves a window in which
    another caller takes the name, and the loser silently joins the winner's
-   transcript.
+   trajectory.
 2. **A subscription to that session's turn end.** Armed before this call answers, with
    the command that carries the news back. SPEC's `subscribe` puts a field of the
    matched event into a string argument, so the parent's own `send_message` says what

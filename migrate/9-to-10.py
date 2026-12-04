@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     context_tokens INTEGER NOT NULL DEFAULT 0,
     -- Complete tape positions, including spans hidden by the memory view.
     tape_tokens INTEGER,
-    -- Incremented by the reset trigger, so a notice queued for an older transcript
+    -- Incremented by the reset trigger, so a notice queued for an older trajectory
     -- stays obsolete even when the in-flight request writes its old usage back.
     context_generation INTEGER NOT NULL DEFAULT 0,
     -- What of that the provider served from its prefix cache: SPEC's
@@ -133,9 +133,9 @@ CREATE TABLE IF NOT EXISTS sessions (
     -- later heartbeat until a genuine user prompt arrives. Only `send_message`
     -- from a client clears it: the handoff's own note arrives from a tool.
     keepalive_handoff_at INTEGER,
-    -- The session this row is an archive of, by id: its transcript, copied row for
+    -- The session this row is an archive of, by id: its trajectory, copied row for
     -- row by the `handoff` skill. NULL is an ordinary session. An archive is told its
-    -- size and never asked to hand off -- it holds the transcript, so a hand-off of it
+    -- size and never asked to hand off -- it holds the trajectory, so a hand-off of it
     -- writes a second copy of the same size instead of making anything smaller.
     mentor_of INTEGER,
     -- The longest this session has ever waited for a provider's answer to begin,
@@ -177,9 +177,9 @@ CREATE TABLE IF NOT EXISTS goals (
 );
 
 -- A session's rows can still be deleted -- by the agent, from a shell, through the
--- `handoff` skill, and only after the whole transcript has been copied into a mentor
+-- `handoff` skill, and only after the whole trajectory has been copied into a mentor
 -- session and the copy checked row for row. The server's own hands stay off the
--- transcript.
+-- trajectory.
 CREATE TABLE IF NOT EXISTS messages (
     id         INTEGER PRIMARY KEY,
     session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -239,7 +239,7 @@ CREATE INDEX IF NOT EXISTS events_by_kind_id ON events(kind, id);
 CREATE INDEX IF NOT EXISTS events_by_session_kind_id ON events(session_id, kind, id);
 
 -- What a kind of monitor has already been handed. A table of its own because the
--- two kinds count different things -- a transcript's row for one, the event log's
+-- two kinds count different things -- a trajectory's row for one, the event log's
 -- id for the other -- and neither belongs in a column named after a session.
 -- See `docs/notes/server-monitor.md`.
 CREATE TABLE IF NOT EXISTS monitor_state (
@@ -247,11 +247,11 @@ CREATE TABLE IF NOT EXISTS monitor_state (
     value INTEGER NOT NULL
 );
 
--- What a stream has said so far, while it is saying it. Not the transcript: a row
+-- What a stream has said so far, while it is saying it. Not the trajectory: a row
 -- here is rewritten as chunks arrive and deleted when the finished item is appended,
 -- which is how half a message survives a process that is killed mid-stream. At the
 -- next start every draft becomes a row marked `interrupted`, so the reader keeps what
--- it saw and the transcript keeps what it was sent. See `docs/notes/server-store.md`.
+-- it saw and the trajectory keeps what it was sent. See `docs/notes/server-store.md`.
 CREATE TABLE IF NOT EXISTS drafts (
     session_id INTEGER NOT NULL,
     item_id    TEXT NOT NULL,
@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS drafts (
     -- inherit the first's number, and the block drawn under it.
     turn       INTEGER NOT NULL,
     step       INTEGER NOT NULL DEFAULT 0,
-    -- The transcript row this item is written as, reserved when its stream began: a
+    -- The trajectory row this item is written as, reserved when its stream began: a
     -- reader keys the block by it, and the row that settles the item takes the same
     -- number. 0 is a draft written before numbers were reserved.
     seq        INTEGER NOT NULL DEFAULT 0,
@@ -417,7 +417,7 @@ CREATE INDEX IF NOT EXISTS pictures_path ON pictures(path);
 
 -- The provider file a copy was uploaded as, and when that file expires. The row a
 -- request is built from never holds a provider id: it holds the copy, and the id is
--- looked up here, because a provider deletes its files and a transcript may not.
+-- looked up here, because a provider deletes its files and a trajectory may not.
 -- See `docs/notes/server-pictures.md`.
 CREATE TABLE IF NOT EXISTS uploads (
     scope      TEXT NOT NULL,
@@ -632,7 +632,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     context_tokens INTEGER NOT NULL DEFAULT 0,
     -- Complete tape positions, including spans hidden by the memory view.
     tape_tokens INTEGER,
-    -- Incremented by the reset trigger, so a notice queued for an older transcript
+    -- Incremented by the reset trigger, so a notice queued for an older trajectory
     -- stays obsolete even when the in-flight request writes its old usage back.
     context_generation INTEGER NOT NULL DEFAULT 0,
     -- What of that the provider served from its prefix cache: SPEC's
@@ -716,9 +716,9 @@ CREATE TABLE IF NOT EXISTS sessions (
     -- later heartbeat until a genuine user prompt arrives. Only `send_message`
     -- from a client clears it: the handoff's own note arrives from a tool.
     keepalive_handoff_at INTEGER,
-    -- The session this row is an archive of, by id: its transcript, copied row for
+    -- The session this row is an archive of, by id: its trajectory, copied row for
     -- row by the `handoff` skill. NULL is an ordinary session. An archive is told its
-    -- size and never asked to hand off -- it holds the transcript, so a hand-off of it
+    -- size and never asked to hand off -- it holds the trajectory, so a hand-off of it
     -- writes a second copy of the same size instead of making anything smaller.
     mentor_of INTEGER,
     -- The longest this session has ever waited for a provider's answer to begin,
@@ -760,9 +760,9 @@ CREATE TABLE IF NOT EXISTS goals (
 );
 
 -- A session's rows can still be deleted -- by the agent, from a shell, through the
--- `handoff` skill, and only after the whole transcript has been copied into a mentor
+-- `handoff` skill, and only after the whole trajectory has been copied into a mentor
 -- session and the copy checked row for row. The server's own hands stay off the
--- transcript.
+-- trajectory.
 CREATE TABLE IF NOT EXISTS messages (
     id         INTEGER PRIMARY KEY,
     session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -817,7 +817,7 @@ CREATE INDEX IF NOT EXISTS events_by_kind_id ON events(kind, id);
 CREATE INDEX IF NOT EXISTS events_by_session_kind_id ON events(session_id, kind, id);
 
 -- What a kind of monitor has already been handed. A table of its own because the
--- two kinds count different things -- a transcript's row for one, the event log's
+-- two kinds count different things -- a trajectory's row for one, the event log's
 -- id for the other -- and neither belongs in a column named after a session.
 -- See `docs/notes/server-monitor.md`.
 CREATE TABLE IF NOT EXISTS monitor_state (
@@ -825,11 +825,11 @@ CREATE TABLE IF NOT EXISTS monitor_state (
     value INTEGER NOT NULL
 );
 
--- What a stream has said so far, while it is saying it. Not the transcript: a row
+-- What a stream has said so far, while it is saying it. Not the trajectory: a row
 -- here is rewritten as chunks arrive and deleted when the finished item is appended,
 -- which is how half a message survives a process that is killed mid-stream. At the
 -- next start every draft becomes a row marked `interrupted`, so the reader keeps what
--- it saw and the transcript keeps what it was sent. See `docs/notes/server-store.md`.
+-- it saw and the trajectory keeps what it was sent. See `docs/notes/server-store.md`.
 CREATE TABLE IF NOT EXISTS drafts (
     session_id INTEGER NOT NULL,
     item_id    TEXT NOT NULL,
@@ -838,7 +838,7 @@ CREATE TABLE IF NOT EXISTS drafts (
     -- inherit the first's number, and the block drawn under it.
     turn       INTEGER NOT NULL,
     step       INTEGER NOT NULL DEFAULT 0,
-    -- The transcript row this item is written as, reserved when its stream began: a
+    -- The trajectory row this item is written as, reserved when its stream began: a
     -- reader keys the block by it, and the row that settles the item takes the same
     -- number. 0 is a draft written before numbers were reserved.
     seq        INTEGER NOT NULL DEFAULT 0,
@@ -995,7 +995,7 @@ CREATE INDEX IF NOT EXISTS pictures_path ON pictures(path);
 
 -- The provider file a copy was uploaded as, and when that file expires. The row a
 -- request is built from never holds a provider id: it holds the copy, and the id is
--- looked up here, because a provider deletes its files and a transcript may not.
+-- looked up here, because a provider deletes its files and a trajectory may not.
 -- See `docs/notes/server-pictures.md`.
 CREATE TABLE IF NOT EXISTS uploads (
     scope      TEXT NOT NULL,
@@ -1605,7 +1605,7 @@ def repair_step_range(conn, home, done, session_id, turn, step, start_seq, end_s
         (session_id, start_seq, end_seq),
     ).fetchone()[0]
     if drafts_left or calls_left or reasoning_left or steps_left:
-        raise RuntimeError("step repair left an unfinished transcript invariant")
+        raise RuntimeError("step repair left an unfinished trajectory invariant")
     return repaired
 
 

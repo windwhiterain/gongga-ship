@@ -43,7 +43,7 @@ safe to be a merge target at all.
 
 ## Two buckets, and why they are not one
 
-A harness skill speaks about *this server*: `handoff` hands the current transcript to a
+A harness skill speaks about *this server*: `handoff` hands the current trajectory to a
 mentor session and continues from a note, `image` uses the harness's own
 attachment channel, `self-control` governs the turn, `subagent` hands work to
 another session. Those belong to a home, because a home is the thing they act

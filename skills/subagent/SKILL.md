@@ -1,12 +1,12 @@
 ---
 name: subagent
-description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 transcript、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, role)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<角色>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
+description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, role)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<角色>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
 compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/python` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
 ---
 
 # 子 agent
 
-**一个子 agent 就是一个普通会话**：跟你在同一台服务端上，有自己的 transcript、自己的
+**一个子 agent 就是一个普通会话**：跟你在同一台服务端上，有自己的 trajectory、自己的
 上下文与压缩阈值、自己的 turn。turn 的互斥锁是**每个会话一把**（`SessionHandle::gate`），
 不是全局，所以两个会话的模型请求是真的同时在路上。
 
@@ -100,7 +100,7 @@ $G '{"name":"subscribe","args":{"pattern":"^turn_end:main/impl$","persistant":"t
 ```
 
 **订阅只做 SPEC 写的那一件事：匹配了就按顺序执行行里带的命令。** 服务端自己不替你说话，
-"通知"是你的 `send_message` 寄出来的；它落到你的 transcript 里就是一条普通的 user 消息：
+"通知"是你的 `send_message` 寄出来的；它落到你的 trajectory 里就是一条普通的 user 消息：
 
 ```
 main/impl finished its turn (done, 14 step(s), 182031ms):
@@ -115,7 +115,7 @@ main/impl finished its turn (done, 14 step(s), 182031ms):
 到底有哪些字段。答案是整段的：`turn_end` 存的是全量，没有截断。
 
 **它替它说的话担保，不替它的活担保。** 那条消息是它自己的总结，可能漏、可能夸大、可能只说
-了它做的那一半。要核对，读 transcript：`get_trajectory --session main/impl`（见下）。模式两端锚死
+了它做的那一半。要核对，读 trajectory：`get_trajectory --session main/impl`（见下）。模式两端锚死
 （`^…$`），所以 `main/impl` 不会听见 `main/impl/2` 的回合——那正是 `new_subagent` 替你拼的东西。
 
 **动作直接走命令层，不起 shell。** 订阅匹配时服务端在自己的命令层里跑这个动作，所以没有
@@ -160,7 +160,7 @@ wait {time: 600000}
 ```
 
 任何东西落到本会话它都返回（channel 结束的通知、订阅命中寄来的消息、人来消息），并且**什么都不消费**：
-消息仍然在下一个 step 边界按原路进 transcript。超时不是错误，只是"还没到"。
+消息仍然在下一个 step 边界按原路进 trajectory。超时不是错误，只是"还没到"。
 
 **它会不会等空？不会，因为通知是回执。** `new_subagent` 在派活**之前**订阅并把回调装上，所以每一轮
 `turn_end` 都必然给你寄一条：你忙，它作为一条排队的 inject 打断你正在等的 `wait`（实测：父会话
@@ -182,7 +182,7 @@ $G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<�
 ```
 
 **shell 里没有阻塞的等了。** 原先的 `wait --kind turn_end` 已经退役：一个睡在 socket 上的
-进程既不进 transcript，也不会随回合取消。脚本想知道一轮什么时候结束就去问日志——
+进程既不进 trajectory，也不会随回合取消。脚本想知道一轮什么时候结束就去问日志——
 `events --kind turn_end --session <name> --since <id>`，那些行的 `answer` 字段正是上面通知里那段正文。
 
 ## 读它：`get_trajectory`
@@ -191,7 +191,7 @@ $G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<�
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-20:"}}'     # 它最后 20 行（负数是倒数，闭区间）
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'       # 顺带看 data.status
 $G '{"name":"interrupt_session","args":{"id":"'"$name"'"}}'              # 别干了，丢掉这一轮
-$G '{"name":"del_session","args":{"id":"'"$name"'"}}'                    # 收尾：transcript、它名下的 channel 一起走
+$G '{"name":"del_session","args":{"id":"'"$name"'"}}'                    # 收尾：trajectory、它名下的 channel 一起走
 ```
 
 `status` 在 `cmd_result` 的 `data` 里，所以"它还忙不忙"不必查库。想一次看所有子会话
@@ -231,7 +231,7 @@ cfg["model_config"] = model_pool.pick_config("sota")    # 一次错就全错：�
 
 **档是派的活决定的，不是抽出来的**；`flash` 是价格档不是能力档。档内抽到哪个由额度决定，
 所以两条并行的子 agent 一般落在两个不同的 provider 上，正好不互相抢配额。它死在额度上时
-（transcript 里一行 403/429）：`skill: model_pool` 的 `mark <provider>/<model>` 挡一会儿
+（trajectory 里一行 403/429）：`skill: model_pool` 的 `mark <provider>/<model>` 挡一会儿
 再抽，不要自己编一个模型名。
 
 不动 `model_config` 时它跑**你**的模型，不是服务端的默认模型。服务端的默认模型
@@ -241,7 +241,7 @@ cfg["model_config"] = model_pool.pick_config("sota")    # 一次错就全错：�
 
 **建好之后再换模型**有两条等价的路：`set_session --model <provider>/<model>`（sticky，之后
 这个会话的 `set_session` 自动带上），或者只给一份带 `model_config` 的 `--config`——它的
-transcript 还在，下一轮就换过去了。
+trajectory 还在，下一轮就换过去了。
 
 ## brief 是它的第一句话：引用写进去
 
@@ -263,7 +263,7 @@ probe 的后一条 = "Now also look at @file(late.md) and @skill(late), then sto
 ```
 
 所以：**要它读什么，在 brief 里一次写完。** 写成路径（`plan.md`）或者让它自己 `cat`，
-那份正文就躺在 transcript 中间，每一轮都跟着前缀一起重发——这就是 brief 比"到时候再说"便宜
+那份正文就躺在 trajectory 中间，每一轮都跟着前缀一起重发——这就是 brief 比"到时候再说"便宜
 的全部原因。拼写规则与写错的后果见 `@skill(prefix-cache)`。
 
 两条最容易踩的：
@@ -276,7 +276,7 @@ probe 的后一条 = "Now also look at @file(late.md) and @skill(late), then sto
 
 ## 规矩
 
-1. **brief 必须自足。** 它看不到你的 transcript，只有你发的那条消息和它自己的 cwd：要它做
+1. **brief 必须自足。** 它看不到你的 trajectory，只有你发的那条消息和它自己的 cwd：要它做
    什么、验收标准、不许动什么，都写进去。把引用写进去是同一件事的省钱版本：不是把文件内容
    贴进 brief，而是让 index 替你贴。
 2. **一份工作树只有一个写者。** 两个会话同时改同一份文件会互相覆盖：给它 `git worktree add`
@@ -286,13 +286,13 @@ probe 的后一条 = "Now also look at @file(late.md) and @skill(late), then sto
    全部工作时，上下文会一路涨到阈值以上几倍。反过来，它收到 `Context notice` 时也要尽快交接（handoff），先整理好材料再交，和你没有区别。
 4. **通知带着它最后说的话，不替它担保。** 那条 `send_message` 的正文是它这一轮的
    `{event.answer}`——它自己的总结，不是验收结论。
-   它说了什么、改了什么、走了哪条路，都要 `get_trajectory` 读 transcript 才知道；别把"回合结束"
+   它说了什么、改了什么、走了哪条路，都要 `get_trajectory` 读 trajectory 才知道；别把"回合结束"
    当成"活干对了"。
 5. **它和你抢同一个 provider 配额。** 并发越多，单个请求越慢；开到你自己读得过来的数量，
    并用 model_pool 把它们摊到不同 provider 上。
-6. **它先留着，删不删你说了算。** 子 agent 的 transcript 是**返工时唯一能读的东西**：活没干好，
-   你要读它走过的路、把它叫醒重做，或者换个角色再来一遍，都靠这份 transcript。所以**不要在
-   收工时顺手 `del_session`**——它连 transcript 和它名下的 channel 一起删，删了就没了。
+6. **它先留着，删不删你说了算。** 子 agent 的 trajectory 是**返工时唯一能读的东西**：活没干好，
+   你要读它走过的路、把它叫醒重做，或者换个角色再来一遍，都靠这份 trajectory。所以**不要在
+   收工时顺手 `del_session`**——它连 trajectory 和它名下的 channel 一起删，删了就没了。
    什么时候删由你决定：确认交付、不再需要它了，再删。
    删掉的如果是 `main/impl`，它名下的会话 `main/impl/review` 不会跟着走——它们按名字挂着，
    树只要还有一层在就仍然画得出来——但 `main/impl` 名下的**订阅**会跟着走，所以 `review`

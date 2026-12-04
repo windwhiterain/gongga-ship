@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take a gongga home from version 13 to version 14.
 
-Version 14 renames the transcript row counter from `seq` to `index` everywhere:
+Version 14 renames the trajectory row counter from `seq` to `index` everywhere:
 the bare `seq` column on `messages`, `events` and `drafts` becomes `index`, and every
 compound column takes the same spelling -- `sessions.monitor_seq` and
 `sessions.live_compact_origin_seq`, `steps.end_seq`, the five range columns on

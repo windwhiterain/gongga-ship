@@ -11,7 +11,7 @@ Two steps, and the caller remembers neither:
 2. the question goes to the mentor with `send_message`.
 
 Then the call is over. When the mentor's turn ends, the subscription's `send_message`
-lands in the caller's transcript with the answer in it. Nothing blocks: not this
+lands in the caller's trajectory with the answer in it. Nothing blocks: not this
 command, and not the turn that asked it.
 
 The question is also *why* the answer is a turn's: the subscription is one-shot, so it
@@ -20,7 +20,7 @@ of a turn may end that one first -- `send_message` reaches it at a step boundary
 that turn often answers too, but not always. The message names the event row and the
 row the question was asked at, so a reader can tell the two apart.
 
-Waiting is the `wait` tool's, not a command's: an `ask` that polled the transcript in
+Waiting is the `wait` tool's, not a command's: an `ask` that polled the trajectory in
 its own process held a turn for 97 s and was ended by the very message it was waiting
 for. A subscription is what a turn can leave behind, so nothing polls and nothing sleeps.
 
@@ -66,10 +66,10 @@ def _caller():
 
 
 def _tail(client, session):
-    """Where the transcript of `session` ends now, before the question is sent."""
+    """Where the trajectory of `session` ends now, before the question is sent."""
     reply = client.call("get_trajectory", session=session, range="-1:-1", replay="true")
     if not reply.ok:
-        _die(reply.message or f"cannot read the transcript of {session}")
+        _die(reply.message or f"cannot read the trajectory of {session}")
     data = reply.data if isinstance(reply.data, dict) else {}
     end = data.get("last_index")
     return end if isinstance(end, int) else 0

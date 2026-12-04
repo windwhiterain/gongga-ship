@@ -12,7 +12,7 @@ build appended a fresh head on every single request:
 
 Those rows carry no `content`, so nothing was ever sent twice: what they cost is
 seq identity -- several rows share one seq, and a range read returns all of them --
-and the bytes of the transcript itself.
+and the bytes of the trajectory itself.
 
 The server runs this at startup, before it opens the database:
 
@@ -22,8 +22,8 @@ What it does, per session: keeps the newest row of each head slot and deletes th
 older copies. The newest is what the last request sent, so the head in force is
 the one preserved, and its seq does not move, so every stored seq that names a row
 still names it. A head that sits outside its slots -- one copied by `handoff` into
-a mentor, whose transcript starts at 1 and runs on -- is left alone, because moving
-it would renumber transcript this step does not own.
+a mentor, whose trajectory starts at 1 and runs on -- is left alone, because moving
+it would renumber trajectory this step does not own.
 
 The triggers that forbid rewriting a context row and cutting anywhere but the tail
 are dropped here; `9-to-10.py` recreates them after the earlier migrators finish.

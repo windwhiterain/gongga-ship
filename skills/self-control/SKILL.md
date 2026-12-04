@@ -7,7 +7,7 @@ compatibility: the command schemas need nothing but the server; `ask` needs Pyth
 # Self control: the server's commands
 
 This file is the schema reference for the commands a session uses to drive itself: its
-own turn and the turns of others, its sessions, its channels, its transcript, and the
+own turn and the turns of others, its sessions, its channels, its trajectory, and the
 event stream. Every command below is listed with the arguments the server actually
 publishes (`crates/server/src/commands.rs`, `server_catalog`), and each one has a
 `gongga-cli` call you can paste.
@@ -108,7 +108,7 @@ gongga-cli '{"name":"send_message","args":{"session":"work/child","message":"the
 
 SPEC's `new_session` is `set_session` that refuses a name already taken. That is why
 `must_create` is not published for this command: refusing a name in use is what the
-command means. The refusal is explicit -- it never joins the other session's transcript.
+command means. The refusal is explicit -- it never joins the other session's trajectory.
 
 #### The `config` object
 
@@ -214,7 +214,7 @@ gongga-cli '{"name":"set_session","args":{"id":"work/child","ctx_limit":"40%"}}'
 | `path` | named (`--path`), kind `session` | yes | one session, or a directory whose sessions all go |
 
 Deletes the session's channels (their programs end), its background jobs, its
-subscriptions, its pending task rows and its transcript. A running turn is interrupted
+subscriptions, its pending task rows and its trajectory. A running turn is interrupted
 first, so nothing is left owing a reply. A path deletes every session below it and
 answers `deleted N session(s) under "<path>": ...`; a row it could not delete makes the
 call a refusal (`ok=false`) with `N session(s) were left in place` naming each one.
@@ -245,7 +245,7 @@ tell "still running" from "finished".
 gongga-cli '{"name":"ls_session","args":{"path":"work/"}}'
 ```
 
-### `clone_session` -- copy a transcript into a free name
+### `clone_session` -- copy a trajectory into a free name
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
@@ -296,7 +296,7 @@ other stop -- a signal, a killed process -- ends every one it started.
 
 SPEC's rule that matters for you: the flag is all a restart gets. Nothing appends "you
 were interrupted, continue", so anything the next start must know has to be in the
-transcript (a `send_message` to yourself) or in a file it will read.
+trajectory (a `send_message` to yourself) or in a file it will read.
 
 ```bash
 gongga-cli '{"name":"cancel","args":{"keep_alive":true}}'
@@ -359,7 +359,7 @@ One row per goal in the `message`, so a session with no goal is not a row:
 |---|---|---|---|
 | `session` | named (`--session`), kind `session` | no | whose goal; omitted is the caller's own |
 
-The turns it already answered stay in the transcript. Deleting the session deletes its
+The turns it already answered stay in the trajectory. Deleting the session deletes its
 goal too.
 
 ```bash
@@ -476,12 +476,12 @@ gongga-cli '{"name":"del_channel","args":{"id":"/bash/main","session":"work/chil
 
 ## Reading
 
-### `get_trajectory` -- a range of the transcript
+### `get_trajectory` -- a range of the trajectory
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `range` | positional (`<range>`) | no | which rows, as `begin:end` over row indexes; omitted is the whole transcript |
-| `session` | named (`--session`), kind `session` | yes | whose transcript |
+| `range` | positional (`<range>`) | no | which rows, as `begin:end` over row indexes; omitted is the whole trajectory |
+| `session` | named (`--session`), kind `session` | yes | whose trajectory |
 | `replay` | named (`--replay`) | no | `true` sends it as a window draws it, with the stream position the answer is a picture of |
 
 How a range reads:
@@ -498,7 +498,7 @@ How a range reads:
 A row index starts at 1 and a negative one counts back from the tail, so `0` is a
 typo either way and is refused. A range past the end is fewer rows, not an error. Each
 row arrives as the event it was published as, before the result, and the result carries
-`last_index` (where the transcript ends) and `status`.
+`last_index` (where the trajectory ends) and `status`.
 
 `replay: "true"` is the window's reading: rows as a window draws them, the operator's
 own messages as input lines, and the answer still being written. A person reading does
@@ -641,12 +641,12 @@ carrying `{event.answer}` -- the turn's own words -- and sends the question with
 
 **Nothing waits.** Not this function, and not the turn that asked it: the call is over as
 soon as the question is sent. When the mentor's turn ends, that subscription's
-`send_message` lands in your transcript with the answer in it, and the subscription is
+`send_message` lands in your trajectory with the answer in it, and the subscription is
 spent. No channel, no script, no process of its own: the answer is a row the server
 writes, so a restart still delivers it.
 
 Why nothing blocks: waiting is the `wait` tool's, not a command's -- and a command that
-blocks holds the turn it was asked in. Measured, an `ask` that polled the transcript in its
+blocks holds the turn it was asked in. Measured, an `ask` that polled the trajectory in its
 own process held a turn for 97 s and was ended by the very message it was waiting for. An
 earlier version of this skill waited in a channel for the same reason; a subscription can
 now carry the answer itself, so the channel went away.
@@ -697,7 +697,7 @@ disk.
 | what | where it comes from |
 | --- | --- |
 | the subscription | `^turn_end:<mentor>$`, anchored so a child's turn is not the mentor's, armed one-shot in **your** session so a match runs your own `send_message` |
-| the answer | `{event.answer}` -- the turn's own last words, put there by the server before the command runs. Nothing is read back from a transcript, so a truncated answer is not a case |
+| the answer | `{event.answer}` -- the turn's own last words, put there by the server before the command runs. Nothing is read back from a trajectory, so a truncated answer is not a case |
 
 What arrives is one message, and its first line says which turn it was:
 
@@ -708,7 +708,7 @@ mentor ended a turn (event row 9173); the question was asked at row 9160:
 ```
 
 If the row is older than the question's, the mentor was mid-turn when you asked and that
-turn ended first: its answer may be in the turn that follows. Read the transcript
+turn ended first: its answer may be in the turn that follows. Read the trajectory
 (`get_trajectory --session mentor --range <that row>:`) or ask again.
 
 ## The Python client inside a script

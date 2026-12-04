@@ -211,7 +211,7 @@ class TestShapes(unittest.TestCase):
             row = conn.execute("SELECT handover, context_limit FROM sessions").fetchone()
         finally:
             conn.close()
-        # The note is data, not decoration: losing it sends the whole transcript
+        # The note is data, not decoration: losing it sends the whole trajectory
         # again. The seq it stopped at is dropped with its column.
         self.assertEqual(row, ("the old note", 30), out)
         self.assertNotIn("summarised_upto", columns(db, "sessions"))

@@ -180,10 +180,10 @@ goes inside a function of one.
 
 A call to a skill holds the turn it was asked in, for as long as the function runs. Waiting
 is `exec`'s (its channel's `wait`/`until`) and the `wait` tool's; a skill that sits on a
-clock -- polling a transcript, sleeping until something arrives -- holds that turn while
+clock -- polling a trajectory, sleeping until something arrives -- holds that turn while
 nothing about the turn moves, and a message arriving ends it rather than being read by it.
 
-Measured: a skill that polled another session's transcript held a turn for 97 s, and the
+Measured: a skill that polled another session's trajectory held a turn for 97 s, and the
 very message it waited for is what ended the call.
 
 **This is a convention, not a check.** The command layer has an internal clock, but a call

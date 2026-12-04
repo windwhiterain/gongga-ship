@@ -128,7 +128,7 @@ $ gongga-cli '{"name":"stop","skill":"browser","args":{}}'            # 只释�
 | --- | --- | --- |
 | 用页面里的 `document.cookie` | 只拿到 `cna/tfstk/isg`，用拼出来的头去打网关回 `NotLogined` | 会话票是 HttpOnly，JS 看不见；那句 `NotLogined` 说的是「没有会话」，不是「会话过期」 |
 | 直接读浏览器的 cookie 数据库 | `Device or resource busy` | Edge 运行中独占那个文件；而且 Chromium 136 起，真实 profile 上 `--remote-debugging-port` 被静默忽略，重启浏览器也没用 |
-| 把值打印到 stdout | 值进了 transcript（`<home>/gongga.db`） | cookie 是活凭据：用文件或剪贴板搬，只打印**名字** |
+| 把值打印到 stdout | 值进了 trajectory（`<home>/gongga.db`） | cookie 是活凭据：用文件或剪贴板搬，只打印**名字** |
 | 以为抓一次就永久 | 几天后又 `NotLogined` | 会话有寿命：`GET /tool/user/info.json` 的 `data.sessionExpireTimeStamp`（毫秒）。到期照上面四步再来一遍；在意泄露就去控制台退出重登，换一把新的 |
 
 **每连一次都弹框，是因为你在新建连接。** 对方浏览器的调试端点对外部连接逐个要「允许」，

@@ -7,7 +7,7 @@ compatibility: Needs Python 3.11+ (tomllib), an OpenSSH client, and on Windows a
 # Gongga remote sessions
 
 Use this skill from a **local** session to set up another machine. A remote session has
-one local server: its model, credentials, home, database and transcript stay here. SSH
+one local server: its model, credentials, home, database and trajectory stay here. SSH
 starts `gongga-runner` on the peer; it is not another Gongga server and listens on no
 port. The peer needs Bash (Git Bash on Windows), not Cargo or API credentials.
 
@@ -199,7 +199,7 @@ checkout is not copied for you.
 
 ## Inspect and remove
 
-`get_trajectory` reads the local transcript as usual. `ls_channel` only shows live channels; one that ended reports through its channel-end notice. `list --check` was
+`get_trajectory` reads the local trajectory as usual. `ls_channel` only shows live channels; one that ended reports through its channel-end notice. `list --check` was
 in step 0: it changes nothing and answers whether each remote still answers. If setup fails,
 read the command's error and the local server log rather than falling back to a local
 shell.

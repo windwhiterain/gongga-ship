@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take a gongga home from version 10 to version 11.
 
-Every transcript row now says who wrote it: `display.by` is `"harness"` for the
+Every trajectory row now says who wrote it: `display.by` is `"harness"` for the
 server's own words and `"operator"` for a person's. A row that states neither is read
 by its kind, which is what this version stops having to do.
 

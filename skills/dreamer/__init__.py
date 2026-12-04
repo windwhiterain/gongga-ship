@@ -8,7 +8,7 @@ that has a long, quiet stretch of work ahead and does not want another notice.
 Both run from this session's shell. The caller is `$GONGGA_SESSION`, and the
 commands go through `GONGGA_CLI`, the command layer the server exports. Nothing
 here writes the database: a skill that did would put a row between a call and
-its result, which is a transcript no provider accepts.
+its result, which is a trajectory no provider accepts.
 """
 
 import json as _json
@@ -128,7 +128,7 @@ def _clone_dream(session):
 
     The segment rule is the subagent skill's (`new_subagent`): the first child
     takes the bare role name, and a name another session holds adds the next
-    ordinal beneath it, so two dreams of one session never share a transcript.
+    ordinal beneath it, so two dreams of one session never share a trajectory.
     Returns the name the clone took and its cmd_result.
     """
     base = f"{session}/dream"

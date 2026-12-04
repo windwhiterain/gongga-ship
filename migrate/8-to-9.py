@@ -2,14 +2,14 @@
 """Take a gongga home from version 8 to version 9.
 
 Version 7 reserved slots 1 through 5 for the head and read it by position. A
-transcript copied into a mentor started at 1, because `handoff` wrote it with
+trajectory copied into a mentor started at 1, because `handoff` wrote it with
 `max(seq) + 1` on an empty session, so a mentor's own head was stamped past the
 copied rows instead of into the slots:
 
-    405 kv-mask/mentor   head at seq 2-26 (21 rows), transcript at seq 1
-    416 kv-mask/mentor/5 head at seq 3-7, transcript at seq 1-2
+    405 kv-mask/mentor   head at seq 2-26 (21 rows), trajectory at seq 1
+    416 kv-mask/mentor/5 head at seq 3-7, trajectory at seq 1-2
 
-Those sessions are unreadable: `Store::prompt` looks at slot 1, finds a transcript
+Those sessions are unreadable: `Store::prompt` looks at slot 1, finds a trajectory
 row rather than a head, and a session with no head is given one on its next
 request. The 7-to-8 step does not repair this -- it only removes duplicate copies
 of a head that is already in the right place.
@@ -25,7 +25,7 @@ What it does, per session whose head is not where the reader looks:
   session with no tool set of its own gets one on its next request.
 * Moves every other row past slot 5, keeping the order they had. A head row is
   `content IS NULL` and is never sent, so where it sits costs nothing; the
-  transcript rows keep their relative order, which is what a request reads.
+  trajectory rows keep their relative order, which is what a request reads.
 
 Every stored seq that names a row in these sessions was checked before this step
 was written: none of them carries a compact checkpoint, an artifact, a memory
@@ -101,7 +101,7 @@ def placed(conn, session_id):
 def referenced(conn, session_id):
     """Whether a compact checkpoint or memory block names a seq of this session.
 
-    Those store absolute seqs of transcript rows, so a renumber underneath them
+    Those store absolute seqs of trajectory rows, so a renumber underneath them
     would point them at different rows. A session that carries one is left alone
     rather than renumbered.
     """
@@ -120,7 +120,7 @@ def referenced(conn, session_id):
 
 
 def repair(conn, session_id):
-    """Put the head into its slots and the transcript past them. False if untouched."""
+    """Put the head into its slots and the trajectory past them. False if untouched."""
     if placed(conn, session_id):
         return False
     if referenced(conn, session_id):

@@ -218,7 +218,7 @@ def run(home, function, cli=True, session="main", **args):
     )
 
 
-def transcript(*payloads):
+def trajectory(*payloads):
     """The shapes the server writes: text, a call, its result, and text again."""
     return list(payloads)
 
@@ -234,7 +234,7 @@ def test_guards():
         assert len(h.rows(sid)) == 1, "a refused handoff must not delete"
 
         # The caller is the shell's session and nothing else: a shell that lost the
-        # variable cannot say whose transcript it is, so it is refused rather than
+        # variable cannot say whose trajectory it is, so it is refused rather than
         # guessed at.
         p = run(h, "handoff", note="note", session=None)
         assert p.returncode != 0 and "GONGGA_SESSION" in p.stderr, p.stderr
@@ -242,7 +242,7 @@ def test_guards():
 
         # An archive is a child of the session that made it: a name outside that
         # subtree is refused, which is what keeps a handover from being aimed at
-        # somebody else's transcript -- `@monitor` included.
+        # somebody else's trajectory -- `@monitor` included.
         for outside in ("md", "main2/m", "@monitor", "@monitor/mentor", "main"):
             p = run(h, "handoff", mentor=outside, note="note")
             assert p.returncode != 0 and "is not under" in p.stderr, (outside, p.stderr)
@@ -253,7 +253,7 @@ def test_guards():
 
         empty = h.session("empty")
         p = run(h, "handoff", mentor="empty/m", note="note", session="empty")
-        assert p.returncode != 0 and "no transcript" in p.stderr, p.stderr
+        assert p.returncode != 0 and "no trajectory" in p.stderr, p.stderr
         h.close()
 
 
@@ -261,7 +261,7 @@ def test_handoff_moves_every_row_then_empties():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         h = Home(tmp)
         sid = h.session("main")
-        source = transcript(
+        source = trajectory(
             ("text", {"role": "user", "text": "改服务端"}),
             ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"cargo test\"}"}),
             ("tool_result", {"call_id": "c1", "output": "407 passed", "images": []}),
@@ -290,12 +290,12 @@ def test_handoff_moves_every_row_then_empties():
         ], "every row must arrive with its wire item, reader payload and call id"
 
         # Nothing is left but the row the server appends when this command
-        # returns: no row of the past, and no note stored beside the transcript.
+        # returns: no row of the past, and no note stored beside the trajectory.
         mine = h.rows(sid)
         assert mine == [], [dict(r) for r in mine]
 
         # The note went out as the message an operator would send, to this
-        # session, and the measurement of a transcript that no longer exists is
+        # session, and the measurement of a trajectory that no longer exists is
         # zeroed so the next step does not remind about it.
         sent = [json.loads(e[0]) for e in h.sent()]
         assert [s["name"] for s in sent] == ["send_message"], sent
@@ -311,7 +311,7 @@ def test_handoff_moves_every_row_then_empties():
 
         # A second handover asks for the same mentor and gets a new name under it:
         # one archive per handover, because the continuation reads its mentor from row one
-        # and two generations in one transcript cannot be told apart.
+        # and two generations in one trajectory cannot be told apart.
         keep = h.add(mid, "text", {"role": "user", "text": "mentor 自己的旧行"}, index=900)
         h.add(sid, "text", {"role": "user", "text": "第二轮"})
         before = len(h.rows(mid))
@@ -341,17 +341,17 @@ def test_handoff_moves_every_row_then_empties():
 
 
 def test_handoff_keeps_nothing_but_the_note():
-    """The call this handover runs goes with the transcript it emptied.
+    """The call this handover runs goes with the trajectory it emptied.
 
-    The server refuses an answer whose call is no longer in the transcript, so the
+    The server refuses an answer whose call is no longer in the trajectory, so the
     learner wakes up to the note alone: one message, once. The archive keeps the call
-    and answers it there, because a mentor reads its own transcript back as a request.
+    and answers it there, because a mentor reads its own trajectory back as a request.
     """
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         h = Home(tmp)
         sid = h.session("main")
         h.add(sid, "text", {"role": "user", "text": "清空你自己"})
-        h.add(sid, "tool_call", {"call_id": "c-live", "name": "bash", "arguments": "{\"command\":\"transcript handoff\"}"})
+        h.add(sid, "tool_call", {"call_id": "c-live", "name": "bash", "arguments": "{\"command\":\"trajectory handoff\"}"})
 
         p = run(h, "handoff", mentor="main/archive", note="要做 X；Y 失败因为 Z")
         assert p.returncode == 0, p.stderr
@@ -372,7 +372,7 @@ def test_handoff_keeps_nothing_but_the_note():
         assert sent[0]["args"]["message"] == f"{report['you']}\n\n要做 X；Y 失败因为 Z", sent
 
         # The archive holds the whole exchange, and the copied call is answered
-        # there: a mentor reads its own transcript back as a valid request.
+        # there: a mentor reads its own trajectory back as a valid request.
         mid = h.c.execute("select id from sessions where name='main/archive'").fetchone()["id"]
         mentor = h.rows(mid)
         assert [r["kind"] for r in mentor] == ["text", "text", "tool_call", "tool_result"], [dict(r) for r in mentor]

@@ -28,7 +28,7 @@ The commands SPEC's `## Python Cmd` names are commands like the rest, so a
 package skill calls them the same way:
 
     server.ls_skill(path="harness", session="main")        # -> its name, bucket, SKILL.md
-    server.get_trajectory(session="main", range="-20:-1")    # a range of the transcript
+    server.get_trajectory(session="main", range="-20:-1")    # a range of the trajectory
     server.clone_session(id="main", new_id="main-copy")    # a copy that runs its own turns
 
 A skill's function is a call with `skill` set -- SPEC's `Cmd := {name, args, skill}`:
