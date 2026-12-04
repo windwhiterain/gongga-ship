@@ -118,6 +118,11 @@ function New-GonggaUser {
             throw ('could not create local user {0}: {1}' -f $User, $_.Exception.Message)
         }
     }
+    # New-LocalUser puts the account in no group; Users carries the right to log on.
+    $users = Get-LocalGroup -SID 'S-1-5-32-545' -ErrorAction SilentlyContinue
+    if ($null -ne $users) {
+        Add-LocalGroupMember -Group $users -Member $User -ErrorAction SilentlyContinue
+    }
     return $password
 }
 
@@ -128,11 +133,24 @@ function Grant-Profile {
     Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -ne '.ssh' -and
-            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
+            # no-del-home keeps its delete exceptions below; a blanket grant here
+            # would replace .cargo's (M) with the mode's (RX,W).
+            -not ($Mode -eq 'no-del-home' -and $_.Name -eq '.cargo')
         } |
         ForEach-Object {
             Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/C') -Lenient
         }
+    if ($Mode -eq 'no-del-home') {
+        # The same three exceptions the default account has: a build/tool cleans
+        # its own cache and temp files, which the "never delete" rule would block.
+        foreach ($relative in @('.cargo', 'AppData\Local\Temp', 'AppData\Local\mbx')) {
+            $path = Join-Path $profile $relative
+            if (Test-Path -LiteralPath $path) {
+                Invoke-Icacls @($path, '/grant:r', ('{0}:(OI)(CI)(M)' -f $User), '/C') -Lenient
+            }
+        }
+    }
 }
 
 function Grant-SshDirectory {
@@ -269,6 +287,14 @@ function Remove-Rights {
         ForEach-Object {
             Invoke-Icacls @($_.FullName, '/remove:g', $User, '/C') -Lenient
         }
+    if ($Mode -eq 'no-del-home') {
+        foreach ($relative in @('.cargo', 'AppData\Local\Temp', 'AppData\Local\mbx')) {
+            $path = Join-Path $profile $relative
+            if (Test-Path -LiteralPath $path) {
+                Invoke-Icacls @($path, '/remove:g', $User, '/C') -Lenient
+            }
+        }
+    }
     $ssh = Join-Path $profile '.ssh'
     if (Test-Path -LiteralPath $ssh) {
         Invoke-Icacls @($ssh, '/remove:g', $User, '/C')
