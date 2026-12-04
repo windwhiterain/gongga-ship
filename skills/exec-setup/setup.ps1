@@ -40,6 +40,11 @@ param(
     [ValidateSet('none', 'copy')]
     [string] $Ssh = 'copy',
 
+    # Set by the unelevated parent for the child it elevates: hide the child's own
+    # console window as soon as this script runs. A visible one is a window the
+    # operator closes, which kills the setup with STATUS_CONTROL_C_EXIT.
+    [switch] $Windowless,
+
     [switch] $Check,
 
     [switch] $Remove
@@ -62,6 +67,97 @@ function Test-Elevated {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Invoke-Elevated {
+    # ShellExecuteEx, not Start-Process: it gives us the elevated child's handle to
+    # wait on, and elevation-declined comes back as a Win32 message.
+    param([string] $Arguments)
+
+    if (-not ('Gongga.Shell' -as [type])) {
+        Add-Type -Namespace Gongga -Name Shell -MemberDefinition @'
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public struct SHELLEXECUTEINFO
+{
+    public int cbSize;
+    public uint fMask;
+    public System.IntPtr hwnd;
+    public string lpVerb;
+    public string lpFile;
+    public string lpParameters;
+    public string lpDirectory;
+    public int nShow;
+    public System.IntPtr hInstApp;
+    public System.IntPtr lpIDList;
+    public string lpClass;
+    public System.IntPtr hkeyClass;
+    public uint dwHotKey;
+    public System.IntPtr hIcon;
+    public System.IntPtr hProcess;
+}
+
+[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+public static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO info);
+
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern uint WaitForSingleObject(System.IntPtr handle, uint milliseconds);
+
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool GetExitCodeProcess(System.IntPtr process, out uint code);
+
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool CloseHandle(System.IntPtr handle);
+'@
+    }
+
+    $info = New-Object 'Gongga.Shell+SHELLEXECUTEINFO'
+    $info.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($info)
+    # SEE_MASK_NOCLOSEPROCESS (0x40) keeps the handle to wait on;
+    # SEE_MASK_NO_CONSOLE (0x8000) starts the child without a console window.
+    $info.fMask = 0x8040
+    $info.lpVerb = 'runas'
+    $info.lpFile = (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')
+    $info.lpParameters = $Arguments
+    $info.nShow = 1
+    if (-not [Gongga.Shell]::ShellExecuteEx([ref] $info)) {
+        $code = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        throw (New-Object System.ComponentModel.Win32Exception($code)).Message
+    }
+    if ($info.hProcess -eq [System.IntPtr]::Zero) {
+        throw 'the elevated process was started but its handle was not returned'
+    }
+    try {
+        # INFINITE: [uint32]::MaxValue, not 0xFFFFFFFF (PowerShell reads that as -1).
+        [void] [Gongga.Shell]::WaitForSingleObject($info.hProcess, [uint32]::MaxValue)
+        $exit = [uint32] 0
+        if (-not [Gongga.Shell]::GetExitCodeProcess($info.hProcess, [ref] $exit)) {
+            throw 'the elevated process ended and its exit code could not be read'
+        }
+        return $exit
+    } finally {
+        [void] [Gongga.Shell]::CloseHandle($info.hProcess)
+    }
+}
+
+function Quote-Argument {
+    param([string] $Value)
+    return '"' + $Value.Replace('"', '\"') + '"'
+}
+
+function Hide-OwnConsole {
+    if (-not ('Gongga.Console' -as [type])) {
+        Add-Type -Namespace Gongga -Name Console -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern System.IntPtr GetConsoleWindow();
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool ShowWindow(System.IntPtr window, int command);
+'@
+    }
+    $window = [Gongga.Console]::GetConsoleWindow()
+    if ($window -ne [System.IntPtr]::Zero) {
+        [void] [Gongga.Console]::ShowWindow($window, 0)
+    }
 }
 
 function Test-User {
@@ -126,10 +222,48 @@ function New-GonggaUser {
     return $password
 }
 
+function Test-Grant {
+    # An icacls grant of an inheritable ACE propagates over the whole subtree:
+    # 115 s for this profile, 56 s more for AppData. A re-run on an object that
+    # already carries that ACE must not pay for the same propagation again.
+    param([string] $Path, [string] $Rights)
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return $false }
+    $account = Get-LocalUser -Name $User -ErrorAction SilentlyContinue
+    if ($null -eq $account) { return $false }
+    try { $acl = Get-Acl -LiteralPath $Path } catch { return $false }
+    $wanted = [long] ([System.Security.AccessControl.FileSystemRights] $Rights)
+    foreach ($rule in $acl.Access) {
+        if ($rule.AccessControlType -ne 'Allow') { continue }
+        try {
+            $sid = $rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier])
+        } catch {
+            continue
+        }
+        if ($sid -ne $account.SID) { continue }
+        if ((([long] $rule.FileSystemRights) -band $wanted) -ne $wanted) { continue }
+        if ($item.PSIsContainer) {
+            $needed = [System.Security.AccessControl.InheritanceFlags] 'ContainerInherit, ObjectInherit'
+            if ((([int] $rule.InheritanceFlags) -band ([int] $needed)) -ne [int] $needed) { continue }
+            if ($rule.PropagationFlags -ne [System.Security.AccessControl.PropagationFlags] 'None') { continue }
+        }
+        return $true
+    }
+    return $false
+}
+
+function Grant {
+    param([string] $Path, [string] $Rights, [string[]] $Arguments, [switch] $Lenient)
+    if (Test-Grant -Path $Path -Rights $Rights) { return }
+    Invoke-Icacls -Arguments $Arguments -Lenient:$Lenient
+}
+
 function Grant-Profile {
-    param([string] $Grant)
     $profile = [Environment]::GetFolderPath('UserProfile')
-    Invoke-Icacls @($profile, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/C')
+    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
+    $rights = if ($Mode -eq 'no-del-home') { 'ReadAndExecute, Write' } else { 'ReadAndExecute' }
+    Grant -Path $profile -Rights $rights -Arguments @($profile, '/grant:r', ('{0}:{1}' -f $User, $grant), '/C')
     Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -ne '.ssh' -and
@@ -139,7 +273,8 @@ function Grant-Profile {
             -not ($Mode -eq 'no-del-home' -and $_.Name -eq '.cargo')
         } |
         ForEach-Object {
-            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/C') -Lenient
+            Grant -Path $_.FullName -Rights $rights `
+                -Arguments @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $grant), '/C') -Lenient
         }
     if ($Mode -eq 'no-del-home') {
         # The same three exceptions the default account has: a build/tool cleans
@@ -147,7 +282,8 @@ function Grant-Profile {
         foreach ($relative in @('.cargo', 'AppData\Local\Temp', 'AppData\Local\mbx')) {
             $path = Join-Path $profile $relative
             if (Test-Path -LiteralPath $path) {
-                Invoke-Icacls @($path, '/grant:r', ('{0}:(OI)(CI)(M)' -f $User), '/C') -Lenient
+                Grant -Path $path -Rights 'Modify' `
+                    -Arguments @($path, '/grant:r', ('{0}:(OI)(CI)(M)' -f $User), '/C') -Lenient
             }
         }
     }
@@ -156,7 +292,7 @@ function Grant-Profile {
 function Grant-SshDirectory {
     $ssh = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.ssh'
     if (Test-Path -LiteralPath $ssh) {
-        Invoke-Icacls @($ssh, '/grant:r', ('{0}:(OI)(CI)(R)' -f $User), '/C')
+        Grant -Path $ssh -Rights 'Read' -Arguments @($ssh, '/grant:r', ('{0}:(OI)(CI)(R)' -f $User), '/C')
     }
 }
 
@@ -366,6 +502,10 @@ function Get-Actions {
     return $actions
 }
 
+if ($Windowless) {
+    Hide-OwnConsole
+}
+
 if ($Check) {
     $answer = [ordered]@{
         check          = $true
@@ -386,20 +526,22 @@ if ($Check) {
 
 if (-not (Test-Elevated)) {
     $arguments = @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath,
-        '-Mode', $Mode, '-User', $User,
-        '-PasswordFile', $PasswordFile, '-GonggaHome', $GonggaHome,
-        '-Ssh', $Ssh
+        '-WindowStyle', 'Hidden',
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Quote-Argument $PSCommandPath),
+        '-Mode', (Quote-Argument $Mode), '-User', (Quote-Argument $User),
+        '-PasswordFile', (Quote-Argument $PasswordFile),
+        '-GonggaHome', (Quote-Argument $GonggaHome), '-Ssh', (Quote-Argument $Ssh),
+        '-Windowless'
     )
     if ($Remove) {
         $arguments += '-Remove'
     }
     try {
-        # A string[] here, not a pre-joined string: Start-Process passes each element
-        # as its own word. A joined string arrives as one argument, and powershell
-        # opens an interactive console instead of running the script.
-        $child = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $arguments
-        exit $child.ExitCode
+        # One string of already-quoted words: ShellExecuteEx takes parameters as a
+        # command line, not as an argument list.
+        $code = Invoke-Elevated -Arguments ($arguments -join ' ')
+        if ($code -eq 0) { exit 0 }
+        exit 1
     } catch {
         Write-Failure ('elevation was declined: {0}' -f $_.Exception.Message)
         [Console]::Error.WriteLine(('elevation was declined: {0}' -f $_.Exception.Message))
@@ -438,10 +580,10 @@ try {
         Set-UserPassword $password
     }
 
-    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
-    Grant-Profile $grant
+    Grant-Profile
     if (Test-Path -LiteralPath $GonggaHome) {
-        Invoke-Icacls @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/C')
+        Grant -Path $GonggaHome -Rights 'ReadAndExecute' `
+            -Arguments @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/C')
     }
     Grant-SshDirectory
     if ($Ssh -eq 'copy') { Copy-SshKey }
