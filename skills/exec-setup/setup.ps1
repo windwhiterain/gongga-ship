@@ -392,9 +392,12 @@ function Copy-SshKey {
     Remove-SshCopyFile
     Copy-Item -LiteralPath $SshSource -Destination $SshKey -Force
     Invoke-Icacls @($SshKey, '/setowner', $User, '/C')
-    Invoke-Icacls @($SshKey, '/inheritance:r')
+    # Grant before dropping inheritance: /setowner makes the account the owner, and
+    # once /inheritance:r has removed the directory's ACEs this process (no longer
+    # the owner, no ACE of its own) has no WRITE_DAC left to add one with.
     Invoke-Icacls @($SshKey, '/grant:r', ('{0}:(R)' -f $User),
         '*S-1-5-18:(F)', '*S-1-5-32-544:(F)')
+    Invoke-Icacls @($SshKey, '/inheritance:r')
     Set-SshConfig
 }
 
