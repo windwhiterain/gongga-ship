@@ -206,6 +206,23 @@ function Remove-SshConfig {
     }
 }
 
+function Remove-SshCopyFile {
+    if (-not (Test-Path -LiteralPath $SshKey)) {
+        return
+    }
+    try {
+        Remove-Item -LiteralPath $SshKey -Force -ErrorAction Stop
+        return
+    } catch {
+        # An earlier try left the copy owned by the account with no ACE for the
+        # administrator's filtered token; take it back from the elevated process and
+        # let it inherit the directory's ACL again, then delete it.
+        & takeown /f $SshKey /a | Out-Null
+        & icacls $SshKey /reset | Out-Null
+        Remove-Item -LiteralPath $SshKey -Force -ErrorAction Stop
+    }
+}
+
 function Copy-SshKey {
     if (-not (Test-Path -LiteralPath $SshSource)) {
         # The source key is the operator's, not this skill's: a machine without one
@@ -216,6 +233,7 @@ function Copy-SshKey {
     if (-not (Test-Path -LiteralPath $SshDir)) {
         New-Item -ItemType Directory -Path $SshDir -Force | Out-Null
     }
+    Remove-SshCopyFile
     Copy-Item -LiteralPath $SshSource -Destination $SshKey -Force
     Invoke-Icacls @($SshKey, '/setowner', $User, '/C')
     Invoke-Icacls @($SshKey, '/inheritance:r')
@@ -225,9 +243,7 @@ function Copy-SshKey {
 }
 
 function Remove-SshKey {
-    if (Test-Path -LiteralPath $SshKey) {
-        Remove-Item -LiteralPath $SshKey -Force -ErrorAction SilentlyContinue
-    }
+    Remove-SshCopyFile
     Remove-SshConfig
 }
 
