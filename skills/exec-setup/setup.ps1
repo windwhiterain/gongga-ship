@@ -290,16 +290,30 @@ $CacheHoles = @(
 
 function Set-CacheHoles {
     $profile = [Environment]::GetFolderPath('UserProfile')
+    $account = Get-LocalUser -Name $User -ErrorAction SilentlyContinue
     foreach ($relative in $CacheHoles) {
         $path = Join-Path $profile $relative
         if (-not (Test-Path -LiteralPath $path)) { continue }
         try { $acl = Get-Acl -LiteralPath $path } catch { continue }
-        if (-not $acl.AccessRulesProtected) {
+        if (-not $acl.AreAccessRulesProtected) {
             Invoke-Icacls @($path, '/inheritance:d') -Lenient
         }
         # A grant made before this list existed left the account's ACE here; after
         # /inheritance:d it is explicit, so it can be taken back out.
-        Invoke-Icacls @($path, '/remove:g', $User, '/C') -Lenient
+        if ($null -ne $account) {
+            $present = $false
+            foreach ($rule in $acl.Access) {
+                try {
+                    $sid = $rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier])
+                } catch {
+                    continue
+                }
+                if ($sid -eq $account.SID) { $present = $true; break }
+            }
+            if ($present) {
+                Invoke-Icacls @($path, '/remove:g', $User, '/C') -Lenient
+            }
+        }
     }
 }
 
