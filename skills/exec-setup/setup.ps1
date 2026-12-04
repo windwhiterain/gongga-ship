@@ -311,6 +311,9 @@ function Grant-Profile {
     Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -ne '.ssh' -and
+            # A hole is not the account's to enter; granting it here would put the
+            # ACE back into the subtree Set-CacheHoles just took it out of.
+            -not ($CacheHoles -contains $_.Name) -and
             -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
             # no-del-home keeps its delete exceptions below; a blanket grant here
             # would replace .cargo's (M) with the mode's (RX,W).
