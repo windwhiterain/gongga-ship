@@ -261,32 +261,26 @@ function Grant {
     Invoke-Icacls -Arguments $Arguments -Lenient:$Lenient
 }
 
-# Directories no channel program opens: other applications' data and caches.
-# Two rules decide what may be here: nothing an executable on this machine's PATH
-# lives under (AppData\Local\Microsoft carries WindowsApps, WinGet's rg/fd/ffmpeg,
-# and dotnet; .moon, .vscode and Local\GitHubDesktop carry bins), and nothing a
-# build tool reads. Before the profile grant, inheritance is switched off on each
+# Directories no channel program opens, and that hold no configuration, no
+# credential, and no executable: chat history, game data, logs and caches only.
+# Before the profile grant, inheritance is switched off on each
 # (`/inheritance:d` turns what they inherit into explicit ACEs, so the user's own
-# access is unchanged). The profile grant then skips their subtrees, which on this
-# machine was most of the 115 s it took. Keep build inputs out of this list --
-# .cargo, .rustup, AppData's pnpm/npm/uv/pdm/npm-cache/node-gyp/zig/pypa/mbx/Temp --
-# the account does open those.
+# access is unchanged). The profile grant then skips their subtrees. Three rules
+# bound the list: nothing that holds a directory on the server's PATH, nothing a
+# build tool reads (.cargo, .rustup, AppData's pnpm/npm/uv/pdm/npm-cache/node-gyp/
+# zig/pypa/mbx/Temp), and nothing that is an application's settings or
+# credentials -- editor and agent-home directories such as Roaming\Code,
+# Local\Zed, .trae-cn, .workbuddy, Roaming\TRAE SOLO and Roaming\mimocode stay
+# out, because a channel may run those programs and they must find their config.
 $CacheHoles = @(
-    '.ai_completion', '.codebuddy', '.minimax', '.sheetagent', '.stepcode',
-    '.steppage-mcp', '.tmeet', '.thumbnails', '.trae-cn',
-    '.workbuddy', '.workbuddy-ai', '.workbuddy-key-fallback',
-    'CodeBuddy', 'Doubao', 'WorkBuddy', 'WorkBuddy AI', 'WPS Cloud Files',
+    '.thumbnails',
     'xwechat_files',
     'AppData\LocalLow',
-    'AppData\Local\NVIDIA Corporation', 'AppData\Local\OpenAI',
-    'AppData\Local\Packages', 'AppData\Local\Quark', 'AppData\Local\Steam',
-    'AppData\Local\Tencent', 'AppData\Local\Zed', 'AppData\Local\ov',
-    'AppData\Roaming\Code', 'AppData\Roaming\Image-Line', 'AppData\Roaming\NVIDIA',
-    'AppData\Roaming\QQ', 'AppData\Roaming\QQEX', 'AppData\Roaming\TRAE SOLO',
-    'AppData\Roaming\Tencent', 'AppData\Roaming\Thrive', 'AppData\Roaming\Trae CN',
-    'AppData\Roaming\ZCode', 'AppData\Roaming\ai.opencode.desktop',
-    'AppData\Roaming\com.qoder.app.stable', 'AppData\Roaming\mimocode',
-    'AppData\Roaming\qq_guild'
+    'AppData\Local\NVIDIA Corporation', 'AppData\Local\Steam',
+    'AppData\Local\Tencent',
+    'AppData\Roaming\Image-Line', 'AppData\Roaming\NVIDIA',
+    'AppData\Roaming\QQ', 'AppData\Roaming\QQEX', 'AppData\Roaming\Tencent',
+    'AppData\Roaming\Thrive', 'AppData\Roaming\qq_guild'
 )
 
 function Set-CacheHoles {
