@@ -359,7 +359,9 @@ if (-not (Test-Elevated)) {
 
 try {
     if ($Remove) {
-        if ($Ssh -eq 'copy') { Remove-SshKey }
+        # Always: a copy or block left by an earlier ssh = "copy" is this mode's
+        # to take back, even if the config no longer states it.
+        Remove-SshKey
         Remove-Rights
         foreach ($path in @($PasswordFile, $Stamp, $Failure)) {
             Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
