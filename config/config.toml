@@ -364,23 +364,25 @@ A gongga server has less disk room left on {{machine}} than this machine declare
 {{read_back}}{{reach}}
 Report the skill's own measurements -- the freed bytes and its exit code -- not a narrative of what you think it did. This server said this once for the whole time the disk stays this low: answer in one message with what was freed and what is left.'''
 
-# What a session is told when its mode becomes explore: a reminder, not a jail.
+# What a session is told when its mode becomes read: a jail, with the harness's
+# own refusal as a second belt.
 explore_notice = '''
-This session is now in explore mode -- a reminder, not a jail. The write-shaped tools are refused while you explore, and a program that writes anyway is reported to you before you answer. Read freely; to write, switch the session to work mode.'''
+This session is now in read mode -- a jail, not a reminder. Its programs run as the account the home names for reading, which every directory but the channel's own refuses to take; the write-shaped tools are refused outright, and a program that writes where its rights allow is still reported to you before you answer. Read freely; to write, ask the operator to widen the mode -- a session cannot widen its own.'''
 
-# The same when the mode becomes work: it may write, and nothing is reported.
+# The same when the mode becomes a writing one: it may write, and nothing is
+# reported. {{mode}} says which of the two took force.
 work_notice = '''
-This session is now in work mode: it may write, and nothing is reported.'''
+This session is now in {{mode}} mode: it may write, and nothing is reported. Deleting is the mode's own -- `all` may delete, `no-del-home` is denied it by the account the home names -- and the kernel's own words say which one you hold when you try.'''
 
 # What a workspace a program's call changed is reported with. {{tool}}, {{changed}}.
 explore_changed = '''
-While this session explores, `{{tool}}` changed the workspace:
+While this session reads, `{{tool}}` changed the workspace:
 {{changed}}
-Explore mode is a promise not to write; this is what differed after the call. Account for it before you answer.'''
+Read mode is a promise not to write; this is what differed after the call, where the account's rights allowed it. Account for it before you answer.'''
 
-# Why a write-shaped call was refused while the session explores. {{tool}}.
+# Why a write-shaped call was refused while the session reads. {{tool}}.
 explore_refusal = '''
-`{{tool}}` was refused: this session is in explore mode, which does not write. To make this change, switch the session to work mode first.'''
+`{{tool}}` was refused: this session is in read mode, which does not write. The operator can widen the mode; a session cannot widen its own.'''
 
 # How a finished job is announced. {{job}}, {{tool}}, {{spent}}.
 job_report_finished = '''
@@ -468,8 +470,11 @@ description = '''What this call is for, in a few words -- it is read right after
 [channel.bash]
 spawn = ["--norc", "--noprofile"]
 # The reply to one command ends where the sentinel this server writes ends it, and the
-# digits that follow are the command's status: `echo __gongga-...__$?`.
-write = "{{input}}; echo {{sentinel}}$?\n"
+# digits that follow are the command's status: `echo __gongga-...__$?`. The marker rides
+# on a line of its own, never glued after the input: an input that is empty, ends with a
+# newline, or ends with an operator is still one script bash accepts, and a `;` before
+# the echo would make each of those a line bash refuses.
+write = "{{input}}\necho {{sentinel}}$?\n"
 until = "{{sentinel}}"
 exit_from_marker = true
 
