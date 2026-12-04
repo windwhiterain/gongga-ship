@@ -1,0 +1,313 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Create or remove the local account a Gongga mode's channels run as.
+
+.DESCRIPTION
+  Reads nothing: the caller resolves the account from the home's config and passes
+  it here. Unelevated setup/removal re-launch this script with RunAs and exit with
+  the child's code. -Check never elevates and never changes anything.
+
+  The one file this script deliberately protects is the password file: its DACL is
+  the invoking user, SYSTEM and Administrators alone, inheritance off, so the
+  account it logs on cannot read how. The operator's SSH key is never touched: the
+  home grant skips .ssh, which then receives a read-only grant of its own.
+
+.PARAMETER Check
+  Print JSON describing what setup would do, then exit 0.
+
+.PARAMETER Remove
+  Remove the user, password file, rights and stamp. The SSH key is not touched.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet('no-del-home', 'read')]
+    [string] $Mode,
+
+    [Parameter(Mandatory = $true)]
+    [string] $User,
+
+    [Parameter(Mandatory = $true)]
+    [string] $PasswordFile,
+
+    [Parameter(Mandatory = $true)]
+    [string] $GonggaHome,
+
+    [ValidateSet('none', 'copy')]
+    [string] $Ssh = 'none',
+
+    [switch] $Check,
+
+    [switch] $Remove
+)
+
+$ErrorActionPreference = 'Stop'
+$ScriptVersion = 1
+$ExecDir = Join-Path $GonggaHome 'exec'
+$Stamp = Join-Path $ExecDir ('setup-{0}.json' -f $Mode)
+$Failure = $Stamp + '.error'
+if (-not [System.IO.Path]::IsPathRooted($PasswordFile)) {
+    $PasswordFile = Join-Path $GonggaHome $PasswordFile
+}
+
+function Test-Elevated {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Test-User {
+    param([string] $Name)
+    try {
+        return $null -ne (Get-LocalUser -Name $Name -ErrorAction Stop)
+    } catch {
+        & cmd /c ('net user "{0}" >nul 2>nul' -f $Name.Replace('"', ''))
+        return $LASTEXITCODE -eq 0
+    }
+}
+
+function Invoke-Icacls {
+    param([string[]] $Arguments, [switch] $Lenient)
+    $said = & icacls @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0 -and -not $Lenient) {
+        throw ('icacls {0} failed ({1}): {2}' -f ($Arguments -join ' '), $LASTEXITCODE, ($said -join ' '))
+    }
+}
+
+function New-Password {
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $chars = New-Object char[] 32
+    for ($i = 0; $i -lt $bytes.Length; $i++) {
+        $chars[$i] = $alphabet[$bytes[$i] % $alphabet.Length]
+    }
+    return -join $chars
+}
+
+function Set-UserPassword {
+    param([string] $Text)
+    try {
+        $secure = ConvertTo-SecureString $Text -AsPlainText -Force
+        Set-LocalUser -Name $User -Password $secure -ErrorAction Stop
+    } catch {
+        & net user $User $Text | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw ('could not set the password of {0}: {1}' -f $User, $_.Exception.Message)
+        }
+    }
+}
+
+function New-GonggaUser {
+    $password = New-Password
+    try {
+        $secure = ConvertTo-SecureString $password -AsPlainText -Force
+        New-LocalUser -Name $User -Password $secure -PasswordNeverExpires -AccountNeverExpires `
+            -UserMayNotChangePassword -ErrorAction Stop | Out-Null
+    } catch {
+        & net user $User $password /add /expires:never | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw ('could not create local user {0}: {1}' -f $User, $_.Exception.Message)
+        }
+    }
+    return $password
+}
+
+function Grant-Profile {
+    param([string] $Grant)
+    $profile = [Environment]::GetFolderPath('UserProfile')
+    Invoke-Icacls @($profile, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/C')
+    Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -ne '.ssh' -and
+            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+        } |
+        ForEach-Object {
+            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/T', '/C') -Lenient
+        }
+}
+
+function Grant-SshDirectory {
+    $ssh = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.ssh'
+    if (Test-Path -LiteralPath $ssh) {
+        Invoke-Icacls @($ssh, '/grant:r', ('{0}:(OI)(CI)(R)' -f $User), '/C')
+    }
+}
+
+function Protect-PasswordFile {
+    if (-not (Test-Path -LiteralPath $PasswordFile)) {
+        return
+    }
+    $owner = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    Invoke-Icacls @($PasswordFile, '/inheritance:r')
+    Invoke-Icacls @($PasswordFile, '/remove:g', $User, '/C')
+    Invoke-Icacls @($PasswordFile, '/grant:r',
+        ('{0}:(R,W)' -f $owner), '*S-1-5-18:(F)', '*S-1-5-32-544:(F)')
+}
+
+function Remove-Rights {
+    $profile = [Environment]::GetFolderPath('UserProfile')
+    Invoke-Icacls @($profile, '/remove:g', $User, '/C')
+    Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -ne '.ssh' -and
+            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+        } |
+        ForEach-Object {
+            Invoke-Icacls @($_.FullName, '/remove:g', $User, '/T', '/C') -Lenient
+        }
+    $ssh = Join-Path $profile '.ssh'
+    if (Test-Path -LiteralPath $ssh) {
+        Invoke-Icacls @($ssh, '/remove:g', $User, '/C')
+    }
+    if (Test-Path -LiteralPath $GonggaHome) {
+        Invoke-Icacls @($GonggaHome, '/remove:g', $User, '/T', '/C')
+    }
+}
+
+function Write-Stamp {
+    if (-not (Test-Path -LiteralPath $ExecDir)) {
+        New-Item -ItemType Directory -Path $ExecDir -Force | Out-Null
+    }
+    $record = [ordered]@{
+        user           = $User
+        mode           = $Mode
+        password_file  = $PasswordFile
+        created_at     = (Get-Date).ToUniversalTime().ToString('o')
+        script_version = $ScriptVersion
+    }
+    $text = $record | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText($Stamp, $text, (New-Object System.Text.UTF8Encoding($false)))
+    Remove-Item -LiteralPath $Failure -Force -ErrorAction SilentlyContinue
+}
+
+function Write-Failure {
+    param([string] $Message)
+    try {
+        if (-not (Test-Path -LiteralPath $ExecDir)) {
+            New-Item -ItemType Directory -Path $ExecDir -Force | Out-Null
+        }
+        [System.IO.File]::WriteAllText($Failure, $Message, (New-Object System.Text.UTF8Encoding($false)))
+    } catch {
+        # A failure to record the failure is not the one that matters.
+    }
+}
+
+function Test-PasswordFile {
+    if (-not (Test-Path -LiteralPath $PasswordFile)) {
+        return $false
+    }
+    return (Get-Item -LiteralPath $PasswordFile).Length -gt 0
+}
+
+function Get-Actions {
+    $actions = @()
+    if (-not (Test-User $User)) {
+        $actions += ('create local user {0}' -f $User)
+    } elseif (-not (Test-PasswordFile)) {
+        $actions += ('reset the password of {0}' -f $User)
+    }
+    if (-not (Test-PasswordFile)) {
+        $actions += ('write {0}' -f $PasswordFile)
+    }
+    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
+    $actions += ('grant {0} {1} over {2}' -f $User, $grant, [Environment]::GetFolderPath('UserProfile'))
+    $actions += ('grant {0} (OI)(CI)(RX) over {1}' -f $User, $GonggaHome)
+    $actions += ('write {0}' -f $Stamp)
+    if ($Ssh -eq 'copy') {
+        $actions += 'ssh copy is not implemented'
+    }
+    return $actions
+}
+
+if ($Check) {
+    $answer = [ordered]@{
+        check          = $true
+        mode           = $Mode
+        user           = $User
+        user_exists    = (Test-User $User)
+        password_file  = $PasswordFile
+        password_exists = (Test-Path -LiteralPath $PasswordFile)
+        password_usable = (Test-PasswordFile)
+        stamp_exists   = (Test-Path -LiteralPath $Stamp)
+        ssh            = $Ssh
+        elevated       = (Test-Elevated)
+        actions        = (Get-Actions)
+    }
+    $answer | ConvertTo-Json -Compress -Depth 4
+    exit 0
+}
+
+if (-not (Test-Elevated)) {
+    $arguments = @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $PSCommandPath),
+        '-Mode', $Mode, '-User', ('"{0}"' -f $User),
+        '-PasswordFile', ('"{0}"' -f $PasswordFile), '-Home', ('"{0}"' -f $GonggaHome),
+        '-Ssh', $Ssh
+    )
+    if ($Remove) {
+        $arguments += '-Remove'
+    }
+    try {
+        $child = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList ($arguments -join ' ')
+        exit $child.ExitCode
+    } catch {
+        Write-Failure ('elevation was declined: {0}' -f $_.Exception.Message)
+        [Console]::Error.WriteLine(('elevation was declined: {0}' -f $_.Exception.Message))
+        exit 1
+    }
+}
+
+try {
+    if ($Remove) {
+        Remove-Rights
+        foreach ($path in @($PasswordFile, $Stamp, $Failure)) {
+            Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        }
+        if (Test-User $User) {
+            try {
+                Remove-LocalUser -Name $User -ErrorAction Stop
+            } catch {
+                & net user $User /delete | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    throw ('could not remove local user {0}: {1}' -f $User, $_.Exception.Message)
+                }
+            }
+        }
+        [ordered]@{ ok = $true; mode = $Mode; user = $User; removed = $true } | ConvertTo-Json -Compress
+        exit 0
+    }
+
+    $password = $null
+    if (-not (Test-User $User)) {
+        $password = New-GonggaUser
+    } elseif (-not (Test-PasswordFile)) {
+        $password = New-Password
+        Set-UserPassword $password
+    }
+
+    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
+    Grant-Profile $grant
+    if (Test-Path -LiteralPath $GonggaHome) {
+        Invoke-Icacls @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/T', '/C')
+    }
+    Grant-SshDirectory
+
+    if ($null -ne $password) {
+        $parent = Split-Path -Parent $PasswordFile
+        if (-not (Test-Path -LiteralPath $parent)) {
+            New-Item -ItemType Directory -Path $parent -Force | Out-Null
+        }
+        [System.IO.File]::WriteAllText($PasswordFile, $password, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    Protect-PasswordFile
+    Write-Stamp
+
+    [ordered]@{ ok = $true; mode = $Mode; user = $User; created = ($null -ne $password) } | ConvertTo-Json -Compress
+    exit 0
+} catch {
+    Write-Failure $_.Exception.Message
+    [Console]::Error.WriteLine($_.Exception.Message)
+    exit 1
+}

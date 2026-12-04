@@ -1,0 +1,49 @@
+{
+  "functions": {
+    "check": {
+      "properties": {
+        "home": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "home"
+      ],
+      "type": "object"
+    },
+    "remove": {
+      "properties": {
+        "home": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "home"
+      ],
+      "type": "object"
+    },
+    "setup": {
+      "properties": {
+        "home": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "home"
+      ],
+      "type": "object"
+    }
+  }
+}
