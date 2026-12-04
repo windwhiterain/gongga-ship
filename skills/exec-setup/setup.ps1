@@ -242,7 +242,9 @@ function Test-Grant {
             continue
         }
         if ($sid -ne $account.SID) { continue }
-        if ((([long] $rule.FileSystemRights) -band $wanted) -ne $wanted) { continue }
+        # Equality, not containment: a broader ACE must be replaced (grant:r does),
+        # and the home is narrowed from the profile's (RX,W) to (RX) right after.
+        if (([long] $rule.FileSystemRights) -ne $wanted) { continue }
         if ($item.PSIsContainer) {
             $needed = [System.Security.AccessControl.InheritanceFlags] 'ContainerInherit, ObjectInherit'
             if ((([int] $rule.InheritanceFlags) -band ([int] $needed)) -ne [int] $needed) { continue }
@@ -262,7 +264,7 @@ function Grant {
 function Grant-Profile {
     $profile = [Environment]::GetFolderPath('UserProfile')
     $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
-    $rights = if ($Mode -eq 'no-del-home') { 'ReadAndExecute, Write' } else { 'ReadAndExecute' }
+    $rights = if ($Mode -eq 'no-del-home') { 'ReadAndExecute, Write, Synchronize' } else { 'ReadAndExecute, Synchronize' }
     Grant -Path $profile -Rights $rights -Arguments @($profile, '/grant:r', ('{0}:{1}' -f $User, $grant), '/C')
     Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
         Where-Object {
@@ -292,7 +294,7 @@ function Grant-Profile {
 function Grant-SshDirectory {
     $ssh = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.ssh'
     if (Test-Path -LiteralPath $ssh) {
-        Grant -Path $ssh -Rights 'Read' -Arguments @($ssh, '/grant:r', ('{0}:(OI)(CI)(R)' -f $User), '/C')
+        Grant -Path $ssh -Rights 'Read, Synchronize' -Arguments @($ssh, '/grant:r', ('{0}:(OI)(CI)(R)' -f $User), '/C')
     }
 }
 
@@ -582,7 +584,7 @@ try {
 
     Grant-Profile
     if (Test-Path -LiteralPath $GonggaHome) {
-        Grant -Path $GonggaHome -Rights 'ReadAndExecute' `
+        Grant -Path $GonggaHome -Rights 'ReadAndExecute, Synchronize' `
             -Arguments @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/C')
     }
     Grant-SshDirectory
