@@ -261,6 +261,48 @@ function Grant {
     Invoke-Icacls -Arguments $Arguments -Lenient:$Lenient
 }
 
+# Directories no channel program opens: other applications' data and caches.
+# Before the profile grant, inheritance is switched off on each (`/inheritance:d`
+# turns what they inherit into explicit ACEs, so the user's own access is
+# unchanged). The profile grant then skips their subtrees, which on this machine
+# was most of the 115 s it took. Keep build inputs out of this list -- .cargo,
+# .rustup, AppData's pnpm/npm/uv/pdm/npm-cache/node-gyp/zig/pypa/mbx/Temp -- the
+# account does open those.
+$CacheHoles = @(
+    '.ai_completion', '.codebuddy', '.gemini', '.minimax', '.moon',
+    '.sheetagent', '.stepcode', '.steppage-mcp', '.tmeet', '.thumbnails',
+    '.trae-cn', '.vscode', '.vscode-shared', '.workbuddy', '.workbuddy-ai',
+    '.workbuddy-key-fallback',
+    'CodeBuddy', 'Doubao', 'WorkBuddy', 'WorkBuddy AI', 'WPS Cloud Files',
+    'xwechat_files',
+    'AppData\LocalLow',
+    'AppData\Local\GitHubDesktop', 'AppData\Local\Microsoft',
+    'AppData\Local\NVIDIA Corporation', 'AppData\Local\OpenAI',
+    'AppData\Local\Packages', 'AppData\Local\Quark', 'AppData\Local\Steam',
+    'AppData\Local\Tencent', 'AppData\Local\Zed', 'AppData\Local\ov',
+    'AppData\Roaming\Code', 'AppData\Roaming\Image-Line', 'AppData\Roaming\NVIDIA',
+    'AppData\Roaming\QQ', 'AppData\Roaming\QQEX', 'AppData\Roaming\TRAE SOLO',
+    'AppData\Roaming\Tencent', 'AppData\Roaming\Thrive', 'AppData\Roaming\Trae CN',
+    'AppData\Roaming\ZCode', 'AppData\Roaming\ai.opencode.desktop',
+    'AppData\Roaming\com.qoder.app.stable', 'AppData\Roaming\mimocode',
+    'AppData\Roaming\qq_guild'
+)
+
+function Set-CacheHoles {
+    $profile = [Environment]::GetFolderPath('UserProfile')
+    foreach ($relative in $CacheHoles) {
+        $path = Join-Path $profile $relative
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        try { $acl = Get-Acl -LiteralPath $path } catch { continue }
+        if (-not $acl.AccessRulesProtected) {
+            Invoke-Icacls @($path, '/inheritance:d') -Lenient
+        }
+        # A grant made before this list existed left the account's ACE here; after
+        # /inheritance:d it is explicit, so it can be taken back out.
+        Invoke-Icacls @($path, '/remove:g', $User, '/C') -Lenient
+    }
+}
+
 function Grant-Profile {
     $profile = [Environment]::GetFolderPath('UserProfile')
     $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
@@ -585,6 +627,7 @@ try {
         Set-UserPassword $password
     }
 
+    Set-CacheHoles
     Grant-Profile
     if (Test-Path -LiteralPath $GonggaHome) {
         Grant -Path $GonggaHome -Rights 'ReadAndExecute, Synchronize' `
