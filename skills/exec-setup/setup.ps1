@@ -124,7 +124,7 @@ function Grant-Profile {
             -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
         } |
         ForEach-Object {
-            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/T', '/C') -Lenient
+            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/C') -Lenient
         }
 }
 
@@ -155,14 +155,14 @@ function Remove-Rights {
             -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
         } |
         ForEach-Object {
-            Invoke-Icacls @($_.FullName, '/remove:g', $User, '/T', '/C') -Lenient
+            Invoke-Icacls @($_.FullName, '/remove:g', $User, '/C') -Lenient
         }
     $ssh = Join-Path $profile '.ssh'
     if (Test-Path -LiteralPath $ssh) {
         Invoke-Icacls @($ssh, '/remove:g', $User, '/C')
     }
     if (Test-Path -LiteralPath $GonggaHome) {
-        Invoke-Icacls @($GonggaHome, '/remove:g', $User, '/T', '/C')
+        Invoke-Icacls @($GonggaHome, '/remove:g', $User, '/C')
     }
 }
 
@@ -290,7 +290,7 @@ try {
     $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
     Grant-Profile $grant
     if (Test-Path -LiteralPath $GonggaHome) {
-        Invoke-Icacls @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/T', '/C')
+        Invoke-Icacls @($GonggaHome, '/grant:r', ('{0}:(OI)(CI)(RX)' -f $User), '/C')
     }
     Grant-SshDirectory
 
