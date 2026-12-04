@@ -67,7 +67,12 @@
 # `messages.index` (called `seq` before) with a session's NOT NULL `session_key`. A
 # protocol-20 server from before that rename has neither, so the handoff here fails on
 # it; a build reading 20 keeps the last commit that speaks 20, whose handoff says `seq`.
-protocol = 21
+#
+# 22: a mode names the account a session's programs run as, so `work` and `explore` are
+# `no-del-home` and `read`, and `14-to-15.py` rewrites the rows that carry them. The
+# writing notice carries `{{mode}}` and the read notice says the mode is a jail: a
+# protocol-21 server renders neither, so it keeps the last commit that speaks 21.
+protocol = 22
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
