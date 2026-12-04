@@ -68,9 +68,9 @@ function Test-User {
 }
 
 function Invoke-Icacls {
-    param([string[]] $Arguments)
+    param([string[]] $Arguments, [switch] $Lenient)
     $said = & icacls @Arguments 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    if ($LASTEXITCODE -ne 0 -and -not $Lenient) {
         throw ('icacls {0} failed ({1}): {2}' -f ($Arguments -join ' '), $LASTEXITCODE, ($said -join ' '))
     }
 }
@@ -124,7 +124,7 @@ function Grant-Profile {
             -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
         } |
         ForEach-Object {
-            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/T', '/C')
+            Invoke-Icacls @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $Grant), '/T', '/C') -Lenient
         }
 }
 
@@ -155,7 +155,7 @@ function Remove-Rights {
             -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
         } |
         ForEach-Object {
-            Invoke-Icacls @($_.FullName, '/remove:g', $User, '/T', '/C')
+            Invoke-Icacls @($_.FullName, '/remove:g', $User, '/T', '/C') -Lenient
         }
     $ssh = Join-Path $profile '.ssh'
     if (Test-Path -LiteralPath $ssh) {
