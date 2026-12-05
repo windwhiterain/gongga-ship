@@ -57,11 +57,12 @@ and writes there with no extra argument. Any peer `~/.agents/remotes.toml` confi
 reachable from any session, so one call may look at another machine without the session
 moving there; a name no table configures is refused, never a quiet fall back to here.
 
-A **relative** path stands in `cwd`, which defaults to the session's directory, and the
-machine that holds that directory resolves it -- so `cwd: "remote://whiting_main//home/whting/x"`
-with `path: "a.txt"` means `/home/whting/x/a.txt` on that peer. A `cwd` and a `path`
-that name two different machines are refused: one call runs on one machine. A `cwd` that
-names a machine names a whole directory too, so `remote://<name>/` alone is refused.
+A **relative** path stands in the **calling session's** directory, and the machine that
+holds that directory resolves it: a session placed on a peer reads and writes there with
+no argument saying so, the same rule every other server command follows. These functions
+take no `cwd` -- the session is the only statement of where a call stands -- so another
+machine's file is spelled whole, and a session whose placement names a machine without a
+directory has nowhere for a relative path to stand.
 
 A `remote://` spelling is always a **whole** path: `remote://<name>/<absolute>`, never a
 relative tail -- it would be looked for under a directory on this machine and then sent

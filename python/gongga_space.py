@@ -368,20 +368,20 @@ def _session_placed(space, session):
             return os.getcwd()
         raise SpaceError(
             f"this call's machine is {_machine_label(space.name)} and no directory was "
-            f"stated, so a relative path has nowhere to stand there: state `cwd` as a "
-            f"directory on that machine, or spell the path whole."
+            f"stated, so a relative path has nowhere to stand there: spell the path "
+            f"whole, as `remote://{space.name}/<absolute path in that machine's spelling>`."
         )
     if name is not None and not _whole(tail):
         raise SpaceError(
             f"the session's directory {stated!r} names {_machine_label(name)} and no "
-            f"directory of it, so a relative path has nowhere to stand there: state "
-            f"`cwd` as a directory on that machine, or spell the path whole."
+            f"directory of it, so a relative path has nowhere to stand there: spell the "
+            f"path whole, as `remote://{name}/<absolute path in that machine's spelling>`."
         )
     if name is not None and name != (space.name or ""):
         raise SpaceError(
             f"the session's directory {stated!r} is on {_machine_label(name)}, and this "
             f"path is on {_machine_label(space.name)}: a relative path is resolved by "
-            f"the machine that holds it, so state `cwd` as a directory there."
+            f"the machine that holds it, so spell the path whole there instead."
         )
     return tail
 

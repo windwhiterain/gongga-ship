@@ -26,7 +26,6 @@ not three hundred.
 
 import difflib
 import os
-import typing
 
 import gongga_space
 
@@ -35,19 +34,20 @@ class Refused(ValueError):
     """A call this file will not make, said in one line to the caller."""
 
 
-def _space(cwd, path=None):
+def _space(path=None):
     """The machine this call's path lives on, and the directory a relative one resolves in.
 
     # Invariant
 
-    One rule with every other skill that takes a path (`gongga_space.space_for`): the
-    machine is the path's when it carries `remote://`, else the `cwd`'s when that carries
-    one, else the session's own -- so a `cwd` on a peer puts a relative path on that peer.
-    A `remote://` spelling is a machine and a whole path. See
+    One rule with every other skill that takes a path (`gongga_space.space_for`), leaving
+    out the one statement a call cannot make here: the machine is the path's when it
+    carries `remote://`, else the calling session's own -- so a session placed on a peer
+    reads and writes there with no argument saying so, and a file on another machine is
+    spelled whole. A `remote://` spelling is a machine and a whole path. See
     `docs/notes/server-space.md`.
     """
     try:
-        return gongga_space.space_for(cwd=cwd, path=path)
+        return gongga_space.space_for(path=path)
     except gongga_space.SpaceError as refused:
         raise Refused(str(refused)) from None
 
@@ -170,7 +170,6 @@ def read(
     path: str,
     offset: int = 0,
     limit: int = 0,
-    cwd: typing.Optional[str] = None,
 ):
     """Lines `offset` to `offset + limit` of a file, and how many there are in all.
 
@@ -179,10 +178,10 @@ def read(
     "what is here" gets the choice wrong.
 
     The path names its machine -- `remote://<peer>/…` for a peer, bare or
-    `remote://local/…` for this one; `cwd` is the directory a relative path resolves
-    in, and a relative path naming another machine has to state one.
+    `remote://local/…` for this one -- and a relative path stands in the calling
+    session's directory, on the machine that session is placed on.
     """
-    space, directory = _space(cwd, path)
+    space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
         path = space.resolve(path, directory)
@@ -217,17 +216,16 @@ def read(
 def write(
     path: str,
     content: str,
-    cwd: typing.Optional[str] = None,
 ):
     """Replace a whole file with `content`, creating its directory if it is new.
 
     The path names its machine -- `remote://<peer>/…` for a peer, bare or
-    `remote://local/…` for this one; `cwd` is the directory a relative path resolves
-    in, and a relative path naming another machine has to state one.
+    `remote://local/…` for this one -- and a relative path stands in the calling
+    session's directory, on the machine that session is placed on.
     """
     if not isinstance(content, str):
         raise Refused(f"write takes `content` as a string, and this one is {type(content).__name__}")
-    space, directory = _space(cwd, path)
+    space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
         path = space.resolve(path, directory)
@@ -252,15 +250,14 @@ def edit(
     path: str,
     edits: list[dict],
     all: bool = False,
-    cwd: typing.Optional[str] = None,
 ):
     """Replace the span each hunk anchors, in one write, or change nothing.
 
     The path names its machine -- `remote://<peer>/…` for a peer, bare or
-    `remote://local/…` for this one; `cwd` is the directory a relative path resolves
-    in, and a relative path naming another machine has to state one.
+    `remote://local/…` for this one -- and a relative path stands in the calling
+    session's directory, on the machine that session is placed on.
     """
-    space, directory = _space(cwd, path)
+    space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
         path = space.resolve(path, directory)
