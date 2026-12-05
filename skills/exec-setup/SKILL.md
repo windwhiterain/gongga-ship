@@ -55,13 +55,19 @@ the operator's explicit delegation of the SSH identity:
   `SYSTEM`/`Administrators`, inheritance off;
 - append a marked `Match User <account>` block to
   `C:\ProgramData\ssh\ssh_config` with `IdentityFile` pointing at the copy and
-  `IdentitiesOnly yes`.
+  `IdentitiesOnly yes`;
+- copy the operator's `config` and `known_hosts` into the account's own
+  `~/.ssh`, replacing references to the source key with the copy. The copied
+  `config` keeps host aliases, remote users and proxy jumps; the copied
+  `known_hosts` keeps host-key verification. Both files are owned by the account
+  with an inheritance-free DACL, and a marked block makes setup idempotent
+  without discarding settings the account added itself.
 
 The public key is unchanged (GitHub needs no new key), and the source key's owner
-and DACL are not touched. `remove` deletes the copy and the config block. If the
-machine has no `~/.ssh/id_ed25519`, the account is still made without a copy; the
-stamp records `ssh_key: false`, and a later `setup` after a key is added makes
-the copy.
+and DACL are not touched. `remove` deletes the copy and removes the marked
+blocks from the system and per-account config files. If the machine has no
+`~/.ssh/id_ed25519`, the account is still made without a copy; the stamp records
+`ssh_key: false`, and a later `setup` after a key is added makes the copy.
 
 It is a delegation, not a link: one file has one owner and one DACL, and OpenSSH
 refuses a key that another account can read. A hardlink or symlink to the source
@@ -109,15 +115,17 @@ user are the operator's, not a test's. To exercise it by hand:
    owned by the account, and its DACL is the account `(R)` plus
    `SYSTEM`/`Administrators`; that the account can run
    `ssh-keygen -y -f ~/.ssh/id_ed25519_<mode>`; that `ssh -G github.com` as the
-   account shows that `IdentityFile`; and that
+   account shows that `IdentityFile`, the operator's remote user and host name;
+   that the account's own `~/.ssh/config` and `~/.ssh/known_hosts` carry the
+   marked copied blocks; and that
    `C:\ProgramData\ssh\ssh_config` carries the marked `Match User` block. The
    source `~/.ssh/id_ed25519` is unchanged.
 5. Repeat and click **No** (or cancel). The channel must fail with
    `permission setup declined/failed: ...` and must not run as the server.
 
 `remove` follows the same prompt and takes the user, password file, rights,
-stamp, and (with `ssh = "copy"`) the key copy and its config block back out; the
-source SSH key stays the operator's.
+stamp, and (with `ssh = "copy"`) the key copy and its marked config blocks back
+out; the source SSH key stays the operator's.
 
 ## Platforms
 
