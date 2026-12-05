@@ -68,7 +68,7 @@ mentor 不存在就用当前的 model 和 cwd 建一个；它是普通会话（�
 | `after` | 默认从最早开始；给一个 index 只看��之后的 |
 | `limit` | 默认 40 条消息；`0` 是全部 |
 | `preview` | 每条只给前 120 字符，用来看形状 |
-| `handoff` 之后 | 指引就在这条调用的结果里；mentor 也会收到一条说明自己职责的 tool_result |
+| `handoff` 之后 | 指引就在这条调用的结果里；mentor 会收到一条 `inject` 消息，说明它现在只能回答问题、不能再 handoff |
 
 ## 交接之后：先读，再问
 
@@ -100,7 +100,7 @@ mentor 的 `turn_end` 上替你订阅一条 ping，然后告诉你答复在哪�
 
 ## 为什么删之前要校验
 
-`handoff` 在一个事务里：追加到 mentor → 逐行比对 `(kind, content, display, call_id)` → 才剪。任何一行对不上就整体回滚，当前会话不会先空。
+`handoff` 在一个事务里：追加到 mentor → 逐行比对 `(kind, content, display, call_id)` → 注入 mentor 职责消息 → 才剪。任何一行对不上就整体回滚，当前会话不会先空。职责消息是 `inject` 行，不启动 mentor turn；mentor 等到真正收到问题时才回答。
 
 上下文只有 **append/cut** 两种操作，且 cut 只能从尾部剪（服务端 `context_cut_tail_only` 触发器挡住任何剪掉非最新行的删除）。所以原 trajectory 是从最新一行往回逐行剪掉的；在飞的那个 call 本身就是尾部，会随历史一起被剪掉、再原样 append 回来——`call_id` 不变，服务端随后写的 result 靠它配对——落在 index 1。
 
@@ -151,6 +151,7 @@ index（笔记是空会话的第一条消息），写 `docs/notes/plan.md` 只�
 ## 硬规矩
 
 - **`note` 不能空**：原文在 mentor，接手方每次真正带着的是交接笔记。
+- **mentor 不能再 handoff**：mentor 本身已经是完整档案，再交接只会把同一份原文复制一遍。mentor 调用 `handoff` 会直接报错，不写数据库。
 - **笔记发不出去就整体报告出来**：会话此时已空，脚本会把笔记原样写进结果（也就是这条 call 的 tool_result）并非零退出。那不是丢笔记，是换了个位置存。
 - **笔记里的引用要用 `@file(...)`/`@skill(...)`**，括号写全：它是整份 trajectory 被清空之后唯一的一条消息，写对了只付一次费，写错了模型只能自己再去读。
 - **先整理再交接，但不要求 clean state**：先 commit、写下状态、归拢引用；未完成和失败如实记录，不要先修复或验证再运行命令。

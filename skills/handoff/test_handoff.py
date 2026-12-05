@@ -38,7 +38,8 @@ create table sessions (
     model_name text,
     context_limit integer,
     thinking_effort integer,
-    context_tokens integer not null default 0
+    context_tokens integer not null default 0,
+    mentor_of integer
 );
 create table messages (
     id integer primary key,
@@ -254,6 +255,18 @@ def test_guards():
         empty = h.session("empty")
         p = run(h, "handoff", mentor="empty/m", note="note", session="empty")
         assert p.returncode != 0 and "no trajectory" in p.stderr, p.stderr
+
+        # A mentor is already the archive: handing it off would copy the same
+        # transcript again and leave the continuation with a second generation.
+        archive = h.session("main/archive")
+        h.c.execute("update sessions set mentor_of = ? where id = ?", (sid, archive))
+        h.c.commit()
+        h.add(archive, "text", {"role": "user", "text": "archived"})
+        before = len(h.rows(archive))
+        p = run(h, "handoff", mentor="main/archive/again", note="note", session="main/archive")
+        assert p.returncode != 0 and "mentor cannot hand off" in p.stderr, p.stderr
+        assert len(h.rows(archive)) == before, "a refused mentor handoff must not delete"
+        assert h.sent() == [], "a refused mentor handoff must not send a note"
         h.close()
 
 
@@ -277,9 +290,9 @@ def test_handoff_moves_every_row_then_empties():
 
         mid = h.c.execute("select id from sessions where name='main/mentor-main'").fetchone()["id"]
         mentor = h.rows(mid)
-        assert len(mentor) == 5, [dict(r) for r in mentor]
+        assert len(mentor) == 6, [dict(r) for r in mentor]
         assert "handed off" in json.loads(mentor[0]["display"])["text"]
-        assert [(r["kind"], r["content"], r["display"], r["call_id"]) for r in mentor[1:]] == [
+        assert [(r["kind"], r["content"], r["display"], r["call_id"]) for r in mentor[1:-1]] == [
             (
                 k,
                 json.dumps(wire_item(k, v), ensure_ascii=False),
@@ -288,6 +301,11 @@ def test_handoff_moves_every_row_then_empties():
             )
             for k, v in source
         ], "every row must arrive with its wire item, reader payload and call id"
+        assert mentor[-1]["kind"] == "inject", dict(mentor[-1])
+        notice = json.loads(mentor[-1]["display"])["text"]
+        assert "now the mentor of `main`" in notice, notice
+        assert "Only answer its questions" in notice, notice
+        assert "a mentor cannot hand off again" in notice, notice
 
         # Nothing is left but the row the server appends when this command
         # returns: no row of the past, and no note stored beside the trajectory.
@@ -334,7 +352,7 @@ def test_handoff_moves_every_row_then_empties():
         assert keep == 900
         # And the second archive holds the second handover, names in the report.
         second_mid = h.c.execute("select id from sessions where name='main/mentor-main/2'").fetchone()["id"]
-        assert len(h.rows(second_mid)) == 1 + 2, len(h.rows(second_mid))
+        assert len(h.rows(second_mid)) == 1 + 2 + 1, len(h.rows(second_mid))
         h.close()
 
 
@@ -358,7 +376,7 @@ def test_handoff_keeps_nothing_but_the_note():
         report = json.loads(p.stdout)
         assert report["call_in_flight"] == "c-live", report
         assert report["rows_copied"] == 2 and report["deleted"] == 2, report
-        assert report["through_index"] == 2 and report["mentor_rows"] == 4, report
+        assert report["through_index"] == 2 and report["mentor_rows"] == 5, report
         assert "archive" in report["you"] and "get_trajectory" in report["you"], report
         assert "continue the current work" in report["you"], report
         assert "no clean state is required" in report["you"], report
@@ -375,10 +393,13 @@ def test_handoff_keeps_nothing_but_the_note():
         # there: a mentor reads its own trajectory back as a valid request.
         mid = h.c.execute("select id from sessions where name='main/archive'").fetchone()["id"]
         mentor = h.rows(mid)
-        assert [r["kind"] for r in mentor] == ["text", "text", "tool_call", "tool_result"], [dict(r) for r in mentor]
-        closing = json.loads(mentor[-1]["content"])
+        assert [r["kind"] for r in mentor] == ["text", "text", "tool_call", "tool_result", "inject"], [dict(r) for r in mentor]
+        closing = json.loads(mentor[-2]["content"])
         assert closing["call_id"] == "c-live", closing
         assert "mentor of `main`" in closing["output"], closing
+        notice = json.loads(mentor[-1]["display"])["text"]
+        assert "now the mentor of `main`" in notice, notice
+        assert "Only answer its questions" in notice, notice
 
         h.close()
 

@@ -13,11 +13,12 @@ any session is a caller that can empty someone else's trajectory, and no check o
 the name is as strong as not having the parameter.
 
 `handoff` empties the current session so it continues with a fresh context: it
-copies the whole trajectory into a mentor session, verifies the copy, and cuts
-every row of the original (context only has append/cut). Nothing is kept, not
-even the call this handover runs: its answer is cut with it, so the note is the
-whole of the continuation's new context. The work continues from the note; no
-clean state is needed.
+copies the whole trajectory into a mentor session, verifies the copy, injects the
+mentor's answer-only role, and cuts every row of the original (context only has
+append/cut). Nothing is kept, not even the call this handover runs: its answer is
+cut with it, so the note is the whole of the continuation's new context. The work
+continues from the note; no clean state is needed. A mentor is already an archive
+and cannot hand off again.
 
 The note is a message: it goes to the session with `send_message`, exactly as an
 operator's would, so the server reads it as a first user message -- its references
@@ -361,14 +362,14 @@ def _continuation_message(session, mentor, continue_turn=True):
 def _mentor_message(continuation):
     """The mentor's duty while the continuation carries on the current work."""
     return (
-        f"You are the mentor of `{continuation}`: its complete trajectory was copied into "
-        "this session row for row, and this row answers its last call. It is "
-        "continuing the current work there. Answer only what it asks, and answer it in one "
-        f"message: read its questions with `gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': continuation, 'range': '1:'}})}'`, "
+        f"You are now the mentor of `{continuation}`: its complete trajectory was copied "
+        "into this session row for row, and it is continuing the current work there. "
+        "Only answer its questions. Do not start work, change files, or hand off: a mentor "
+        "cannot hand off again. Read its questions with "
+        f"`gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': continuation, 'range': '1:'}})}'`, "
         f"reply with `gongga-cli '{_json.dumps({'name': 'send_message', 'args': {'message': '<your answer>', 'session': continuation}})}'`. "
         "Put the whole answer in your own turn as well: that turn is what the continuation's "
-        "`ask` reads, and a message alone leaves that reader with your receipt. "
-        "Do not start work of your own here."
+        "`ask` reads, and a message alone leaves that reader with your receipt."
     )
 
 
@@ -475,9 +476,15 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     mentor = _free_name(conn, mentor)
     sid = _session_id(conn, session)
     source = conn.execute(
-        "select id, model, cwd, context_tokens, context_limit from sessions where id = ?",
+        "select id, model, cwd, context_tokens, context_limit, mentor_of from sessions where id = ?",
         (sid,),
     ).fetchone()
+    if source["mentor_of"] is not None:
+        conn.close()
+        _die(
+            f"{session} is a mentor session; a mentor cannot hand off. Its trajectory is "
+            "already the archive a continuation reads."
+        )
     rows = conn.execute(
         """select [index], kind, content, display, call_id, created_at
             from messages where session_id = ? order by [index]""",
@@ -563,8 +570,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                 )
 
         # The copied call is a question with no answer, in a session that will now
-        # be read back as a trajectory. Give it its result, and tell the mentor
-        # what it has become: this is the row that says so.
+        # be read back as a trajectory. Give it its result before the role notice.
         if in_flight is not None:
             call_id = _json.loads(in_flight["display"])["call_id"]
             output = _mentor_message(session)
@@ -586,6 +592,22 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
                     now,
                 ),
             )
+
+        # The archive is a session too, and this is its first instruction as a
+        # mentor. It is an injection rather than a turn: the mentor waits for a
+        # question, and the next request sends this row with the archived transcript.
+        notice = _mentor_message(session)
+        conn.execute(
+            """insert into messages (session_id, [index], kind, content, display, call_id, created_at)
+                values (?, ?, 'inject', ?, ?, NULL, ?)""",
+            (
+                mid,
+                base + 2 + len(rows) + (1 if in_flight is not None else 0),
+                _json.dumps({"role": "user", "content": notice}),
+                _json.dumps({"role": "user", "text": notice}),
+                now,
+            ),
+        )
 
         # Context only has append/cut, and a cut may only take the tail: the
         # `context_cut_tail_only` trigger aborts deleting any row below the
@@ -671,7 +693,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
             "rows_copied": len(rows),
             "through_index": through,
             "call_in_flight": call_in_flight,
-            "mentor_rows": len(copied) + 1 + (1 if in_flight is not None else 0),
+            "mentor_rows": len(copied) + 2 + (1 if in_flight is not None else 0),
             "deleted": len(rows),
             "note_chars": len(note),
             "note_delivery": delivery,
