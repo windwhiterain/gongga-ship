@@ -448,12 +448,15 @@ function Get-AgentHome {
 
 function Set-SshAcl {
     param([string] $Path, [string] $Rights)
-    Invoke-Icacls @($Path, '/setowner', $User, '/C')
-    # Grant before dropping inheritance: /setowner makes the account the owner, and
-    # once /inheritance:r has removed the directory's ACEs this process (no longer
-    # the owner, no ACE of its own) has no WRITE_DAC left to add one with.
+    $item = Get-Item -LiteralPath $Path -Force
+    $administratorRights = if ($item.PSIsContainer) { '(OI)(CI)(F)' } else { '(F)' }
+    # Grant before /setowner: a new file can inherit only the account's ACE from
+    # its protected directory, so changing the owner first can remove the last
+    # ACE that lets this process write the DACL.
     Invoke-Icacls @($Path, '/grant:r', ('{0}:{1}' -f $User, $Rights),
-        '*S-1-5-18:(F)', '*S-1-5-32-544:(F)')
+        ('*S-1-5-18:{0}' -f $administratorRights),
+        ('*S-1-5-32-544:{0}' -f $administratorRights))
+    Invoke-Icacls @($Path, '/setowner', $User, '/C')
     Invoke-Icacls @($Path, '/inheritance:r')
 }
 
