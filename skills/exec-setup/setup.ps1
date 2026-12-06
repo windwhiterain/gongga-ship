@@ -460,6 +460,22 @@ function Set-SshAcl {
     Invoke-Icacls @($Path, '/inheritance:r')
 }
 
+function Update-SshFallback {
+    param([switch] $Remove)
+    if (-not (Test-Path -LiteralPath $SshConfig)) { return }
+    $begin = '# gongga exec-setup fallback: {0}' -f $User
+    $end = '# end gongga exec-setup fallback: {0}' -f $User
+    $lines = @()
+    if (-not $Remove) {
+        $lines = @(
+            'Match all',
+            ('    IdentityFile {0}' -f ($SshKey -replace '\\', '/')),
+            '    IdentitiesOnly yes'
+        )
+    }
+    Set-MarkedFile -Path $SshConfig -Begin $begin -End $end -Lines $lines
+}
+
 function Set-AgentSshState {
     $agentSsh = Join-Path (Get-AgentHome) '.ssh'
     if (-not (Test-Path -LiteralPath $agentSsh)) {
@@ -474,7 +490,18 @@ function Set-AgentSshState {
     if (Test-Path -LiteralPath $SshConfig) {
         $copy = $SshKey -replace '\\', '/'
         $source = $SshSource -replace '\\', '/'
+        $insideFallback = $false
         foreach ($line in (Get-Content -LiteralPath $SshConfig)) {
+            if ($line -match '^# gongga exec-setup fallback: ') {
+                $insideFallback = $true
+                continue
+            }
+            if ($insideFallback) {
+                if ($line -match '^# end gongga exec-setup fallback: ') {
+                    $insideFallback = $false
+                }
+                continue
+            }
             $line = $line -replace ('(?i)' + [regex]::Escape($source) + '(?![A-Za-z0-9_.-])'), $copy
             $line = $line -replace '(?i)~[/\\]\.ssh/id_ed25519(?![A-Za-z0-9_.-])', $copy
             $configLines += $line
@@ -496,6 +523,10 @@ function Set-AgentSshState {
     if (Test-Path -LiteralPath $agentKnownHosts) {
         Set-SshAcl -Path $agentKnownHosts -Rights '(F)'
     }
+    # Git for Windows' MSYS OpenSSH reads the server profile's config even when
+    # HOME names the account. The source identity stays first; this marked
+    # fallback lets the account authenticate after that unreadable file is tried.
+    Update-SshFallback
 }
 
 function Remove-AgentSshState {
@@ -508,6 +539,7 @@ function Remove-AgentSshState {
         @(Get-ChildItem -LiteralPath $agentSsh -Force).Count -eq 0) {
         Remove-Item -LiteralPath $agentSsh -Force
     }
+    Update-SshFallback -Remove
 }
 
 function Remove-SshCopyFile {
@@ -644,6 +676,7 @@ function Get-Actions {
         if (Test-Path -LiteralPath $SshSource) {
             $actions += ('copy {0} to {1}, owned by {2}' -f $SshSource, $SshKey, $User)
             $actions += ('copy {0} and {1} into {2}' -f $SshConfig, $SshKnownHosts, (Join-Path (Get-AgentHome) '.ssh'))
+            $actions += ('add an IdentityFile fallback for {0} to {1}' -f $User, $SshConfig)
             $actions += ('add Match User {0} to {1}' -f $User, $SystemConfig)
         } else {
             $actions += ('ssh = "copy": no key at {0}; skipped' -f $SshSource)

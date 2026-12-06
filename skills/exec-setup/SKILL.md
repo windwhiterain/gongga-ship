@@ -61,12 +61,17 @@ the operator's explicit delegation of the SSH identity:
   `config` keeps host aliases, remote users and proxy jumps; the copied
   `known_hosts` keeps host-key verification. Both files are owned by the account
   with an inheritance-free DACL, and a marked block makes setup idempotent
-  without discarding settings the account added itself.
+  without discarding settings the account added itself;
+- append a marked `Match all` block to the operator's `config` that lists the
+  account's copied identity after the source identity. Git for Windows' MSYS
+  OpenSSH reads the server profile's config even when `HOME` names the account;
+  the source file then fails for the account and the copied identity succeeds.
+  The server account still tries the source identity first.
 
 The public key is unchanged (GitHub needs no new key), and the source key's owner
 and DACL are not touched. `remove` deletes the copy and removes the marked
-blocks from the system and per-account config files. If the machine has no
-`~/.ssh/id_ed25519`, the account is still made without a copy; the stamp records
+blocks from the system, source and per-account config files. If the machine has
+no `~/.ssh/id_ed25519`, the account is still made without a copy; the stamp records
 `ssh_key: false`, and a later `setup` after a key is added makes the copy.
 
 It is a delegation, not a link: one file has one owner and one DACL, and OpenSSH
