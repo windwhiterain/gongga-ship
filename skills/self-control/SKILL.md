@@ -123,7 +123,7 @@ One JSON object, SPEC's `SessionConfig`:
     "cache_tier": "1h"
   },
   "workspace": {"cwd": "C:/resource/gongga"},
-  "keep_alive": true
+  "dream": true
 }
 ```
 
@@ -134,7 +134,7 @@ One JSON object, SPEC's `SessionConfig`:
 | `model_config.ctx_limit` | `"70%"`, `"70"`, or `0` | percent of the model's context window; `0` means never notice. Needs the model to declare a window |
 | `model_config.cache_tier` | a tier the model declares, or `none` | validated against the roster entry, so a tier from another provider is refused here |
 | `workspace.cwd` | a path | says both where the session works and which machine: `remote://<name>/<absolute path>` puts it on that peer, a bare or `remote://local/<path>` one on this machine — read on the machine it lands on, so moving to another machine does not carry the source's directory |
-| `keep_alive` | `true` / `false` | SPEC's `keep_alive`: send a message at the step boundary when the cache's life is nearly over |
+| `dream` | `true` / `false` | SPEC's `dream`: send a message at the step boundary when the cache's life is nearly over |
 
 Every field is optional, at every level. For `new_session` an omitted field takes the
 configured default; for `set_session` (next) it keeps what the session already had.
@@ -169,7 +169,7 @@ completing from the catalog will never offer them:
 | `thinking` | `config.model_config.thinking` |
 | `ctx_limit` | `config.model_config.ctx_limit` |
 | `cache_tier` | `config.model_config.cache_tier` |
-| `keep_alive` | `config.keep_alive` |
+| `dream` | `config.dream` |
 | `cwd` | `config.workspace.cwd` |
 
 Three rules that make the delta safe:
@@ -199,7 +199,7 @@ The answer is a sentence and:
 ```
 
 ```bash
-gongga-cli '{"name":"set_session","args":{"id":"work/child","config":{"model_config":{"thinking":"low"},"keep_alive":false}}}'
+gongga-cli '{"name":"set_session","args":{"id":"work/child","config":{"model_config":{"thinking":"low"},"dream":false}}}'
 ```
 
 ```bash
