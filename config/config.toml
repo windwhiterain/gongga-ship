@@ -15,12 +15,13 @@ bind = "127.0.0.1:9700"
 
 [session]
 # The mode a session starts in, before it asks for another with `set_session
-# --mode`: `no-del-home` (the account `[exec]` names, no delete), `all` (this
-# user's own rights, deletion included) or `read` (the account `[exec.read]`
-# names). `no-del-home` is the shipped default; a home that wants the session to
-# start with every right states `all` here. A row that stored no mode at all is
-# an old row and still reads as `no-del-home`.
-mode = "no-del-home"
+# --mode`: `all` (this user's own rights) or `read` (the account `[exec.read]`
+# names). `all` is the shipped default. The mode that ran programs as a third
+# account -- `no-del-home`, read and write but never delete -- is gone: an account
+# that cannot delete cannot commit a cache either, so every tool that cleans up
+# after itself failed under it. What is refused instead is a command that looks
+# like a recursive delete of the home, matched on its words.
+mode = "all"
 
 [model]
 # Which model to talk to. These are left commented out on purpose:
@@ -379,9 +380,9 @@ explore_notice = '''
 This session is now in read mode -- a jail, not a reminder. Its programs run as the account the home names for reading, which every directory but the channel's own refuses to take; the write-shaped tools are refused outright, and a program that writes where its rights allow is still reported to you before you answer. Read freely; to write, ask the operator to widen the mode -- a session cannot widen its own.'''
 
 # The same when the mode becomes a writing one: it may write, and nothing is
-# reported. {{mode}} says which of the two took force.
+# reported.
 work_notice = '''
-This session is now in {{mode}} mode: it may write, and nothing is reported. Deleting is the mode's own -- `all` may delete, `no-del-home` is denied it by the account the home names -- and the kernel's own words say which one you hold when you try.'''
+This session is now in all mode: it may write, and nothing is reported. Deleting is yours too -- what stands in the way is the harness's match on a command's shape, which refuses one that looks like a recursive delete of the home and can be wrong in either direction.'''
 
 # What a workspace a program's call changed is reported with. {{tool}}, {{changed}}.
 explore_changed = '''
@@ -392,6 +393,14 @@ Read mode is a promise not to write; this is what differed after the call, where
 # Why a write-shaped call was refused while the session reads. {{tool}}.
 explore_refusal = '''
 `{{tool}}` was refused: this session is in read mode, which does not write. The operator can widen the mode; a session cannot widen its own.'''
+
+# Why a call was refused for the command it was about to run. {{command}}.
+#
+# This is a match on words, not a wall, and the sentence says so: a shape it does not
+# know gets through, and a sentence that only mentions one is refused. The operator is
+# the one who can do the deletion.
+home_delete_refusal = '''
+That call was refused before it ran: `{{command}}` reads as a recursive delete of the home this session runs in, or of a directory above it. The harness reads commands as words, not as a shell -- this is a match, and it can be wrong: if the command is not that, say it another way. If it is, the operator does it, not a session.'''
 
 # How a finished job is announced. {{job}}, {{tool}}, {{spent}}.
 job_report_finished = '''

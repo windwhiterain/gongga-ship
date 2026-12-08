@@ -9,8 +9,8 @@ functions here are the same operations for an operator:
     check(mode, home)   # what setup would do, without changing anything
     remove(mode, home)  # take setup's work back out
 
-`mode` is `no-del-home` or `read`; `home` is the Gongga home whose
-`ship/config/config.toml` states the account. `setup` needs
+`mode` is `read`, the only mode that names an account; `home` is the Gongga home
+whose `ship/config/config.toml` states it. `setup` needs
 `[exec.setup] create = true`, because the config is the operator's permission.
 The backend is Windows-only today: `check` answers `supported: false` elsewhere,
 and the two writing operations refuse as `unsupported`. See

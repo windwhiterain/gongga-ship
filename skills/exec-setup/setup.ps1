@@ -26,7 +26,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('no-del-home', 'read')]
+    [ValidateSet('read')]
     [string] $Mode,
 
     [Parameter(Mandatory = $true)]
@@ -246,7 +246,7 @@ function Test-Grant {
         }
         if ($sid -ne $account.SID) { continue }
         # Equality, not containment: a broader ACE must be replaced (grant:r does),
-        # and the home is narrowed from the profile's (RX,W) to (RX) right after.
+        # and the home receives the same (RX) right after.
         if (([long] $rule.FileSystemRights) -ne $wanted) { continue }
         if ($item.PSIsContainer) {
             $needed = [System.Security.AccessControl.InheritanceFlags] 'ContainerInherit, ObjectInherit'
@@ -326,8 +326,8 @@ function Set-CacheHoles {
 
 function Grant-Profile {
     $profile = [Environment]::GetFolderPath('UserProfile')
-    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
-    $rights = if ($Mode -eq 'no-del-home') { 'ReadAndExecute, Write, Synchronize' } else { 'ReadAndExecute, Synchronize' }
+    $grant = '(OI)(CI)(RX)'
+    $rights = 'ReadAndExecute, Synchronize'
     Grant -Path $profile -Rights $rights -Arguments @($profile, '/grant:r', ('{0}:{1}' -f $User, $grant), '/C')
     Get-ChildItem -LiteralPath $profile -Force -ErrorAction SilentlyContinue |
         Where-Object {
@@ -335,26 +335,12 @@ function Grant-Profile {
             # A hole is not the account's to enter; granting it here would put the
             # ACE back into the subtree Set-CacheHoles just took it out of.
             -not ($CacheHoles -contains $_.Name) -and
-            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
-            # no-del-home keeps its delete exceptions below; a blanket grant here
-            # would replace .cargo's (M) with the mode's (RX,W).
-            -not ($Mode -eq 'no-del-home' -and $_.Name -eq '.cargo')
+            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
         } |
         ForEach-Object {
             Grant -Path $_.FullName -Rights $rights `
                 -Arguments @($_.FullName, '/grant:r', ('{0}:{1}' -f $User, $grant), '/C') -Lenient
         }
-    if ($Mode -eq 'no-del-home') {
-        # The same three exceptions the default account has: a build/tool cleans
-        # its own cache and temp files, which the "never delete" rule would block.
-        foreach ($relative in @('.cargo', 'AppData\Local\Temp', 'AppData\Local\mbx')) {
-            $path = Join-Path $profile $relative
-            if (Test-Path -LiteralPath $path) {
-                Grant -Path $path -Rights 'Modify' `
-                    -Arguments @($path, '/grant:r', ('{0}:(OI)(CI)(M)' -f $User), '/C') -Lenient
-            }
-        }
-    }
 }
 
 function Grant-SshDirectory {
@@ -604,14 +590,6 @@ function Remove-Rights {
         ForEach-Object {
             Invoke-Icacls @($_.FullName, '/remove:g', $User, '/C') -Lenient
         }
-    if ($Mode -eq 'no-del-home') {
-        foreach ($relative in @('.cargo', 'AppData\Local\Temp', 'AppData\Local\mbx')) {
-            $path = Join-Path $profile $relative
-            if (Test-Path -LiteralPath $path) {
-                Invoke-Icacls @($path, '/remove:g', $User, '/C') -Lenient
-            }
-        }
-    }
     $ssh = Join-Path $profile '.ssh'
     if (Test-Path -LiteralPath $ssh) {
         Invoke-Icacls @($ssh, '/remove:g', $User, '/C')
@@ -668,7 +646,7 @@ function Get-Actions {
     if (-not (Test-PasswordFile)) {
         $actions += ('write {0}' -f $PasswordFile)
     }
-    $grant = if ($Mode -eq 'no-del-home') { '(OI)(CI)(RX,W)' } else { '(OI)(CI)(RX)' }
+    $grant = '(OI)(CI)(RX)'
     $actions += ('grant {0} {1} over {2}' -f $User, $grant, [Environment]::GetFolderPath('UserProfile'))
     $actions += ('grant {0} (OI)(CI)(RX) over {1}' -f $User, $GonggaHome)
     $actions += ('write {0}' -f $Stamp)

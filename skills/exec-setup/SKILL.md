@@ -1,22 +1,22 @@
 ---
 name: exec-setup
-description: 为一个 mode 创建/删除本机执行账户（Windows 专用）——按 home 的 `[exec]` / `[exec.read]` 表创建本地用户、生成随机密码文件、授予 `~` 与 home 的 ACL，并写下 setup stamp。服务端在 channel 启动前发现账户 pending 时会调用 `__main__.py`；本 skill 也可由操作者手动运行 `setup` / `check` / `remove`。`check` 只报告不改动，不需要提权；`setup` 与 `remove` 需要 UAC。`ssh = "copy"` 时给该账户复制一份私钥（owner 改成账户）并在系统 `ssh_config` 写 `Match User` 块；原 key 不动。
+description: 为 `read` 模式创建/删除本机执行账户（Windows 专用）——按 home 的 `[exec.read]` 表创建本地用户、生成随机密码文件、授予 `~` 与 home 的 ACL，并写下 setup stamp。服务端在 channel 启动前发现账户 pending 时会调用 `__main__.py`；本 skill 也可由操作者手动运行 `setup` / `check` / `remove`。`check` 只报告不改动，不需要提权；`setup` 与 `remove` 需要 UAC。`ssh = "copy"` 时给该账户复制一份私钥（owner 改成账户）并在系统 `ssh_config` 写 `Match User` 块；原 key 不动。
 compatibility: 需要 Windows 10/11 与 PowerShell 5.1；读取配置用 Python 3.11+ 的 tomllib
 ---
 
-# Create the account a mode's channels run as
+# Create the account the reading mode's channels run as
 
-A Gongga home names one local account per writing mode. `[exec]` is
-`no-del-home`; `[exec.read]` is `read`; `all` runs as the server's own user and
-has no account. This skill makes the named account exist, gives it the password
-file the server logs on with, and grants the ACLs the mode means:
+A Gongga home names one local account, and exactly one: `[exec.read]` is the
+account `read` runs its programs as. `all` is the default and runs as the server's
+own user, so it has no account to make. This skill makes the named account exist,
+gives it the password file the server logs on with, and grants the ACLs the mode
+means:
 
 | mode | scope | grant over the user profile |
 | --- | --- | --- |
-| `no-del-home` | read and write, never delete | `(OI)(CI)(RX,W)` |
 | `read` | read and execute; its channel's own directory is the one write | `(OI)(CI)(RX)` |
 
-Both get `(OI)(CI)(RX)` over the Gongga home, and `(OI)(CI)(R)` over `.ssh`.
+It gets `(OI)(CI)(RX)` over the Gongga home, and `(OI)(CI)(R)` over `.ssh`.
 The password file is the exception: its DACL is the invoking user, `SYSTEM` and
 `Administrators` alone, inheritance off, so the account cannot read how it logs
 on. The source private key is never touched: the profile grant skips `.ssh` and
@@ -28,10 +28,6 @@ exception; see below.
 The content ships the setup table enabled, with the SSH copy on:
 
 ```toml
-[exec]
-user = "gongga-agent"
-password_file = "exec/password"
-
 [exec.read]
 user = "gongga-agent-ro"
 password_file = "exec/password-ro"
@@ -92,7 +88,7 @@ environment.
 # Where this SKILL.md was read from:
 SKILL_DIR=<this skill's directory>
 python "$SKILL_DIR/__main__.py" --mode read --home "<the Gongga home>" --check
-python "$SKILL_DIR/__main__.py" --mode no-del-home --home "<the Gongga home>"
+python "$SKILL_DIR/__main__.py" --mode read --home "<the Gongga home>"
 python "$SKILL_DIR/__main__.py" --mode read --home "<the Gongga home>" --remove
 ```
 
@@ -109,7 +105,7 @@ There is no elevated run in the development gates: a UAC prompt and a real local
 user are the operator's, not a test's. To exercise it by hand:
 
 1. In a disposable home, add the `[exec.setup]` table above with `create = true`
-   and a `[exec.read]` (or `[exec]`) account name that does not exist.
+   and a `[exec.read]` account name that does not exist.
 2. Start a channel in that mode. The server runs this skill and a Windows UAC
    prompt appears for `powershell`.
 3. Click **Yes**. The channel should start. Then check that

@@ -24,10 +24,6 @@ import _setup  # noqa: E402
 
 
 CONFIG = """
-[exec]
-user = "gongga-selftest-does-not-exist"
-password_file = "exec/password"
-
 [exec.read]
 user = "gongga-selftest-read-does-not-exist"
 password_file = "exec/password-ro"
@@ -54,16 +50,18 @@ def loaded(directory):
 
 
 class AccountTest(unittest.TestCase):
-    def test_each_mode_reads_its_own_table(self):
+    def test_the_reading_mode_reads_its_own_table(self):
         with home() as directory:
-            config = loaded(directory)
-            reading = _setup.account(config, "read", directory)
-            writing = _setup.account(config, "no-del-home", directory)
+            reading = _setup.account(loaded(directory), "read", directory)
         self.assertEqual(reading["user"], "gongga-selftest-read-does-not-exist")
         self.assertEqual(reading["password_file"], "exec/password-ro")
-        self.assertEqual(writing["user"], "gongga-selftest-does-not-exist")
-        self.assertEqual(writing["password_file"], "exec/password")
-        self.assertTrue(writing["create"])
+        self.assertTrue(reading["create"])
+
+    def test_the_retired_mode_has_no_account(self):
+        with home() as directory:
+            with self.assertRaises(RuntimeError) as refused:
+                _setup.account(loaded(directory), "no-del-home", directory)
+        self.assertIn("unknown mode", str(refused.exception))
 
     def test_all_has_no_account(self):
         with home() as directory:
@@ -73,15 +71,13 @@ class AccountTest(unittest.TestCase):
 
     def test_a_table_without_create_is_not_pending(self):
         config = """
-[exec]
+[exec.read]
 user = "gongga-selftest-does-not-exist"
 password_file = "exec/password"
 """
         with home(config) as directory:
             with self.assertRaises(RuntimeError) as pending:
-                _setup.account(
-                    loaded(directory), "no-del-home", directory, need_create=True
-                )
+                _setup.account(loaded(directory), "read", directory, need_create=True)
         self.assertIn("create = true", str(pending.exception))
 
     def test_unknown_ssh_value_is_refused(self):

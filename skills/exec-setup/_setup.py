@@ -20,9 +20,9 @@ import subprocess
 import sys
 import tomllib
 
-#: Where each mode's account is stated. `all` is the server user and has no table.
+#: Where the account a mode runs as is stated. `all` is the server user and has no
+#: table.
 TABLES = {
-    "no-del-home": "[exec]",
     "read": "[exec.read]",
 }
 
@@ -81,7 +81,7 @@ def account(config, mode, home, need_create=False):
             "unknown mode %r: say one of %s" % (mode, ", ".join(sorted(TABLES)))
         )
     exec_table = config.get("exec") or {}
-    stated = exec_table if mode == "no-del-home" else (exec_table.get("read") or {})
+    stated = exec_table.get("read") or {}
     user = str(stated.get("user") or "").strip()
     if not user:
         _refuse("%s names no user: a channel in %s has no account" % (table, mode))
@@ -232,7 +232,7 @@ def main(argv):
         prog="exec-setup",
         description="Set up the local account a Gongga mode's channels run as.",
     )
-    parser.add_argument("--mode", required=True, help="no-del-home or read")
+    parser.add_argument("--mode", required=True, help="read")
     parser.add_argument("--home", required=True, help="the Gongga home")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--check", action="store_true", help="report without changing")
