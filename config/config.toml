@@ -506,6 +506,11 @@ spawn = ["-NoLogo", "-NoProfile"]
 write = "{{input}}\n"
 until = "PS "
 
+[channel.pwsh]
+spawn = ["-NoLogo", "-NoProfile"]
+write = "{{input}}\n"
+until = "PS "
+
 # The two tools a channel is spoken through. Everything about them is here, and
 # their waits are their own: `exec`'s `wait` is how long a call stays to listen.
 # One verb for both halves: `bin` starts a program, and the `id` it answers by is how
