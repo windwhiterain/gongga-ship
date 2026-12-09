@@ -84,7 +84,7 @@
 # and `home_delete_refusal` is a template this server requires. A protocol-24 server
 # knows the old word, renders the placeholder and has no such template, so it keeps the
 # last commit that speaks 24.
-protocol = 25
+protocol = 26
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

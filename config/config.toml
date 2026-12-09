@@ -500,6 +500,7 @@ exit_from_marker = true
 spawn = ["-u", "-i"]
 write = "{{input}}\n"
 until = ">>> "
+alias = ["python3"]
 
 [channel.powershell]
 spawn = ["-NoLogo", "-NoProfile"]
