@@ -291,7 +291,9 @@ this model cannot look at images: the roster lists modalities = [{{modalities}}]
 output_cap = '''
 output: {{total}} characters, over this call's cap of {{cap}} -- none of it is in this answer.
 the whole output is in {{path}}
-a call whose `max_output` is {{total}} or more gets it in the answer instead; otherwise read that file'''
+a call whose `max_output` is {{total}} or more gets it in the answer instead; otherwise read that file.
+for Rust, Python or TOML the source, `read` answers with the structure rather than the text, so one
+table or declaration is a page instead of the whole file'''
 
 # The same notice when no file could be written for it. Placeholders: {{total}}, {{cap}}
 output_omitted = '''

@@ -32,7 +32,83 @@ def symbols(path, text):
         return "rust", "tree-sitter-rust", _rust_symbols(text)
     if suffix == ".py":
         return "python", "python-ast", _python_symbols(text)
+    if suffix == ".toml":
+        return "toml", "tomllib", _toml_symbols(text)
     raise ValueError(f"unsupported source extension: {suffix or '(none)'}")
+
+
+def _toml_symbols(text):
+    """One symbol per table, with the keys it declares, and no value.
+
+    A value is a page of its own: the line span is what a caller reads to see it, so
+    a document of any size answers here in the size of its shape.
+    """
+    import tomllib
+
+    document = tomllib.loads(text)
+    lines = text.splitlines()
+    tables = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("[") and not stripped.startswith("#"):
+            tables.append((_toml_header(stripped), index))
+    found = []
+    head = tables[0][1] if tables else len(lines)
+    root = list(document)
+    if head > 0 and root:
+        found.append(_toml_entry("", "table", "", [0, head], list(document)))
+    for position, (name, start) in enumerate(tables):
+        end = tables[position + 1][1] if position + 1 < len(tables) else len(lines)
+        value = _toml_at(document, name)
+        if isinstance(value, list):
+            value = value[0] if value and isinstance(value[0], dict) else None
+        keys = list(value) if isinstance(value, dict) else []
+        found.append(_toml_entry(name, "table", lines[start].strip(), [start, end], keys))
+    return found
+
+
+def _toml_entry(name, kind, signature, span, keys):
+    return {
+        "name": name,
+        "kind": kind,
+        "signature": signature,
+        "docstring": "",
+        "line_span": span,
+        "keys": keys,
+    }
+
+
+def _toml_header(stripped):
+    inner = stripped[2:] if stripped.startswith("[[") else stripped[1:]
+    return inner.split("]", 1)[0].strip()
+
+
+def _toml_at(document, name):
+    value = document
+    for part in _toml_parts(name):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
+def _toml_parts(name):
+    parts, current, quote = [], "", None
+    for char in name:
+        if quote is not None:
+            if char == quote:
+                quote = None
+            else:
+                current += char
+        elif char in "\"'":
+            quote = char
+        elif char == ".":
+            parts.append(current.strip())
+            current = ""
+        else:
+            current += char
+    parts.append(current.strip())
+    return [part for part in parts if part]
 
 
 def _rust_symbols(text):

@@ -1,6 +1,6 @@
 ---
 name: file
-description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (Rust/Python declarations or a text page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the span between two anchors, with the middle elided and the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
+description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (Rust/Python declarations, TOML tables, or a text page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the span between two anchors, with the middle elided and the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
 ---
 
 # Files, called with JSON
@@ -15,6 +15,12 @@ With no paging arguments, Rust and Python files answer as declarations. Every
 symbol carries its exact `signature`, attached `docstring`, and zero-based,
 half-open `line_span`; bodies are not included. Rust doc comments and Python
 docstring literals stay source text. `view="symbols"` asks for this explicitly.
+
+TOML files answer the same way as their tables: each carries its `line_span` and
+the `keys` it declares, and no value — a value is read by paging that span. A
+document's keys outside any table come first, under the empty name. `tomllib`
+parses it, so a file that is not TOML falls back to text the way a broken source
+file does.
 
 `view="text"`, or a nonzero `offset`/`limit`, returns the original page and the
 facts a reader needs to know what it is *not* seeing: `total_lines`, `first`,
