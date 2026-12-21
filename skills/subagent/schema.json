@@ -80,10 +80,22 @@
           "$ref": "#/$defs/SessionConfig"
         },
         "roles": {
-          "additionalProperties": {
-            "$ref": "#/$defs/SessionConfig"
-          },
-          "type": "object"
+          "$ref": "#/$defs/SubagentRoles"
+        }
+      },
+      "type": "object"
+    },
+    "SubagentRoles": {
+      "additionalProperties": false,
+      "properties": {
+        "advisor": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "explorer": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "worker": {
+          "$ref": "#/$defs/SessionConfig"
         }
       },
       "type": "object"

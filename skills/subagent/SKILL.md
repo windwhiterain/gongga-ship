@@ -94,33 +94,35 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 ## 配置由用户定好时：`subagent/config` → `new_configured_subagent`
 
 用户定好的配置写在那个会话**自己的 `SessionConfig`** 里：字段 `subagent_config`，形状是
-`SubagentConfig = {config, roles}`——`config` 是子会话要用的那份 `SessionConfig`，`roles` 是角色名
-→ 一份要叠上去的 `SessionConfig`。server 知道 `subagent_config` 这个名字，只因为这个包在
-`schema.json` 里声明了它；记配置是操作者的活（sticky，只影响那么会话）：
+`SubagentConfig = {config, roles}`——`config` 是子会话要用的那份 `SessionConfig`，`roles` 是
+`advisor` / `worker` / `explorer` 三个可选角色，每个是一份要叠上去的 `SessionConfig`。server 知道
+`subagent_config` 这个名字，只因为这个包在 `schema.json` 里声明了它；记配置是操作者的活（sticky，
+只影响那么会话）：
 
 ```bash
-gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config":{"config":{...},"roles":{"flash":{"model_config":{...}}}}}}}'
+gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config":{"config":{...},"roles":{"worker":{"model_config":{...}}}}}}}'
 ```
 
-`roles` 是**角色名 → 一份 `SessionConfig`**，每个角色那份**覆盖** `config`：只有它写出来的顶层键
-（`model_config`、`workspace`、`dream`、`subagent_config`）会换掉，没写的键留在 `config` 那份上；
-`model_config` 写出来就是那个角色的整张 `model_config`，里面没写的子项由服务端按新模型重新默认。
-角色名是一个词（不分段、不带首尾空格）；角色里的 `config` 自己也可以再带 `subagent_config`（给
-孙子辈的）。
+`roles` 是**封闭对象**：只有 `advisor`、`worker`、`explorer` 这三个可选键，每个的值是一份
+`SessionConfig`，写出的顶层键（`model_config`、`workspace`、`dream`、`subagent_config`）**覆盖**
+`config`，没写的留在 `config` 那份上；`model_config` 写出来就是那个角色的整张 `model_config`，
+里面没写的子项由服务端按新模型重新默认。第四个键会被 schema 直接拒。角色里的 `config` 自己也
+可以再带 `subagent_config`（给孙子辈的）。
 
 给这种会话的用法提示不在这个包里，而是子 skill **`subagent/config`**（`@skill(subagent/config)`）：
 `ls_skill subagent` 会把它列在 `subagent` 下面。记下配置不会再注入任何字——把那一段 prose 交给
 `subagent/config`，想让新会话照着做就在消息里写 `@skill(subagent/config)`。
 
 `new_configured_subagent(name="worker", role=None)` 不接受 config 参数：它读**本会话**的
-`SessionConfig.subagent_config`，给了 `role` 就把那一条叠上去，再走 `new_subagent(config, name)`
-的同一套（挑名字、订阅 `turn_end`、回答名字）。表里没有那个角色会被**拒绝**并列出表里有的（拼错
-一个字就悄悄退回默认模型，是它不肯做的事）。`name` 是子会话名字的最后一段，撞了照旧加 `/2`。
+`SessionConfig.subagent_config`，给了 `role`（`advisor`/`worker`/`explorer` 之一）就把那一条叠上去，
+再走 `new_subagent(config, name)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。不是这三个之一、
+或本会话没写那一个的，会被**拒绝**（拼错一个字就悄悄退回默认 config，是它不肯做的事）。`name` 是
+子会话名字的最后一段，撞了照旧加 `/2`。
 
 ```python
 name = subagent.new_configured_subagent()                      # config 那份；不需要 config 参数
 name = subagent.new_configured_subagent("impl")                # -> <本会话>/impl
-name = subagent.new_configured_subagent("impl", role="flash")  # 用 roles["flash"]，名字还是 impl
+name = subagent.new_configured_subagent("impl", role="worker") # 用 roles["worker"]，名字还是 impl
 ```
 
 这条路的用处是**少注入**：用户已经把子 agent 的配置定下来时，父会话只需要读一段关于

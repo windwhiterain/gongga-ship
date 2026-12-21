@@ -275,6 +275,18 @@ CONFIG_KEY = "subagent_config"
 ROLES_KEY = "roles"
 
 
+#: The role names a session may state; the schema's `roles` object is closed to them.
+ROLES = ("advisor", "worker", "explorer")
+
+
+class SubagentRoles(typing.TypedDict, total=False):
+    """SPEC's `SubagentConfig.roles`: the three roles a config may name, each optional."""
+
+    advisor: gongga_types.SessionConfig
+    worker: gongga_types.SessionConfig
+    explorer: gongga_types.SessionConfig
+
+
 class SubagentConfig(typing.TypedDict, total=False):
     """What a session's configured children start from.
 
@@ -282,13 +294,14 @@ class SubagentConfig(typing.TypedDict, total=False):
 
     `config` is SPEC's `SessionConfig` the child starts with; `roles` names the
     overrides of it, a role's entry replacing the top-level keys of `config` it states.
-    `config` is a `SessionConfig`, which carries this field in turn: a child may be
-    given a `subagent_config` of its own, and the schema's `$ref` is what keeps that
-    one finite document.
+    `roles` is the closed object `SubagentRoles`: one of `advisor`, `worker`, `explorer`,
+    each optional. `config` is a `SessionConfig`, which carries this field in turn: a
+    child may be given a `subagent_config` of its own, and the schema's `$ref` is what
+    keeps that one finite document.
     """
 
     config: gongga_types.SessionConfig
-    roles: typing.Dict[str, gongga_types.SessionConfig]
+    roles: SubagentRoles
 
 
 #: What this skill adds to a session's `SessionConfig`. The server reads it through
@@ -303,12 +316,12 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
 
     No config argument: the caller names only the child's `name` segment and an
     optional `role`, and the config is the one this session states in
-    `SessionConfig.subagent_config`. A role picks an entry of its role table, whose keys
-    override that config; a role the table does not hold is refused with the roles it
-    does hold, because a misspelled role falling back to the default config would hand
-    the child a model nobody chose. A session that states no `subagent_config` is
-    refused -- a config read off another session would start a child its caller never
-    stated.
+    `SessionConfig.subagent_config`. A role picks one of `advisor`, `worker`, `explorer`
+    that the session's `roles` object states, whose keys override that config; a role
+    the session does not state is refused with the ones it does, because a misspelled
+    role falling back to the default config would hand the child a model nobody chose.
+    A session that states no `subagent_config` is refused -- a config read off another
+    session would start a child its caller never stated.
     """
     parent = _caller()
     kept = self_config(parent).get(CONFIG_KEY)
@@ -324,10 +337,12 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
     roles = roles if isinstance(roles, dict) else {}
     wanted = (role or "").strip()
     if wanted:
+        if wanted not in ROLES:
+            _die(f"{wanted!r} is not a subagent role: the roles are {', '.join(ROLES)}")
         if wanted not in roles:
             _die(
-                f"{parent} states no subagent role {wanted!r}: its roles are "
-                f"{', '.join(sorted(roles)) or 'none'}"
+                f"{parent} states no subagent role {wanted!r}: it states "
+                f"{', '.join(sorted(roles)) or 'none'} of {', '.join(ROLES)}"
             )
         override = roles[wanted]
         if not isinstance(override, dict):
