@@ -17,8 +17,7 @@ name = subagent.new_configured_subagent("impl")                # -> <本会话>/
 name = subagent.new_configured_subagent("impl", role="worker") # 用 roles["worker"]，名字还是 impl
 ```
 
-- **不传 config**。一份 config 都不传：要起的就是用户替你定好的那份。想要别的，就自己读
-  `self_config()`、改几个键，走 `new_subagent(config, name)`（见 `@skill(subagent)`）。
+- **不传 config**。一份 config 都不传：要起的就是用户替你定好的那份。
 - `name` 是名字的最后一段：`<本会话>/<name>`，撞了照旧加 `/2`、`/3`……取回来的名字是真正占到的那个。
 - `role` 只能是 `advisor`、`worker`、`explorer` 之一，而且要这个会话真的写了它；它按**顶层键**叠在
   `config` 上（`model_config`、`workspace`、`dream`、`subagent_config`）——角色只写了
@@ -32,7 +31,7 @@ name = subagent.new_configured_subagent("impl", role="worker") # 用 roles["work
 和别的子会话一样：
 
 ```bash
-$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步。约定见 @skill(whiting-dev)。\n验收：mbx test 绿。不要动 docs/。"}}'
+$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步，约定见 @file(AGENTS.md)。\n验收：mbx test 绿。不要动 docs/。"}}'
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'
 ```
 
@@ -41,8 +40,9 @@ brief 必须自足（它看不到你的 trajectory），要读的东西在 brief
 
 ## 没有这个字段时
 
-`self_config()` 里没有 `subagent_config` 就调 `new_configured_subagent` 会被拒绝。两条路：
+`self_config()` 里没有 `subagent_config` 就调 `new_configured_subagent` 会被拒绝。要让它可用，由用户给
+你这个会话记上（`set_session --config`，只影响这个会话，sticky）：
 
-- 自己给一份 config：`new_subagent(self_config(), "impl")`（见 `@skill(subagent)`）；
-- 或者由用户给你记上：`set_session --config '{"subagent_config": {"config": {...}, "roles": {...}}}'`
-  （只影响这个会话，sticky）。
+```bash
+gongga-cli '{"name":"set_session","args":{"id":"<本会话>","config":{"subagent_config":{"config":{...},"roles":{"worker":{...}}}}}}'
+```
