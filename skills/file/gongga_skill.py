@@ -50,7 +50,7 @@ A coroutine function is driven to completion before that: its awaited answer is 
 answer, never the coroutine object.
 
 This file is the contract, not a copy of one. A Python caller imports it for the
-in-process form; the harness installs the same bytes as `<home>/lib/gongga_skill.py`
+in-process form; the harness reads the same bytes at `<home>/ship/skills/file/gongga_skill.py`
 and runs that with one JSON request on stdin. Neither looks for skills: a caller
 that has a *name* resolves it first, because "which file does this name open" is
 one answer and it is not Python's.

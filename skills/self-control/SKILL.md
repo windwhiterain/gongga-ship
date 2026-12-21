@@ -1,7 +1,7 @@
 ---
 name: self-control
 description: The server's command schemas as this build publishes them -- the twenty-nine commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, set_state, get_state, ls_state, del_state, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_trajectory, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
-compatibility: the command schemas need nothing but the server; `ask` needs Python 3, the client the server writes at <home>/ship/python/gongga.py, and the session it runs in (`$GONGGA_SESSION`, which a skill runner exports)
+compatibility: the command schemas need nothing but the server; `ask` needs Python 3, the client the server reads at <home>/ship/skills/file/gongga.py, and the session it runs in (`$GONGGA_SESSION`, which a skill runner exports)
 ---
 
 # Self control: the server's commands
@@ -737,7 +737,7 @@ where = gongga_skill.run(SKILL_DIR, "ask", {"session": "mentor", "question": "ho
 
 ```bash
 # the same call as a process: one JSON request on the contract's stdin
-python "$GONGGA_HOME/ship/python/gongga_skill.py" <<'JSON'
+python "$GONGGA_HOME/ship/skills/file/gongga_skill.py" <<'JSON'
 {"skill": "<the directory this SKILL.md is in>", "function": "ask", "args": {"session": "mentor", "question": "how did I write the snapshot step?"}}
 JSON
 ```
@@ -785,7 +785,7 @@ turn ended first: its answer may be in the turn that follows. Read the trajector
 ## The Python client inside a script
 
 **The server writes a client into its home, and a script imports it:**
-`<home>/ship/python/gongga.py` (`docs/notes/server-pylib.md`). One method per command, one
+`<home>/ship/skills/file/gongga.py` (`docs/notes/server-pylib.md`). One method per command, one
 `Reply` per answer, an exception when something is refused. `_client.py` beside this file
 finds that module -- `GONGGA_SKILL_LIB` from a skill runner, `GONGGA_HOME` from a shell
 the server started -- and imports it:

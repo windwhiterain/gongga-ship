@@ -36,7 +36,7 @@ refusal is that same object with `result` `error` and the exit code 1. Every
 function also takes `remotes`, the path of this machine's remotes file.
 
 Every other top-level name carries a leading `_`, because the package runner
-publishes every callable that does not (see `python/gongga_skill.py::functions`).
+publishes every callable that does not (see `skills/file/gongga_skill.py::functions`).
 """
 
 from __future__ import annotations

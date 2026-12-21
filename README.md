@@ -14,17 +14,15 @@ change never moves what it installs, and a wording fix here never needs a new bu
 | --- | --- | --- |
 | `config/config.toml` | `<home>/config.toml` | one harness home |
 | `skills/<name>` | `<home>/skills/<name>` | one harness home |
-| `python/*` | `<home>/lib/*` | one harness home |
 
-One level: a skill directory here is a skill directory there, and a file here is a file
-there. `python/` is a **uv package** -- `pyproject.toml` and `uv.lock` travel with it, so
-`uv run --project python` is the same three modules as a package, for a caller that would
-rather have a wheel than a home. The harness carries the modules whole into `lib`, and
-that is where a package skill is run from: `gongga_skill.py` is the contract the harness
-starts with one JSON request on stdin, `gongga.py` is the client a skill's own Python
-imports, and `gongga_cli.py` is what the home's `bin/gongga-cli` starts. The machine's skills are not installed from here at all -- they are
-the community clone's, which `agents::link_skills` links into `~/.agents/skills`. See
-`## Two buckets` below.
+The `file` skill is also a **uv project**: its `pyproject.toml` and `uv.lock` carry
+the harness Python runtime and its dependencies, so `uv run --project skills/file`
+runs the same environment a home uses. `gongga_skill.py` is the contract the
+harness starts with one JSON request on stdin, `gongga.py` is the client a skill's
+own Python imports, and `gongga_cli.py` is what the home's `bin/gongga-cli` starts.
+There is no Python tree outside a skill. The machine's skills are not installed
+from here at all -- they are the community clone's, which `agents::link_skills`
+links into `~/.agents/skills`. See `## Two buckets` below.
 
 The install destination is a working tree, and the install is a three-way merge:
 base = the bytes this home last installed, ours = what is on disk now, theirs = this
@@ -72,7 +70,7 @@ tool in every session.
 
 Every skill here is a directory with an `__init__.py`, and **its public functions are the
 API**: whatever it defines at global scope that is callable and does not begin with `_`
-(`python/gongga_skill.py` is the contract that reads this, and `__all__` is not
+(`skills/file/gongga_skill.py` is the contract that reads this, and `__all__` is not
 consulted). A call names one of them and hands it its arguments as one JSON object:
 
 ```
@@ -89,7 +87,7 @@ A function may be `async def`. It answers what it answered -- the contract drive
 coroutine to completion -- but it is a function a command must not block on: a call
 that names one is refused by the server, and the refusal points at `exec` with
 `bin="gongga_cli"`, whose channel runs the CLI process that waits for the answer.
-`python/schemas.py` marks each async function in the `schema.json` it writes beside
+`skills/file/schemas.py` marks each async function in the `schema.json` it writes beside
 the package, so the refusal comes from the published document rather than an import.
 
 A skill with only a `SKILL.md` is a body: `providers` and `prefix-cache` are prose a
@@ -109,7 +107,7 @@ function = "write"
 A server then offers it where it offers `send_message`: `gongga-cli '{"name": "write",
 "args": ...}'`, a tool row with `cmd = "write"`, a client completing its arguments. The
 arguments are not written in that declaration -- they are the function's own signature,
-which `python/gongga_skill.py` answers when it is asked with
+which `skills/file/gongga_skill.py` answers when it is asked with
 `{"skill": "<dir>", "manifest": true}`: the names, which of them a call must carry, and
 which functions are `async def`.
 A declaration naming a skill or a function nobody answers is not published, and the

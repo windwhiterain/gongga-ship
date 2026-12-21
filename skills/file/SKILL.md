@@ -1,19 +1,29 @@
 ---
 name: file
-description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (a page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the span between two anchors, with the middle elided and the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
+description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (Rust/Python declarations or a text page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the span between two anchors, with the middle elided and the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
 ---
 
 # Files, called with JSON
 
-One path in, one answer out. Nothing here parses a word: `content`, `old` and `new`
-arrive as the bytes they are, which is the whole point of these being functions.
+One path in, one answer out. Call arguments arrive as the bytes they are; only
+`read` of a recognized Rust or Python source file parses those bytes, and only to
+extract declarations.
 
 ## `read`
 
-A page of a file, and the facts a reader needs to know what it is *not* seeing:
-`total_lines`, `first`, `returned`, `whole`. The page itself is `text`, decoded as
-strict UTF-8 -- a file that is not UTF-8 is refused with the byte offset rather than
-shown as mojibake.
+With no paging arguments, Rust and Python files answer as declarations. Every
+symbol carries its exact `signature`, attached `docstring`, and zero-based,
+half-open `line_span`; bodies are not included. Rust doc comments and Python
+docstring literals stay source text. `view="symbols"` asks for this explicitly.
+
+`view="text"`, or a nonzero `offset`/`limit`, returns the original page and the
+facts a reader needs to know what it is *not* seeing: `total_lines`, `first`,
+`returned`, `whole`. The page itself is `text`, decoded as strict UTF-8 -- a file
+that is not UTF-8 is refused with the byte offset rather than shown as mojibake.
+Unknown files return text; automatic parser failures also return text, with a
+`fallback_reason`. An explicit symbol view reports the parser failure instead.
+
+A directory still answers with its entries instead of failing.
 
 ## `write`
 

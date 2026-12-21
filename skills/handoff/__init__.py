@@ -30,7 +30,7 @@ left out: they are most of the rows and least of the meaning.
 
 Every top-level name that is not one of the two above carries a leading `_`, because
 the package runner publishes every callable that does not (see
-`python/gongga_skill.py::functions`).
+`skills/file/gongga_skill.py::functions`).
 """
 
 import json as _json

@@ -5,7 +5,8 @@ the bytes they are, which is the whole reason these are functions and not progra
 
 ## The three functions
 
-`read` says how much was **not** shown, because a reader that cannot tell a whole
+`read` returns declarations for Rust and Python, or the original text page and
+says how much was **not** shown, because a reader that cannot tell a whole
 file from its first page will answer about code it never saw.
 
 `write` replaces a whole file, atomically: a temp file beside it, then `os.replace`,
@@ -25,13 +26,29 @@ not three hundred.
 """
 
 import difflib
+import importlib.util
 import os
+import tokenize
 
 import gongga_space
 
 
+def _load_source():
+    spec = importlib.util.spec_from_file_location(
+        "gongga_file_source", os.path.join(os.path.dirname(__file__), "source.py")
+    )
+    if spec is None or spec.loader is None:
+        raise Refused("the file skill's source reader is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class Refused(ValueError):
     """A call this file will not make, said in one line to the caller."""
+
+
+_source = _load_source()
 
 
 def _space(path=None):
@@ -170,8 +187,13 @@ def read(
     path: str,
     offset: int = 0,
     limit: int = 0,
+    view: str = "auto",
 ):
-    """Lines `offset` to `offset + limit` of a file, and how many there are in all.
+    """A source file's declarations, or a page of its original text.
+
+    `view="auto"` returns symbols for Rust and Python when no page is asked for.
+    `view="symbols"` requires that declaration view; `view="text"` keeps the
+    original paged text. A nonzero `offset` or `limit` always asks for text.
 
     A directory answers with its entries instead of failing: the same call that reads a
     file lists a directory, because a reader that has to choose a different verb for
@@ -181,6 +203,8 @@ def read(
     `remote://local/…` for this one -- and a relative path stands in the calling
     session's directory, on the machine that session is placed on.
     """
+    if view not in {"auto", "symbols", "text"}:
+        raise Refused("read `view` is one of `auto`, `symbols`, or `text`")
     space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
@@ -198,19 +222,53 @@ def read(
             }
         text, _ = _load(space, path)
         lines = _lines(text)
-        first = max(0, min(int(offset), len(lines)))
-        count = len(lines) - first if int(limit) <= 0 else min(int(limit), len(lines) - first)
-        return {
-            "path": path,
-            "total_lines": len(lines),
-            "first": first,
-            "returned": count,
-            "whole": first == 0 and count == len(lines),
-            "bytes": len(text.encode("utf-8")),
-            "text": "".join(lines[first:first + count]),
-        }
+        suffix = os.path.splitext(path)[1].lower()
+        structured = view == "symbols" or (
+            view == "auto"
+            and suffix in {".rs", ".py"}
+            and int(offset) == 0
+            and int(limit) == 0
+        )
+        if structured:
+            try:
+                language, parser, symbols = _source.symbols(path, text)
+            except (SyntaxError, ValueError, tokenize.TokenError) as refused:
+                if view == "symbols":
+                    raise Refused(f"could not read {path} as symbols: {refused}") from None
+                return _text_page(path, text, lines, offset, limit, str(refused))
+            if not symbols and text.strip() and view == "auto":
+                return _text_page(path, text, lines, offset, limit, "no declarations")
+            return {
+                "path": path,
+                "view": "symbols",
+                "language": language,
+                "parser": parser,
+                "total_lines": len(lines),
+                "bytes": len(text.encode("utf-8")),
+                "bodies_included": False,
+                "symbols": symbols,
+            }
+        return _text_page(path, text, lines, offset, limit)
     finally:
         space.close()
+
+
+def _text_page(path, text, lines, offset, limit, fallback_reason=None):
+    first = max(0, min(int(offset), len(lines)))
+    count = len(lines) - first if int(limit) <= 0 else min(int(limit), len(lines) - first)
+    answer = {
+        "path": path,
+        "view": "text",
+        "total_lines": len(lines),
+        "first": first,
+        "returned": count,
+        "whole": first == 0 and count == len(lines),
+        "bytes": len(text.encode("utf-8")),
+        "text": "".join(lines[first:first + count]),
+    }
+    if fallback_reason is not None:
+        answer["fallback_reason"] = fallback_reason
+    return answer
 
 
 def write(
