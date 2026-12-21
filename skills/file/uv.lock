@@ -8,9 +8,9 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "gongga"
+name = "gongga-file-skill"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "tree-sitter", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "tree-sitter", version = "0.26.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.10.*'" },

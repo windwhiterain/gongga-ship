@@ -25,6 +25,9 @@ Unknown files return text; automatic parser failures also return text, with a
 
 A directory still answers with its entries instead of failing.
 
+This skill is a uv project: its parser dependencies live in `pyproject.toml` and
+`uv.lock`, so `uv run --project <this skill>` is the environment `read` uses.
+
 ## `write`
 
 Replaces a whole file. It is atomic: a temp file beside the target, then a replace,

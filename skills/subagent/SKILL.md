@@ -1,7 +1,7 @@
 ---
 name: subagent
 description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, name)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<名字>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_session --config` 把它和一张按角色的 config 表记在会话上，之后只要 `new_configured_subagent(name, role=…)`（那段用法提示是子 skill `subagent/config`）。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
-compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/skills/file` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
+compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/skills/harness-python` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
 ---
 
 # 子 agent
@@ -33,7 +33,7 @@ name = subagent.new_subagent(cfg, name="impl")          # -> main/impl
 ```
 
 **配置是一份 dict，不是一串开关。** 形状由发布包里的 `gongga.SessionConfig` 定义
-（`skills/file/gongga_types.py`，SPEC `## Server Cmd` 的 `SessionConfig`）：
+（`skills/harness-python/gongga_types.py`，SPEC `## Server Cmd` 的 `SessionConfig`）：
 
 ```
 {"model_config": {"model": {"provider": ..., "model": ...},

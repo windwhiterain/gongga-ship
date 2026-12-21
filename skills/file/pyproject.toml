@@ -1,19 +1,9 @@
-# The file skill is also the harness's Python runtime. A skill runner uses this
-# project, so its dependencies live beside the skill and `uv run` works here.
-
 [project]
-name = "gongga"
+name = "gongga-file-skill"
 version = "0.1.0"
-description = "The file skill and the Python surface a gongga session uses"
+description = "File tools and source declaration readers"
 requires-python = ">=3.9"
 dependencies = [
   "tree-sitter>=0.23",
   "tree-sitter-rust>=0.23",
 ]
-
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-only-include = ["gongga.py", "gongga_skill.py", "gongga_cli.py", "gongga_types.py"]

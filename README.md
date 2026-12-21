@@ -15,13 +15,12 @@ change never moves what it installs, and a wording fix here never needs a new bu
 | `config/config.toml` | `<home>/config.toml` | one harness home |
 | `skills/<name>` | `<home>/skills/<name>` | one harness home |
 
-The `file` skill is also a **uv project**: its `pyproject.toml` and `uv.lock` carry
-the harness Python runtime and its dependencies, so `uv run --project skills/file`
-runs the same environment a home uses. `gongga_skill.py` is the contract the
-harness starts with one JSON request on stdin, `gongga.py` is the client a skill's
-own Python imports, and `gongga_cli.py` is what the home's `bin/gongga-cli` starts.
-There is no Python tree outside a skill. The machine's skills are not installed
-from here at all -- they are the community clone's, which `agents::link_skills`
+The `harness-python` skill is the shared **uv project** for the contract, client,
+CLI, path space, protocol types, and schema publisher. The `file` skill has its
+own **uv project** for tree-sitter. A target skill with a `pyproject.toml` runs
+in that project; a skill without one falls back to `harness-python`. There is
+no Python tree outside a skill. The machine's skills are not installed from
+here at all -- they are the community clone's, which `agents::link_skills`
 links into `~/.agents/skills`. See `## Two buckets` below.
 
 The install destination is a working tree, and the install is a three-way merge:

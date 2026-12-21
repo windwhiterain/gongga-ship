@@ -23,7 +23,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 #: The package contract: a skill is asked one JSON request on its stdin.
-CONTRACT = os.path.join(HERE, "..", "file", "gongga_skill.py")
+CONTRACT = os.path.join(HERE, "..", "harness-python", "gongga_skill.py")
 
 SCHEMA = """
 create table sessions (
@@ -197,7 +197,7 @@ def run(home, function, cli=True, session="main", **args):
     the shell it started, so a test says which shell by setting the same variable --
     and `session=None` is a shell that lost it, which must be refused.
 
-    A package skill is asked one request on stdin (`skills/file/gongga_skill.py`), so the
+    A package skill is asked one request on stdin (`skills/harness-python/gongga_skill.py`), so the
     call's arguments are the function's own keyword arguments: nothing here is
     spelled as a command line.
     """
