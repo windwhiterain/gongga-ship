@@ -118,6 +118,11 @@ def read(
 ):
     """The messages this session actually sends, newest `limit` of them, as JSON text.
 
+    Args:
+        after: a row index; only rows past it are read, and nothing is the start.
+        limit: how many newest messages; 0 or None is every row.
+        preview: flatten each message to one line, which is what choosing a cut wants.
+
     `after` is a row index: only rows past it are read, and nothing is the
     beginning of the trajectory. `limit` of 0 or None is every row. `preview`
     flattens each message to one line, which is what choosing a cut wants.
@@ -434,6 +439,11 @@ def _ensure_mentor(conn, name, source):
 
 def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = True):
     """Archive this session's trajectory in `mentor`, verify it, empty this one.
+
+    Args:
+        note: what the continuation should know; `@file(...)` references stay.
+        mentor: the child the archive goes to; omitted, `<session>/mentor`.
+        continue_: false writes the note as context without opening a turn.
 
     `mentor` is where the archive goes, and it is always a child of this session:
     `<session>/mentor` when omitted, and a name under this session's own path when

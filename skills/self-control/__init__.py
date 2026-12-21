@@ -33,6 +33,10 @@ finally:
 def ask(session: str, question: str):
     """Ask another session a question; its turn end sends the answer to this session.
 
+    Args:
+        session: the session to ask, by name; its turn's answer comes back here.
+        question: what to ask it, sent as that session's message.
+
     Nothing is waited for here: the question goes to that session with `send_message`, and
     a subscription on its `turn_end` runs a `send_message` back whose message carries
     `{event.answer}` -- the turn's own words, which the server puts there. A refusal -- no

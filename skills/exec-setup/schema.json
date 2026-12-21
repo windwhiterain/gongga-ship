@@ -4,10 +4,12 @@
       "type": "object",
       "properties": {
         "mode": {
-          "type": "string"
+          "type": "string",
+          "description": "the mode whose account this is, as `[exec.<mode>]` names it (`read`)."
         },
         "home": {
-          "type": "string"
+          "type": "string",
+          "description": "the Gongga home whose `[exec]` table states the account and its file."
         }
       },
       "required": [
@@ -19,10 +21,12 @@
       "type": "object",
       "properties": {
         "mode": {
-          "type": "string"
+          "type": "string",
+          "description": "the mode whose account this is, as `[exec.<mode>]` names it (`read`)."
         },
         "home": {
-          "type": "string"
+          "type": "string",
+          "description": "the Gongga home whose `[exec]` table states the account and its file."
         }
       },
       "required": [
@@ -34,10 +38,12 @@
       "type": "object",
       "properties": {
         "mode": {
-          "type": "string"
+          "type": "string",
+          "description": "the mode whose account this is, as `[exec.<mode>]` names it (`read`)."
         },
         "home": {
-          "type": "string"
+          "type": "string",
+          "description": "the Gongga home whose `[exec]` table states the account and its file."
         }
       },
       "required": [

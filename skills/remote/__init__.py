@@ -55,6 +55,19 @@ def install(
 ):
     """Build (or take) a distribution, upload it, greet its runner, and say what it is.
 
+    Args:
+        host: the peer, as SSH spells it.
+        user: the SSH login; omitted, the SSH configuration's own.
+        port: the SSH port; 22 by default.
+        identity: the private key to log on with; omitted, the SSH configuration's own.
+        runner: the command that starts the peer's runner; only for the printed table.
+        remote: the name `write` records this peer under in the remotes file.
+        build_from: the Gongga checkout to build a distribution from.
+        artifact: a built bundle to upload instead of building one.
+        release: build the release profile.
+        write: record the runner in the remotes file; the server reads it at its start.
+        remotes: the remotes file to read or write; omitted, this machine's own.
+
     `host` is the peer; `user`, `port` and `identity` are how to reach it. `artifacts`
     is a built bundle to upload instead of building one from `build_from` (a Gongga
     checkout), and `release` builds the release profile. `runner` is only used to
@@ -90,6 +103,17 @@ def configure(
 ):
     """Print or update one `[remotes.<name>]` table of the remotes file.
 
+    Args:
+        remote: the `[remotes.<name>]` table to print or update.
+        host: the peer the table names.
+        user: the SSH login; omitted, the SSH configuration's own.
+        port: the SSH port; 22 by default.
+        identity: the private key to log on with; omitted, the SSH configuration's own.
+        runner: the command that starts the peer's runner.
+        write: write the table; without it nothing is touched.
+        remove: take the table out, and needs `write`.
+        remotes: the remotes file to read or write; omitted, this machine's own.
+
     Without `write` the table is printed and nothing is touched. `remove` takes the
     table out, and needs `write`.
     """
@@ -115,7 +139,16 @@ def check(
     runner: _typing.Optional[str] = None,
     remotes: _typing.Optional[str] = None,
 ):
-    """Greet one peer's runner over real SSH and report the protocol it speaks."""
+    """Greet one peer's runner over real SSH and report the protocol it speaks.
+
+    Args:
+        host: the peer, as SSH spells it.
+        user: the SSH login; omitted, the SSH configuration's own.
+        port: the SSH port; 22 by default.
+        identity: the private key to log on with; omitted, the SSH configuration's own.
+        runner: the command that starts the peer's runner.
+        remotes: the remotes file to read; omitted, this machine's own.
+    """
     return _call(
         _implementation.check,
         host=host,
@@ -135,7 +168,16 @@ def verify(
     runner: _typing.Optional[str] = None,
     remotes: _typing.Optional[str] = None,
 ):
-    """Greet a runner and put it through the shell protocol: state, status, close."""
+    """Greet a runner and put it through the shell protocol: state, status, close.
+
+    Args:
+        host: the peer, as SSH spells it.
+        user: the SSH login; omitted, the SSH configuration's own.
+        port: the SSH port; 22 by default.
+        identity: the private key to log on with; omitted, the SSH configuration's own.
+        runner: the command that starts the peer's runner.
+        remotes: the remotes file to read; omitted, this machine's own.
+    """
     return _call(
         _implementation.verify,
         host=host,
@@ -150,7 +192,12 @@ def verify(
 def list_remotes(
     check: bool = False, remotes: _typing.Optional[str] = None
 ):
-    """Every configured remote as a row; `check` greets each runner, and the server."""
+    """Every configured remote as a row; `check` greets each runner, and the server.
+
+    Args:
+        check: greet each remote's runner as well.
+        remotes: the remotes file to read; omitted, this machine's own.
+    """
     return _call(_implementation.list_remotes, check=check, remotes=remotes)
 
 
@@ -163,6 +210,14 @@ def remove(
     remotes: _typing.Optional[str] = None,
 ):
     """Delete one content-addressed distribution from a peer.
+
+    Args:
+        host: the peer, as SSH spells it.
+        distribution: the peer's `~/.gongga/bin/gongga-<hash>` path to delete.
+        user: the SSH login; omitted, the SSH configuration's own.
+        port: the SSH port; 22 by default.
+        identity: the private key to log on with; omitted, the SSH configuration's own.
+        remotes: the remotes file to read; omitted, this machine's own.
 
     `distribution` must be a path under the peer's `~/.gongga/bin/gongga-<hash>`;
     anything else is refused rather than removed.

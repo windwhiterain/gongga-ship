@@ -209,6 +209,9 @@ def _published(name):
 def self_config(session: typing.Optional[str] = None) -> "gongga.SessionConfig":
     """The caller's own settings as SPEC's `SessionConfig`, ready to change.
 
+    Args:
+        session: the session whose row to read; omitted, this shell's own.
+
     `session` is for a caller reading somebody else's row; the default is this
     shell's own session, `GONGGA_SESSION`. A setting the session does not state is
     left out of the dict rather than written as `None`, so "unchanged" and "the
@@ -312,6 +315,10 @@ SESSION_CONFIG = {"subagent_config": SubagentConfig}
 def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = None):
     """Start a subagent with the config this session's `SessionConfig` states; answer its name.
 
+    Args:
+        name: the segment the child's session name is built from.
+        role: one of the roles this session states in `roles`, overriding the config.
+
     # Invariant
 
     No config argument: the caller names only the child's `name` segment and an
@@ -353,6 +360,11 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
 
 def new_subagent(config: dict, name: str = "worker"):
     """Create the child session and arm its turn-end subscription; answer its name.
+
+    Args:
+        config: SPEC's `SessionConfig` as one dict -- `self_config()` with this child's
+            own settings set on it.
+        name: the segment the child's session name is built from.
 
     `config` is SPEC's `SessionConfig` as one dict -- in practice `self_config()`
     with the keys this child should differ in set on it, which is how a child gets

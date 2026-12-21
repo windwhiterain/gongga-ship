@@ -32,6 +32,10 @@ finally:
 def setup(mode: str, home: str) -> dict:
     """Make the account, its password file and its rights, and write the stamp.
 
+    Args:
+        mode: the mode whose account this is, as `[exec.<mode>]` names it (`read`).
+        home: the Gongga home whose `[exec]` table states the account and its file.
+
     Refuses without `[exec.setup] create = true`, and on a machine that is not
     Windows. `ssh = "copy"` is refused until the copy exists.
     """
@@ -39,12 +43,21 @@ def setup(mode: str, home: str) -> dict:
 
 
 def check(mode: str, home: str) -> dict:
-    """Report what `setup` would do, and change nothing. Never needs elevation."""
+    """Report what `setup` would do, and change nothing. Never needs elevation.
+
+    Args:
+        mode: the mode whose account this is, as `[exec.<mode>]` names it (`read`).
+        home: the Gongga home whose `[exec]` table states the account and its file.
+    """
     return _implementation.check(mode, home)
 
 
 def remove(mode: str, home: str) -> dict:
     """Remove the user, password file, rights and stamp `setup` made.
+
+    Args:
+        mode: the mode whose account this is, as `[exec.<mode>]` names it (`read`).
+        home: the Gongga home whose `[exec]` table states the account and its file.
 
     The operator's SSH key is never touched.
     """

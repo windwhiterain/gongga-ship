@@ -143,6 +143,10 @@ def _arm_verdict(caller, child):
 def review(answer: typing.Optional[str] = None) -> str:
     """Hand a turn of this session to its `@reviewer` subagent and answer where it went.
 
+    Args:
+        answer: the turn's answer to review -- the auto watch passes `{event.answer}`;
+            omitted, the reviewer reads this session's latest turn itself.
+
     `answer` is the turn's answer -- the auto watch passes `{event.answer}`. Omitted, the
     reviewer is asked to read this session's latest turn itself. The reviewer is created
     on the first review and reused after; its verdict returns to this session as context.

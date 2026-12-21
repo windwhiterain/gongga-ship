@@ -4,13 +4,16 @@
       "type": "object",
       "properties": {
         "paths": {
-          "type": "array"
+          "type": "array",
+          "description": "the pictures to name, each stating its machine like every other path."
         },
         "check": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "say what each picture is instead of printing its reference."
         },
         "cwd": {
-          "type": "string"
+          "type": "string",
+          "description": "the directory a relative name stands in, and the machine it names."
         }
       },
       "required": [

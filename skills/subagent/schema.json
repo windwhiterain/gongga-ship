@@ -4,7 +4,8 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "the session whose row to read; omitted, this shell's own."
         }
       }
     },
@@ -12,10 +13,12 @@
       "type": "object",
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "the segment the child's session name is built from."
         },
         "role": {
-          "type": "string"
+          "type": "string",
+          "description": "one of the roles this session states in `roles`, overriding the config."
         }
       }
     },
@@ -23,10 +26,12 @@
       "type": "object",
       "properties": {
         "config": {
-          "type": "object"
+          "type": "object",
+          "description": "SPEC's `SessionConfig` as one dict -- `self_config()` with this child's own settings set on it."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "the segment the child's session name is built from."
         }
       },
       "required": [

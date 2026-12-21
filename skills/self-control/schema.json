@@ -4,10 +4,12 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "the session to ask, by name; its turn's answer comes back here."
         },
         "question": {
-          "type": "string"
+          "type": "string",
+          "description": "what to ask it, sent as that session's message."
         }
       },
       "required": [

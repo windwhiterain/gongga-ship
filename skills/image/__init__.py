@@ -87,6 +87,11 @@ def _reference(path, session_space):
 def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
     r"""One `@image(<path>)` line per readable picture in `paths`.
 
+    Args:
+        paths: the pictures to name, each stating its machine like every other path.
+        check: say what each picture is instead of printing its reference.
+        cwd: the directory a relative name stands in, and the machine it names.
+
     # Invariant
 
     One path rule with `read`/`write`/`edit` (`gongga_space.space_for`): a name that
