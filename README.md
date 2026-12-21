@@ -85,6 +85,13 @@ arrives as the value it was written as -- an object stays an object, `true` a `b
 function does have. `SKILL.md` is what says which function does what, so a skill is read
 before it is called.
 
+A function may be `async def`. It answers what it answered -- the contract drives a
+coroutine to completion -- but it is a function a command must not block on: a call
+that names one is refused by the server, and the refusal points at `exec` with
+`bin="gongga_cli"`, whose channel runs the CLI process that waits for the answer.
+`python/schemas.py` marks each async function in the `schema.json` it writes beside
+the package, so the refusal comes from the published document rather than an import.
+
 A skill with only a `SKILL.md` is a body: `providers` and `prefix-cache` are prose a
 reader acts on, and they publish nothing to run.
 
@@ -103,7 +110,8 @@ A server then offers it where it offers `send_message`: `gongga-cli '{"name": "w
 "args": ...}'`, a tool row with `cmd = "write"`, a client completing its arguments. The
 arguments are not written in that declaration -- they are the function's own signature,
 which `python/gongga_skill.py` answers when it is asked with
-`{"skill": "<dir>", "manifest": true}`: the names, and which of them a call must carry.
+`{"skill": "<dir>", "manifest": true}`: the names, which of them a call must carry, and
+which functions are `async def`.
 A declaration naming a skill or a function nobody answers is not published, and the
 server's log says why; the commands that do answer stay.
 

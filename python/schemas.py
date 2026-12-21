@@ -4,7 +4,9 @@ The artifact is generated here, by the publisher, and every reader trusts it: th
 harness completes a skill call's arguments from it and hands its bytes to a model
 beside the skill's own prose, and a reader outside this harness reads the same file.
 Asking a package again at request time would be a second opinion about one API, so
-`inspect.signature` is read here and nowhere else.
+`inspect.signature` is read here and nowhere else. The same is true of which
+functions are `async def`: the document marks them, so a reader that must not block
+on one never has to import the package to find out.
 
     python schemas.py <skills root>            # write or refresh each package's file
     python schemas.py --check <skills root>    # say which are stale; exit 1 if any
@@ -32,6 +34,10 @@ FUNCTIONS = "functions"
 SESSION_CONFIG = "session_config"
 DEFS = "$defs"
 
+#: The member that marks a function a caller must not block on: `async def`, stated
+#: once per function so a schema reader knows without importing the package.
+ASYNC = "async"
+
 
 def document(directory):
     """What one package's functions take, keyed by function name.
@@ -44,6 +50,7 @@ def document(directory):
     its schema states no `type` rather than guessing one.
     """
     answer = gongga_skill.manifest(directory)
+    asynchronous = answer.get(ASYNC) or {}
     functions = {}
     for name, arguments in answer[FUNCTIONS].items():
         properties = {}
@@ -64,6 +71,8 @@ def document(directory):
         function = {"type": "object", "properties": properties}
         if required:
             function["required"] = required
+        if asynchronous.get(name):
+            function[ASYNC] = True
         functions[name] = function
     document = {FUNCTIONS: functions}
     # What the package adds to a session's own config: the server reads this member

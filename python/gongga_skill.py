@@ -30,6 +30,8 @@ names, which of them a call must carry and the type each one is are read off
 cannot disagree about their arguments. A type is JSON Schema's spelling (`string`,
 `integer`, `number`, `boolean`, `array`, `object`); an annotation this file cannot
 read publishes `null`, which says only that the value is whatever the caller wrote.
+The `async` member names every function that is a coroutine function, because a caller
+that must not block on one has to know which they are without importing the package.
 
 Two mistakes are refused here, and each answer names what the function does take: a
 `function` the package does not publish, and an `args` key that is no parameter of
@@ -44,6 +46,9 @@ What the function answers is what a caller gets:
     an int          the exit code
     anything else   printed as JSON, so a skill may answer a structure
 
+A coroutine function is driven to completion before that: its awaited answer is the
+answer, never the coroutine object.
+
 This file is the contract, not a copy of one. A Python caller imports it for the
 in-process form; the harness installs the same bytes as `<home>/lib/gongga_skill.py`
 and runs that with one JSON request on stdin. Neither looks for skills: a caller
@@ -51,6 +56,7 @@ that has a *name* resolves it first, because "which file does this name open" is
 one answer and it is not Python's.
 """
 
+import asyncio
 import collections.abc
 import enum
 import keyword
@@ -383,15 +389,23 @@ def manifest(directory):
     """Every function the package publishes, and what each one takes.
 
     The answer a harness reads to publish these functions as commands: what a call may
-    carry is Python's signature, so there is no second list of arguments to drift.
+    carry is Python's signature, so there is no second list of arguments to drift. The
+    `async` member names the coroutine functions, so a caller that cannot wait for one
+    knows which they are without importing the package.
     """
     module = package(directory)
     if module is None:
         raise Refused(f"{directory} is not a Python package: no {PACKAGE}")
+    published = functions(module)
     return {
         "functions": {
-            name: parameters(entry) for name, entry in functions(module).items()
-        }
+            name: parameters(entry) for name, entry in published.items()
+        },
+        "async": {
+            name: True
+            for name, entry in published.items()
+            if inspect.iscoroutinefunction(entry)
+        },
     }
 
 
@@ -451,9 +465,16 @@ def bound(entry, args):
 
 
 def run(directory, function, args):
-    """Run `function` of the skill at `directory` with `args`, and answer."""
+    """Run `function` of the skill at `directory` with `args`, and answer.
+
+    A coroutine function is driven to completion here, so the answer is what it
+    answered rather than the coroutine object: every door that can wait for the call
+    gets the same answer a sync function would.
+    """
     entry = target(directory, function)
     call = bound(entry, args)
+    if inspect.iscoroutinefunction(entry):
+        return asyncio.run(entry(*call.args, **call.kwargs))
     return entry(*call.args, **call.kwargs)
 
 
