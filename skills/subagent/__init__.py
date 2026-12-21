@@ -38,6 +38,11 @@ its parent could plant work in somebody else's subtree.
 The name is the answer, one string, so `name = new_subagent(config)` is the whole
 interface -- the command line prints it, a caller keeps it. What a human wants to
 know -- which name was skipped, which subscription was armed -- goes to stderr.
+
+When the user has fixed the config, `set_subagent_config(session, config)` keeps it
+on the server, under this skill's own state namespace, and `new_configured_subagent`
+starts a child from it with no config argument. That is the whole point: the parent
+session gets a short notice instead of the prose that asks it to choose a config.
 """
 
 import json
@@ -249,6 +254,122 @@ def _subscribe(name):
     if not accepted:
         return None, message
     return pattern, message
+
+
+#: The key this skill keeps a session's configured SessionConfig under.
+CONFIG_KEY = "subagent_config"
+
+#: What a session is told the first time its subagent config is set: how to start a
+#: child from it, without reading this skill or choosing a config itself.
+CONFIGURED_NOTICE = (
+    "Your subagent config is set. Start a subagent with the `subagent` skill's "
+    "`new_configured_subagent` command:\n\n"
+    '    {"name": "new_configured_subagent", "skill": "subagent", "args": {"role": "impl"}}\n\n'
+    'It takes no config: it starts `<this session>/<role>` (role defaults to "worker") '
+    "with the config kept on this session, and arms the turn-end subscription that "
+    "reports back to you. Send it work with `send_message` as usual; there is no need "
+    "to read the subagent skill or pick a model_config."
+)
+
+
+def _namespace():
+    """The state namespace this skill owns, named by the harness that ran it.
+
+    # Invariant
+
+    The name comes from `GONGGA_SKILL`, which the skill runner exports, never from
+    this file: one skill package runs in many harness instances, and each keeps its
+    state in its own database under the name the harness gave it.
+    """
+    name = (os.environ.get("GONGGA_SKILL") or "").strip()
+    if not name:
+        _die(
+            "GONGGA_SKILL is not set: only a skill runner knows which skill it is "
+            'running (check with: echo "$GONGGA_SKILL")'
+        )
+    return f"skill/{name}"
+
+
+def _state(name, **args):
+    """One state command, in this skill's own namespace."""
+    return _command({"name": name, "args": {"namespace": _namespace(), **args}})
+
+
+def _saved_config(session):
+    """The SessionConfig kept for `session`, and None with the server's sentence."""
+    accepted, message, data = _state("get_state", key=CONFIG_KEY, session=session)
+    if not accepted:
+        return None, message
+    value = data.get("value") if isinstance(data, dict) else None
+    if not isinstance(value, dict):
+        _die(
+            f"the subagent config kept for {session} is not a SessionConfig object: "
+            "set it again with set_subagent_config"
+        )
+    return value, message
+
+
+def set_subagent_config(session: str, config: dict):
+    """Keep `config` as `session`'s subagent config, and tell it how to use it once.
+
+    `config` is SPEC's SessionConfig, one dict -- what `self_config()` answers. The
+    session is told how to start a child with it the first time only: a later set
+    replaces the config silently, because the notice has already arrived.
+    """
+    if not isinstance(config, dict):
+        _die(
+            f"a config is SPEC's SessionConfig, one dict, not {type(config).__name__}: "
+            "start from self_config()"
+        )
+    try:
+        json.dumps(config)
+    except (TypeError, ValueError) as unusable:
+        _die(f"the config is not JSON: {unusable}")
+    name = (session or "").strip()
+    if not name:
+        _die("set_subagent_config names the session whose config this is")
+    _published(name)
+    first = not _state("get_state", key=CONFIG_KEY, session=name)[0]
+    accepted, message, _data = _state(
+        "set_state", key=CONFIG_KEY, value=config, session=name
+    )
+    if not accepted:
+        _die(f"could not save the subagent config of {name}: {message}")
+    if not first:
+        return f"subagent config is set for {name}"
+    accepted, message, _data = _command(
+        {
+            "name": "send_message",
+            "args": {"session": name, "message": CONFIGURED_NOTICE},
+        }
+    )
+    if not accepted:
+        _die(
+            f"the subagent config of {name} is saved, and the notice telling it how "
+            f"to use new_configured_subagent was refused: {message}"
+        )
+    return f"subagent config is set for {name}; it was told how to use new_configured_subagent"
+
+
+def new_configured_subagent(role: str = "worker"):
+    """Start a subagent with the config kept on this session; answer its name.
+
+    # Invariant
+
+    No config argument: the caller names only a role, and the config is the one
+    `set_subagent_config` stored on this session. A session that holds none is
+    refused naming that command -- a config read off another session would start a
+    child its caller never stated.
+    """
+    parent = _caller()
+    config, said = _saved_config(parent)
+    if config is None:
+        _die(
+            f"{parent} holds no subagent config ({said}): set one with "
+            f'set_subagent_config(session="{parent}", config=...) or pass an explicit '
+            "config to new_subagent(config)"
+        )
+    return new_subagent(config, role)
 
 
 def new_subagent(config: dict, role: str = "worker"):

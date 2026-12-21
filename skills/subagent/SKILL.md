@@ -1,6 +1,6 @@
 ---
 name: subagent
-description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, role)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<角色>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
+description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, role)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<角色>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_subagent_config(session, config)` 把它记在会话上，之后只要 `new_configured_subagent(role)`。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
 compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/python` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
 ---
 
@@ -90,6 +90,28 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 "探测完、创建前"被别人抢走的窗口。
 
 自己用 `set_session` 建的会话也能当子 agent 用，只是没有订阅——那就自己补一条（见下一节）。
+
+## 配置由用户定好时：`set_subagent_config` → `new_configured_subagent`
+
+`set_subagent_config(session, config)` 把一份 `SessionConfig` 记在**那个会话**上（存在服务端
+`state` 表的 `skill/subagent` 命名空间里，键 `subagent_config`），第一次设置时通过
+`send_message` 给那个会话发一条提示，告诉它以后直接调 `new_configured_subagent`。
+
+```python
+subagent.set_subagent_config("main", cfg)   # 记在 main 上；首次会提醒 main
+```
+
+`new_configured_subagent(role="worker")` 不接受 config 参数：它读**本会话**上记着的那一份，
+再走 `new_subagent(config, role)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。
+
+```python
+name = subagent.new_configured_subagent(role="impl")   # 不需要 config
+```
+
+这条路的用处是**少注入**：用户已经把子 agent 的配置定下来时，父会话只需要收到一段关于
+`new_configured_subagent` 用法的短提示，而不必读整篇 skill、也不必自己挑 `model_config`。
+本会话还没记过配置就调用 `new_configured_subagent` 会被拒绝，并指明先 `set_subagent_config`
+（或者用带 config 的 `new_subagent`）。
 
 ## 它每一轮结束，你会收到一条消息
 

@@ -1,6 +1,6 @@
 ---
 name: self-control
-description: The server's command schemas as this build publishes them -- the twenty-five commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_trajectory, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
+description: The server's command schemas as this build publishes them -- the twenty-nine commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, set_state, get_state, ls_state, del_state, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_trajectory, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
 compatibility: the command schemas need nothing but the server; `ask` needs Python 3, the client the server writes at <home>/ship/python/gongga.py, and the session it runs in (`$GONGGA_SESSION`, which a skill runner exports)
 ---
 
@@ -28,6 +28,7 @@ skill's business, so they are not repeated here.
 | reading | `get_trajectory`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
 | goals | `set_goal`, `ls_goal`, `del_goal` |
+| state | `set_state`, `get_state`, `ls_state`, `del_state` |
 | paths | `list_paths` |
 
 ## How a command is called, and how its arguments are written
@@ -364,6 +365,76 @@ goal too.
 
 ```bash
 gongga-cli '{"name":"del_goal","args":{"session":"work/impl"}}'
+```
+
+## State
+
+What a skill keeps for itself: one JSON document per `(namespace, key)`, on a session
+or on the instance (the home). The server owns the envelope and nothing of a skill's
+schema -- a document's shape lives in the skill's own value and code -- and the rows of
+a session are dropped with that session. A skill's namespace is `skill/<name>`, and the
+runner exports the name to the package as `$GONGGA_SKILL`.
+
+### `set_state` -- keep one JSON value under a namespace and a key
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `namespace` | positional (`<namespace>`) | yes | the owner's space; a skill's is `skill/<name>` |
+| `key` | positional (`<key>`) | yes | the row's name inside it, `/`-separated segments (`tabs/1`) |
+| `value` | named (`--value`), JSON | yes | the document, as any JSON value |
+| `session` | named (`--session`), kind `session` | no | the session the row belongs to; omitted is the caller's own |
+| `instance` | named (`--instance`) | no | `true` keeps the row on the instance; `session` must not be named with it |
+| `rev` | named (`--rev`) | no | write only while the row is at this rev; `0` writes only while the key is absent |
+
+Every write bumps `rev` and the answer carries the new one. A `rev` that is not the
+row's refuses the write instead of overwriting it: read again, then write.
+
+```bash
+gongga-cli '{"name":"set_state","args":{"namespace":"skill/subagent","key":"subagent_config","value":{"model_config":{"model":{"provider":"deepseek-official","model":"deepseek-flash"}}},"session":"main"}}'
+```
+
+### `get_state` -- one stored value
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `namespace` | positional (`<namespace>`) | yes | the space to read from |
+| `key` | positional (`<key>`) | yes | the row to read |
+| `session` | named (`--session`), kind `session` | no | the session whose row it is; omitted is the caller's own |
+| `instance` | named (`--instance`) | no | read the instance's row instead |
+
+The answer's `data` is `{namespace, session, key, value, rev, updated_at}`. A key that
+holds no row is refused with a sentence saying so.
+
+```bash
+gongga-cli '{"name":"get_state","args":{"namespace":"skill/subagent","key":"subagent_config","session":"main"}}'
+```
+
+### `ls_state` -- list the keys of one namespace
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `namespace` | positional (`<namespace>`) | yes | the space to list |
+| `prefix` | positional (`<prefix>`) | no | only keys at or under this path; omitted lists every key of the scope |
+| `session` | named (`--session`), kind `session` | no | the session whose rows to list; omitted is the caller's own |
+| `instance` | named (`--instance`) | no | list the instance's rows instead |
+
+One row per key, as `{key, rev, updated_at}`, in key order.
+
+```bash
+gongga-cli '{"name":"ls_state","args":{"namespace":"skill/subagent","session":"main"}}'
+```
+
+### `del_state` -- drop a key, or a whole namespace for one scope
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `namespace` | positional (`<namespace>`) | yes | the space to drop from |
+| `key` | positional (`<key>`) | no | the key, or the path whose keys all go; omitted drops every key of the namespace in that scope |
+| `session` | named (`--session`), kind `session` | no | the session whose rows to drop; omitted is the caller's own |
+| `instance` | named (`--instance`) | no | drop the instance's rows instead |
+
+```bash
+gongga-cli '{"name":"del_state","args":{"namespace":"skill/subagent","key":"subagent_config","session":"main"}}'
 ```
 
 ## Channels
