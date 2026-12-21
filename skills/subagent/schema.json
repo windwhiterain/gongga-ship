@@ -134,24 +134,6 @@
         }
       },
       "type": "object"
-    },
-    "set_subagent_config": {
-      "properties": {
-        "config": {
-          "type": "object"
-        },
-        "roles": {
-          "type": "object"
-        },
-        "session": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "session",
-        "config"
-      ],
-      "type": "object"
     }
   },
   "session_config": {
