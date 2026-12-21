@@ -1,108 +1,135 @@
 {
   "functions": {
-    "check": {
+    "install": {
+      "type": "object",
       "properties": {
         "host": {
-          "type": "string"
-        },
-        "identity": {
-          "type": "string"
-        },
-        "port": {
-          "type": "integer"
-        },
-        "remotes": {
-          "type": "string"
-        },
-        "runner": {
           "type": "string"
         },
         "user": {
           "type": "string"
-        }
-      },
-      "required": [
-        "host"
-      ],
-      "type": "object"
-    },
-    "configure": {
-      "properties": {
-        "host": {
-          "type": "string"
+        },
+        "port": {
+          "type": "integer"
         },
         "identity": {
           "type": "string"
         },
-        "port": {
-          "type": "integer"
+        "runner": {
+          "type": "string"
         },
         "remote": {
-          "type": "string"
-        },
-        "remotes": {
-          "type": "string"
-        },
-        "remove": {
-          "type": "boolean"
-        },
-        "runner": {
-          "type": "string"
-        },
-        "user": {
-          "type": "string"
-        },
-        "write": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "remote"
-      ],
-      "type": "object"
-    },
-    "install": {
-      "properties": {
-        "artifact": {
           "type": "string"
         },
         "build_from": {
           "type": "string"
         },
-        "host": {
+        "artifact": {
           "type": "string"
-        },
-        "identity": {
-          "type": "string"
-        },
-        "port": {
-          "type": "integer"
         },
         "release": {
           "type": "boolean"
         },
-        "remote": {
-          "type": "string"
+        "write": {
+          "type": "boolean"
         },
         "remotes": {
           "type": "string"
+        }
+      },
+      "required": [
+        "host"
+      ]
+    },
+    "configure": {
+      "type": "object",
+      "properties": {
+        "remote": {
+          "type": "string"
         },
-        "runner": {
+        "host": {
           "type": "string"
         },
         "user": {
           "type": "string"
         },
+        "port": {
+          "type": "integer"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        },
         "write": {
           "type": "boolean"
+        },
+        "remove": {
+          "type": "boolean"
+        },
+        "remotes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "remote"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        },
+        "remotes": {
+          "type": "string"
         }
       },
       "required": [
         "host"
-      ],
-      "type": "object"
+      ]
+    },
+    "verify": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        },
+        "remotes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host"
+      ]
     },
     "list_remotes": {
+      "type": "object",
       "properties": {
         "check": {
           "type": "boolean"
@@ -110,61 +137,34 @@
         "remotes": {
           "type": "string"
         }
-      },
-      "type": "object"
+      }
     },
     "remove": {
+      "type": "object",
       "properties": {
-        "distribution": {
-          "type": "string"
-        },
         "host": {
           "type": "string"
         },
-        "identity": {
+        "distribution": {
+          "type": "string"
+        },
+        "user": {
           "type": "string"
         },
         "port": {
           "type": "integer"
         },
-        "remotes": {
+        "identity": {
           "type": "string"
         },
-        "user": {
+        "remotes": {
           "type": "string"
         }
       },
       "required": [
         "host",
         "distribution"
-      ],
-      "type": "object"
-    },
-    "verify": {
-      "properties": {
-        "host": {
-          "type": "string"
-        },
-        "identity": {
-          "type": "string"
-        },
-        "port": {
-          "type": "integer"
-        },
-        "remotes": {
-          "type": "string"
-        },
-        "runner": {
-          "type": "string"
-        },
-        "user": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "host"
-      ],
-      "type": "object"
+      ]
     }
   }
 }

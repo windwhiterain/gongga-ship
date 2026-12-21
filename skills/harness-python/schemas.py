@@ -95,8 +95,16 @@ def document(directory):
 
 
 def rendered(document):
-    """The bytes written to disk: sorted and indented, so one API has one file."""
-    return json.dumps(document, indent=2, sort_keys=True) + "\n"
+    """The bytes written to disk: indented, in declaration order, so one API has one file.
+
+    # Invariant
+
+    The order is the package's own -- functions as they are defined, a parameter as its
+    signature spells it, a field as its type declares it -- because a reader completes in
+    the order the document lists, and a sorted one would offer the fields in an order the
+    package never wrote.
+    """
+    return json.dumps(document, indent=2) + "\n"
 
 
 def directories(root):

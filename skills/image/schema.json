@@ -1,21 +1,21 @@
 {
   "functions": {
     "show": {
+      "type": "object",
       "properties": {
+        "paths": {
+          "type": "array"
+        },
         "check": {
           "type": "boolean"
         },
         "cwd": {
           "type": "string"
-        },
-        "paths": {
-          "type": "array"
         }
       },
       "required": [
         "paths"
-      ],
-      "type": "object"
+      ]
     }
   }
 }

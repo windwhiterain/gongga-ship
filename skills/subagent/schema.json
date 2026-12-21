@@ -1,7 +1,120 @@
 {
+  "functions": {
+    "self_config": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        }
+      }
+    },
+    "new_configured_subagent": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "new_subagent": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "config"
+      ]
+    }
+  },
+  "session_config": {
+    "properties": {
+      "subagent_config": {
+        "$ref": "#/$defs/SubagentConfig"
+      }
+    },
+    "additionalProperties": false
+  },
   "$defs": {
-    "LiveCompact": {
+    "SubagentConfig": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "roles": {
+          "$ref": "#/$defs/SubagentRoles"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionConfig": {
+      "type": "object",
+      "properties": {
+        "model_config": {
+          "$ref": "#/$defs/ModelConfig"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        },
+        "dream": {
+          "type": "boolean"
+        },
+        "subagent_config": {
+          "$ref": "#/$defs/SubagentConfig"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ModelConfig": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "thinking": {
+          "type": "string"
+        },
+        "ctx_limit": {
+          "type": "string"
+        },
+        "cache_tier": {
+          "type": "string"
+        },
+        "live_compact": {
+          "$ref": "#/$defs/LiveCompact"
+        },
+        "prefix_cache_plan": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Model": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        }
+      },
       "additionalProperties": false,
+      "required": [
+        "model",
+        "provider"
+      ]
+    },
+    "LiveCompact": {
+      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -13,95 +126,10 @@
           "type": "string"
         }
       },
-      "type": "object"
-    },
-    "Model": {
-      "additionalProperties": false,
-      "properties": {
-        "model": {
-          "type": "string"
-        },
-        "provider": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "model",
-        "provider"
-      ],
-      "type": "object"
-    },
-    "ModelConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "cache_tier": {
-          "type": "string"
-        },
-        "ctx_limit": {
-          "type": "string"
-        },
-        "live_compact": {
-          "$ref": "#/$defs/LiveCompact"
-        },
-        "model": {
-          "$ref": "#/$defs/Model"
-        },
-        "prefix_cache_plan": {
-          "type": "boolean"
-        },
-        "thinking": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "SessionConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "dream": {
-          "type": "boolean"
-        },
-        "model_config": {
-          "$ref": "#/$defs/ModelConfig"
-        },
-        "subagent_config": {
-          "$ref": "#/$defs/SubagentConfig"
-        },
-        "workspace": {
-          "$ref": "#/$defs/Workspace"
-        }
-      },
-      "type": "object"
-    },
-    "SubagentConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "config": {
-          "$ref": "#/$defs/SessionConfig"
-        },
-        "roles": {
-          "$ref": "#/$defs/SubagentRoles"
-        }
-      },
-      "type": "object"
-    },
-    "SubagentRoles": {
-      "additionalProperties": false,
-      "properties": {
-        "advisor": {
-          "$ref": "#/$defs/SessionConfig"
-        },
-        "explorer": {
-          "$ref": "#/$defs/SessionConfig"
-        },
-        "worker": {
-          "$ref": "#/$defs/SessionConfig"
-        }
-      },
-      "type": "object"
+      "additionalProperties": false
     },
     "Workspace": {
-      "additionalProperties": false,
+      "type": "object",
       "properties": {
         "cwd": {
           "type": "string"
@@ -110,50 +138,22 @@
           "type": "string"
         }
       },
-      "type": "object"
-    }
-  },
-  "functions": {
-    "new_configured_subagent": {
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "role": {
-          "type": "string"
-        }
-      },
-      "type": "object"
+      "additionalProperties": false
     },
-    "new_subagent": {
+    "SubagentRoles": {
+      "type": "object",
       "properties": {
-        "config": {
-          "type": "object"
+        "advisor": {
+          "$ref": "#/$defs/SessionConfig"
         },
-        "name": {
-          "type": "string"
+        "worker": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "explorer": {
+          "$ref": "#/$defs/SessionConfig"
         }
       },
-      "required": [
-        "config"
-      ],
-      "type": "object"
-    },
-    "self_config": {
-      "properties": {
-        "session": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    }
-  },
-  "session_config": {
-    "additionalProperties": false,
-    "properties": {
-      "subagent_config": {
-        "$ref": "#/$defs/SubagentConfig"
-      }
+      "additionalProperties": false
     }
   }
 }

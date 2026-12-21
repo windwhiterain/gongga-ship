@@ -1,7 +1,95 @@
 {
+  "functions": {
+    "review": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "session_config": {
+    "properties": {
+      "reviewer_config": {
+        "$ref": "#/$defs/ReviewerConfig"
+      }
+    },
+    "additionalProperties": false
+  },
   "$defs": {
-    "LiveCompact": {
+    "ReviewerConfig": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "auto": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionConfig": {
+      "type": "object",
+      "properties": {
+        "model_config": {
+          "$ref": "#/$defs/ModelConfig"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        },
+        "dream": {
+          "type": "boolean"
+        },
+        "reviewer_config": {
+          "$ref": "#/$defs/ReviewerConfig"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ModelConfig": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "thinking": {
+          "type": "string"
+        },
+        "ctx_limit": {
+          "type": "string"
+        },
+        "cache_tier": {
+          "type": "string"
+        },
+        "live_compact": {
+          "$ref": "#/$defs/LiveCompact"
+        },
+        "prefix_cache_plan": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Model": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        }
+      },
       "additionalProperties": false,
+      "required": [
+        "model",
+        "provider"
+      ]
+    },
+    "LiveCompact": {
+      "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -13,80 +101,10 @@
           "type": "string"
         }
       },
-      "type": "object"
-    },
-    "Model": {
-      "additionalProperties": false,
-      "properties": {
-        "model": {
-          "type": "string"
-        },
-        "provider": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "model",
-        "provider"
-      ],
-      "type": "object"
-    },
-    "ModelConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "cache_tier": {
-          "type": "string"
-        },
-        "ctx_limit": {
-          "type": "string"
-        },
-        "live_compact": {
-          "$ref": "#/$defs/LiveCompact"
-        },
-        "model": {
-          "$ref": "#/$defs/Model"
-        },
-        "prefix_cache_plan": {
-          "type": "boolean"
-        },
-        "thinking": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "ReviewerConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "auto": {
-          "type": "boolean"
-        },
-        "config": {
-          "$ref": "#/$defs/SessionConfig"
-        }
-      },
-      "type": "object"
-    },
-    "SessionConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "dream": {
-          "type": "boolean"
-        },
-        "model_config": {
-          "$ref": "#/$defs/ModelConfig"
-        },
-        "reviewer_config": {
-          "$ref": "#/$defs/ReviewerConfig"
-        },
-        "workspace": {
-          "$ref": "#/$defs/Workspace"
-        }
-      },
-      "type": "object"
+      "additionalProperties": false
     },
     "Workspace": {
-      "additionalProperties": false,
+      "type": "object",
       "properties": {
         "cwd": {
           "type": "string"
@@ -95,39 +113,21 @@
           "type": "string"
         }
       },
-      "type": "object"
-    }
-  },
-  "functions": {
-    "review": {
-      "properties": {
-        "answer": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    }
-  },
-  "session_config": {
-    "additionalProperties": false,
-    "properties": {
-      "reviewer_config": {
-        "$ref": "#/$defs/ReviewerConfig"
-      }
+      "additionalProperties": false
     }
   },
   "subscriptions": {
     "review_on_turn_end": {
+      "event": "turn_end",
+      "function": "review",
       "args": {
         "answer": "{event.answer}"
       },
-      "enabled_by": "reviewer_config.auto",
-      "event": "turn_end",
-      "function": "review",
       "when": {
-        "mode": "all",
-        "outcome": "done"
-      }
+        "outcome": "done",
+        "mode": "all"
+      },
+      "enabled_by": "reviewer_config.auto"
     }
   }
 }

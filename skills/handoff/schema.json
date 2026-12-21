@@ -1,23 +1,7 @@
 {
   "functions": {
-    "handoff": {
-      "properties": {
-        "continue": {
-          "type": "boolean"
-        },
-        "mentor": {
-          "type": "string"
-        },
-        "note": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "note"
-      ],
-      "type": "object"
-    },
     "read": {
+      "type": "object",
       "properties": {
         "after": {
           "type": "integer"
@@ -28,8 +12,24 @@
         "preview": {
           "type": "boolean"
         }
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string"
+        },
+        "mentor": {
+          "type": "string"
+        },
+        "continue": {
+          "type": "boolean"
+        }
       },
-      "type": "object"
+      "required": [
+        "note"
+      ]
     }
   }
 }

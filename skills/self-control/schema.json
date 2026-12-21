@@ -1,19 +1,19 @@
 {
   "functions": {
     "ask": {
+      "type": "object",
       "properties": {
-        "question": {
+        "session": {
           "type": "string"
         },
-        "session": {
+        "question": {
           "type": "string"
         }
       },
       "required": [
         "session",
         "question"
-      ],
-      "type": "object"
+      ]
     }
   }
 }

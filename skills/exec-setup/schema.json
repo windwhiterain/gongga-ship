@@ -1,49 +1,49 @@
 {
   "functions": {
-    "check": {
+    "setup": {
+      "type": "object",
       "properties": {
-        "home": {
+        "mode": {
           "type": "string"
         },
-        "mode": {
+        "home": {
           "type": "string"
         }
       },
       "required": [
         "mode",
         "home"
-      ],
-      "type": "object"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string"
+        },
+        "home": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "home"
+      ]
     },
     "remove": {
+      "type": "object",
       "properties": {
-        "home": {
+        "mode": {
           "type": "string"
         },
-        "mode": {
+        "home": {
           "type": "string"
         }
       },
       "required": [
         "mode",
         "home"
-      ],
-      "type": "object"
-    },
-    "setup": {
-      "properties": {
-        "home": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "mode",
-        "home"
-      ],
-      "type": "object"
+      ]
     }
   }
 }

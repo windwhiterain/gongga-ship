@@ -1,36 +1,16 @@
 {
   "functions": {
-    "edit": {
+    "read": {
+      "type": "object",
       "properties": {
-        "all": {
-          "type": "boolean"
-        },
-        "edits": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
         "path": {
           "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "edits"
-      ],
-      "type": "object"
-    },
-    "read": {
-      "properties": {
-        "limit": {
-          "type": "integer"
         },
         "offset": {
           "type": "integer"
         },
-        "path": {
-          "type": "string"
+        "limit": {
+          "type": "integer"
         },
         "view": {
           "type": "string"
@@ -38,23 +18,43 @@
       },
       "required": [
         "path"
-      ],
-      "type": "object"
+      ]
     },
     "write": {
+      "type": "object",
       "properties": {
-        "content": {
+        "path": {
           "type": "string"
         },
-        "path": {
+        "content": {
           "type": "string"
         }
       },
       "required": [
         "path",
         "content"
-      ],
-      "type": "object"
+      ]
+    },
+    "edit": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "all": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "edits"
+      ]
     }
   }
 }

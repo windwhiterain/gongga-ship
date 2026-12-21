@@ -1,12 +1,12 @@
 {
   "functions": {
-    "dream": {
-      "properties": {},
-      "type": "object"
-    },
     "mute_keep_alive": {
-      "properties": {},
-      "type": "object"
+      "type": "object",
+      "properties": {}
+    },
+    "dream": {
+      "type": "object",
+      "properties": {}
     }
   }
 }
