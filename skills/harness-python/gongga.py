@@ -147,6 +147,9 @@ class Client:
         self._greeted = False
         # The path drops a datagram above its mtu; a message travels in several.
         self.mtu = int(mtu or os.environ.get("GONGGA_MTU") or 1200)
+        # Fragments of messages still arriving, kept across reads: a large message
+        # (the catalog) spans many datagrams, and a buffer reset per read never completes.
+        self._parts = {}
 
     # -- connection ---------------------------------------------------------
 
@@ -279,7 +282,7 @@ class Client:
                 break
             if len(data) < HEADER:
                 continue
-            message = self._whole(data, {})
+            message = self._whole(data, self._parts)
             if message is None:
                 continue
             self._apply(message)
@@ -369,7 +372,7 @@ class Client:
 
     def _wait(self, wanted, collect=None):
         """The first message `wanted` accepts, and every other one seen first."""
-        parts = {}
+        parts = self._parts
         deadline = time.time() + self.timeout
         while time.time() < deadline:
             self._sock.settimeout(0.5)
@@ -420,6 +423,12 @@ class Client:
         elif event.get("t") == "session_gone":
             name = event.get("name")
             self.sessions = [s for s in self.sessions if s.get("name") != name]
+        elif event.get("t") == "commands":
+            # A republished catalog: a skill installed after this client connected
+            # declares new commands and config fields, and the server re-sends them.
+            self.catalog = event.get("commands", [])
+        elif event.get("t") == "models":
+            self.models = event.get("models", [])
 
 
 def _event(message):
