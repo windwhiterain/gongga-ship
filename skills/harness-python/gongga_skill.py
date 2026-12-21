@@ -392,6 +392,37 @@ def public_name(parameter):
     return name
 
 
+def argument_docs(entry):
+    """What the docstring's `Args:` block says about each argument, by name.
+
+    # Invariant
+
+    One reader of the block: an argument the block does not name has no description
+    rather than an empty one, and the block ends where the docstring's prose starts
+    again.
+    """
+    body = inspect.getdoc(entry) or ""
+    docs, current, inside = {}, None, False
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not inside:
+            inside = stripped in {"Args:", "Arguments:", "Parameters:"}
+            continue
+        if not stripped:
+            current = None
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent == 0:
+            break
+        if indent <= 4 and ":" in stripped:
+            name, _, text = stripped.partition(":")
+            current = name.strip()
+            docs[current] = text.strip()
+        elif current is not None:
+            docs[current] = f"{docs[current]} {stripped}".strip()
+    return docs
+
+
 def parameters(entry):
     """What one function takes: the arguments a caller may spell, and which it must.
 
@@ -402,6 +433,7 @@ def parameters(entry):
     """
     rows = []
     hints = hints_of(entry)
+    docs = argument_docs(entry)
     for parameter in inspect.signature(entry).parameters.values():
         if parameter.kind in (
             inspect.Parameter.POSITIONAL_ONLY,
@@ -418,6 +450,8 @@ def parameters(entry):
         elements = items_of(annotation)
         if elements:
             row["items"] = elements
+        if docs.get(parameter.name):
+            row["description"] = docs[parameter.name]
         rows.append(row)
     return rows
 

@@ -69,6 +69,8 @@ def document(directory):
             property = {"type": kinds[0]} if len(kinds) == 1 else {}
             if argument.get("items"):
                 property["items"] = {"type": argument["items"]}
+            if argument.get("description"):
+                property["description"] = argument["description"]
             properties[argument["name"]] = property
             if argument["required"]:
                 required.append(argument["name"])

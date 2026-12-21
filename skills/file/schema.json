@@ -4,16 +4,20 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "the file to read, or a directory to list; a `remote://` prefix names the machine."
         },
         "offset": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the first line of the page, zero-based; a nonzero value always asks for text."
         },
         "limit": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how many lines of the page; 0 is to the end of the file."
         },
         "view": {
-          "type": "string"
+          "type": "string",
+          "description": "`auto`, `symbols` or `text` -- the declaration view, or the original text."
         }
       },
       "required": [
@@ -24,10 +28,12 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "the file to replace; a `remote://` prefix names the machine."
         },
         "content": {
-          "type": "string"
+          "type": "string",
+          "description": "the whole new file, as the bytes it is."
         }
       },
       "required": [
@@ -39,16 +45,19 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "the file to change; a `remote://` prefix names the machine."
         },
         "edits": {
           "type": "array",
           "items": {
             "type": "object"
-          }
+          },
+          "description": "one hunk or a list of them, each `{\"old\": \u2026, \"new\": \u2026}`; `old` is a list of segments that must occur in order."
         },
         "all": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "replace every occurrence of one segment instead of the one match."
         }
       },
       "required": [

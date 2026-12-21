@@ -191,6 +191,14 @@ def read(
 ):
     """A source file's declarations, or a page of its original text.
 
+    Args:
+        path: the file to read, or a directory to list; a `remote://` prefix names the
+            machine.
+        offset: the first line of the page, zero-based; a nonzero value always asks for
+            text.
+        limit: how many lines of the page; 0 is to the end of the file.
+        view: `auto`, `symbols` or `text` -- the declaration view, or the original text.
+
     `view="auto"` returns symbols for Rust and Python, tables for TOML and the heading
     outline for Markdown when no page is asked for. `view="symbols"` requires that
     declaration view; `view="text"` keeps the original paged text. A nonzero `offset` or
@@ -278,6 +286,10 @@ def write(
 ):
     """Replace a whole file with `content`, creating its directory if it is new.
 
+    Args:
+        path: the file to replace; a `remote://` prefix names the machine.
+        content: the whole new file, as the bytes it is.
+
     The path names its machine -- `remote://<peer>/…` for a peer, bare or
     `remote://local/…` for this one -- and a relative path stands in the calling
     session's directory, on the machine that session is placed on.
@@ -311,6 +323,12 @@ def edit(
     all: bool = False,
 ):
     """Replace the span each hunk anchors, in one write, or change nothing.
+
+    Args:
+        path: the file to change; a `remote://` prefix names the machine.
+        edits: one hunk or a list of them, each `{"old": …, "new": …}`; `old` is a
+            list of segments that must occur in order.
+        all: replace every occurrence of one segment instead of the one match.
 
     The path names its machine -- `remote://<peer>/…` for a peer, bare or
     `remote://local/…` for this one -- and a relative path stands in the calling
