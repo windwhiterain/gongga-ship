@@ -34,7 +34,46 @@ def symbols(path, text):
         return "python", "python-ast", _python_symbols(text)
     if suffix == ".toml":
         return "toml", "tomllib", _toml_symbols(text)
+    if suffix in {".md", ".markdown"}:
+        return "markdown", "lines", _markdown_symbols(text)
     raise ValueError(f"unsupported source extension: {suffix or '(none)'}")
+
+
+def _markdown_symbols(text):
+    """One symbol per heading, with the lines its section spans.
+
+    A fenced code block is never a heading: the lines inside one are the code's.
+    """
+    lines = text.splitlines()
+    headings = []
+    fenced = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            fence = stripped[:3]
+            fenced = None if fenced == fence else (fenced or fence)
+            continue
+        if fenced is not None or not stripped.startswith("#"):
+            continue
+        hashes = len(stripped) - len(stripped.lstrip("#"))
+        if hashes <= 6 and (len(stripped) == hashes or stripped[hashes] in " \t"):
+            headings.append((index, hashes, stripped))
+    found = []
+    for position, (index, level, raw) in enumerate(headings):
+        end = len(lines)
+        for later, later_level, _ in headings[position + 1:]:
+            if later_level <= level:
+                end = later
+                break
+        found.append({
+            "name": raw.lstrip("#").strip().rstrip("#").strip(),
+            "kind": "heading",
+            "signature": raw,
+            "docstring": "",
+            "line_span": [index, end],
+            "level": level,
+        })
+    return found
 
 
 def _toml_symbols(text):

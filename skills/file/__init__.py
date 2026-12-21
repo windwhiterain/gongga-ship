@@ -191,10 +191,10 @@ def read(
 ):
     """A source file's declarations, or a page of its original text.
 
-    `view="auto"` returns symbols for Rust and Python and tables for TOML when no
-    page is asked for. `view="symbols"` requires that declaration view;
-    `view="text"` keeps the original paged text. A nonzero `offset` or `limit`
-    always asks for text.
+    `view="auto"` returns symbols for Rust and Python, tables for TOML and the heading
+    outline for Markdown when no page is asked for. `view="symbols"` requires that
+    declaration view; `view="text"` keeps the original paged text. A nonzero `offset` or
+    `limit` always asks for text.
 
     A directory answers with its entries instead of failing: the same call that reads a
     file lists a directory, because a reader that has to choose a different verb for
@@ -226,7 +226,7 @@ def read(
         suffix = os.path.splitext(path)[1].lower()
         structured = view == "symbols" or (
             view == "auto"
-            and suffix in {".rs", ".py", ".toml"}
+            and suffix in {".rs", ".py", ".toml", ".md", ".markdown"}
             and int(offset) == 0
             and int(limit) == 0
         )
