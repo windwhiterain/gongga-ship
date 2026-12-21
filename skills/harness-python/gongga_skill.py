@@ -243,6 +243,10 @@ def items_of(annotation):
 #: one field name to the type that types it.
 SESSION_CONFIG = "SESSION_CONFIG"
 
+#: The module-level name a package declares its standing watches under: a name to a
+#: template naming the event, the function, and the config field that enables it.
+SUBSCRIPTIONS = "SUBSCRIPTIONS"
+
 
 def value_schema(annotation, defs, declared):
     """The JSON Schema one annotation names, named object types left as `$ref`.
@@ -345,6 +349,39 @@ def session_config_schema(module):
             raise Refused(f"{SESSION_CONFIG} names one field per key, not {field!r}")
         properties[field] = value_schema(annotation, defs, declared)
     return {"properties": properties, "additionalProperties": False}, defs
+
+
+def subscriptions_schema(module):
+    """The standing watches a package declares, as a name to its template.
+
+    # Invariant
+
+    The declaration is the package's own global `SUBSCRIPTIONS`: a name to a template
+    that names `event`, `function` and `enabled_by`, with optional `args` and `when`.
+    Nothing here states a watch of its own, so a skill that declares none adds none --
+    the server arms what the skill wrote and spells no skill's behavior itself. A
+    template missing one of the three named fields is refused, not armed half-formed.
+    """
+    declared = getattr(module, SUBSCRIPTIONS, None)
+    if not declared:
+        return None
+    if not isinstance(declared, dict):
+        raise Refused(
+            f"{SUBSCRIPTIONS} is a mapping of name to template, not "
+            f"{type(declared).__name__}"
+        )
+    watches = {}
+    for name, template in declared.items():
+        if not isinstance(name, str) or not name.strip():
+            raise Refused(f"{SUBSCRIPTIONS} names one watch per key, not {name!r}")
+        if not isinstance(template, dict):
+            raise Refused(f"subscription {name!r} is a template object")
+        for field in ("event", "function", "enabled_by"):
+            value = template.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise Refused(f"subscription {name!r} needs a string {field}")
+        watches[name] = template
+    return watches
 
 
 def public_name(parameter):

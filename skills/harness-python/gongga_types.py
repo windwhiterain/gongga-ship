@@ -117,6 +117,21 @@ class SessionConfig(typing.TypedDict, total=False):
     dream: bool
 
 
+class ReviewerConfig(typing.TypedDict, total=False):
+    """SPEC `ReviewerConfig := {config, auto}`: the reviewer a session opts into.
+
+    # Invariant
+
+    `config` is the `SessionConfig` the `@reviewer` child starts with; `auto` arms the
+    watch that sends each done turn's answer to it while the session is in `all` mode.
+    An absent key is the default: no reviewer, and no watch. The field is declared by the
+    `reviewer` skill, so it reaches a child's config only when that skill states it.
+    """
+
+    config: SessionConfig
+    auto: bool
+
+
 def spelled(remote: typing.Optional[str], cwd: str) -> str:
     """A machine and a directory as one `cwd`, in SPEC's own spelling.
 

@@ -34,6 +34,10 @@ FUNCTIONS = "functions"
 SESSION_CONFIG = "session_config"
 DEFS = "$defs"
 
+#: The standing watches a package declares: a name to a template the server arms when
+#: the enabling config field is set. A package that declares none has no such member.
+SUBSCRIPTIONS = "subscriptions"
+
 #: The member that marks a function a caller must not block on: `async def`, stated
 #: once per function so a schema reader knows without importing the package.
 ASYNC = "async"
@@ -82,6 +86,11 @@ def document(directory):
     if section is not None:
         document[SESSION_CONFIG] = section
         document[DEFS] = defs
+    # The watches the package declares: the server arms these generically when a session
+    # opts in, and spells no skill's behavior itself.
+    watches = gongga_skill.subscriptions_schema(module)
+    if watches is not None:
+        document[SUBSCRIPTIONS] = watches
     return document
 
 

@@ -1,0 +1,133 @@
+{
+  "$defs": {
+    "LiveCompact": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "interval_tokens": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Model": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "provider"
+      ],
+      "type": "object"
+    },
+    "ModelConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_tier": {
+          "type": "string"
+        },
+        "ctx_limit": {
+          "type": "string"
+        },
+        "live_compact": {
+          "$ref": "#/$defs/LiveCompact"
+        },
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "prefix_cache_plan": {
+          "type": "boolean"
+        },
+        "thinking": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ReviewerConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "auto": {
+          "type": "boolean"
+        },
+        "config": {
+          "$ref": "#/$defs/SessionConfig"
+        }
+      },
+      "type": "object"
+    },
+    "SessionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "dream": {
+          "type": "boolean"
+        },
+        "model_config": {
+          "$ref": "#/$defs/ModelConfig"
+        },
+        "reviewer_config": {
+          "$ref": "#/$defs/ReviewerConfig"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        }
+      },
+      "type": "object"
+    },
+    "Workspace": {
+      "additionalProperties": false,
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "worktree": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "functions": {
+    "review": {
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "session_config": {
+    "additionalProperties": false,
+    "properties": {
+      "reviewer_config": {
+        "$ref": "#/$defs/ReviewerConfig"
+      }
+    }
+  },
+  "subscriptions": {
+    "review_on_turn_end": {
+      "args": {
+        "answer": "{event.answer}"
+      },
+      "enabled_by": "reviewer_config.auto",
+      "event": "turn_end",
+      "function": "review",
+      "when": {
+        "mode": "all",
+        "outcome": "done"
+      }
+    }
+  }
+}
