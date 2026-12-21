@@ -27,6 +27,11 @@ SCHEMA = "schema.json"
 #: The one member every document has: a function name to its arguments' schema.
 FUNCTIONS = "functions"
 
+#: The fields the package declares for `SessionConfig`, and the object definitions
+#: those fields name. A package that declares none has neither member.
+SESSION_CONFIG = "session_config"
+DEFS = "$defs"
+
 
 def document(directory):
     """What one package's functions take, keyed by function name.
@@ -60,7 +65,15 @@ def document(directory):
         if required:
             function["required"] = required
         functions[name] = function
-    return {FUNCTIONS: functions}
+    document = {FUNCTIONS: functions}
+    # What the package adds to a session's own config: the server reads this member
+    # and spells no skill's field itself.
+    module = gongga_skill.package(directory)
+    section, defs = gongga_skill.session_config_schema(module)
+    if section is not None:
+        document[SESSION_CONFIG] = section
+        document[DEFS] = defs
+    return document
 
 
 def rendered(document):

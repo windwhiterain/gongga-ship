@@ -1,4 +1,106 @@
 {
+  "$defs": {
+    "LiveCompact": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "interval_tokens": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Model": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "provider"
+      ],
+      "type": "object"
+    },
+    "ModelConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_tier": {
+          "type": "string"
+        },
+        "ctx_limit": {
+          "type": "string"
+        },
+        "live_compact": {
+          "$ref": "#/$defs/LiveCompact"
+        },
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "prefix_cache_plan": {
+          "type": "boolean"
+        },
+        "thinking": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SessionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "dream": {
+          "type": "boolean"
+        },
+        "model_config": {
+          "$ref": "#/$defs/ModelConfig"
+        },
+        "subagent_config": {
+          "$ref": "#/$defs/SubagentConfig"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        }
+      },
+      "type": "object"
+    },
+    "SubagentConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/SessionConfig"
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SessionConfig"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Workspace": {
+      "additionalProperties": false,
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "worktree": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
   "functions": {
     "new_configured_subagent": {
       "properties": {
@@ -50,6 +152,14 @@
         "config"
       ],
       "type": "object"
+    }
+  },
+  "session_config": {
+    "additionalProperties": false,
+    "properties": {
+      "subagent_config": {
+        "$ref": "#/$defs/SubagentConfig"
+      }
     }
   }
 }

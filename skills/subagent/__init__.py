@@ -40,7 +40,8 @@ interface -- the command line prints it, a caller keeps it. What a human wants t
 know -- which name was skipped, which subscription was armed -- goes to stderr.
 
 When the user has fixed the config, `set_subagent_config(session, config, roles)`
-keeps it on the server, under this skill's own state namespace, and
+states it in that session's own `SessionConfig` -- the field `subagent_config`, which
+the server knows only because this package's `schema.json` declares it -- and
 `new_configured_subagent` starts a child from it with no config argument. That is the
 whole point: the parent session gets a short notice instead of the prose that asks it
 to choose a config. An optional `roles` table names the children whose config the user
@@ -54,6 +55,11 @@ import os
 import re
 import sys
 import typing
+
+# The SPEC types the published `SubagentConfig` names: the same directory as this
+# package's runner carries it, so the schema this file declares and the config the
+# skill reads are one shape.
+import gongga_types
 
 #: The one connection this run talks through, dialled on first use (`_connection`).
 _CONNECTION = None
@@ -260,12 +266,34 @@ def _subscribe(name):
     return pattern, message
 
 
-#: The key this skill keeps a session's configured SessionConfig under.
+#: The field this skill declares in a session's `SessionConfig`: the server knows
+#: that name only because `SESSION_CONFIG` below declares it.
 CONFIG_KEY = "subagent_config"
 
-#: The key of the role table kept beside that config in one document: a role name to
-#: the SessionConfig that overrides the kept one.
+#: The role table's key inside that field: a role name to the SessionConfig that
+#: overrides the kept child config.
 ROLES_KEY = "roles"
+
+
+class SubagentConfig(typing.TypedDict, total=False):
+    """What a session's configured children start from.
+
+    # Invariant
+
+    `config` is SPEC's `SessionConfig` the child starts with; `roles` names the
+    overrides of it, a role's entry replacing the top-level keys of `config` it states.
+    `config` is a `SessionConfig`, which carries this field in turn: a child may be
+    given a `subagent_config` of its own, and the schema's `$ref` is what keeps that
+    one finite document.
+    """
+
+    config: gongga_types.SessionConfig
+    roles: typing.Dict[str, gongga_types.SessionConfig]
+
+
+#: What this skill adds to a session's `SessionConfig`. The server reads it through
+#: the `session_config` member of this package's generated `schema.json`.
+SESSION_CONFIG = {"subagent_config": SubagentConfig}
 
 
 def _notice(roles):
@@ -299,59 +327,13 @@ def _notice(roles):
     )
 
 
-def _namespace():
-    """The state namespace this skill owns, named by the harness that ran it.
-
-    # Invariant
-
-    The name comes from `GONGGA_SKILL`, which the skill runner exports, never from
-    this file: one skill package runs in many harness instances, and each keeps its
-    state in its own database under the name the harness gave it.
-    """
-    name = (os.environ.get("GONGGA_SKILL") or "").strip()
-    if not name:
-        _die(
-            "GONGGA_SKILL is not set: only a skill runner knows which skill it is "
-            'running (check with: echo "$GONGGA_SKILL")'
-        )
-    return f"skill/{name}"
-
-
-def _state(name, **args):
-    """One state command, in this skill's own namespace."""
-    return _command({"name": name, "args": {"namespace": _namespace(), **args}})
-
-
-def _saved_config(session):
-    """The SessionConfig kept for `session` and its role table, and None with the server's sentence.
-
-    # Invariant
-
-    The kept document is one JSON object: SPEC's SessionConfig, plus an optional
-    `roles` table whose entries each override it. `roles` is this skill's word and
-    never the server's -- `new_session` refuses a config carrying a field it does not
-    know -- so the table is stripped here and never travels inside a config.
-    """
-    accepted, message, data = _state("get_state", key=CONFIG_KEY, session=session)
-    if not accepted:
-        return None, {}, message
-    value = data.get("value") if isinstance(data, dict) else None
-    if not isinstance(value, dict):
-        _die(
-            f"the subagent config kept for {session} is not a SessionConfig object: "
-            "set it again with set_subagent_config"
-        )
-    roles = value.get(ROLES_KEY) or {}
-    if not isinstance(roles, dict):
-        _die(
-            f"the role table kept for {session} is not a table of role name to "
-            "SessionConfig: set it again with set_subagent_config"
-        )
-    return (
-        {key: item for key, item in value.items() if key != ROLES_KEY},
-        roles,
-        message,
-    )
+def _held_roles(session):
+    """The role names `session`'s kept subagent config already has, or `{}` when none."""
+    kept = self_config(session).get(CONFIG_KEY)
+    if not isinstance(kept, dict):
+        return {}
+    roles = kept.get(ROLES_KEY)
+    return roles if isinstance(roles, dict) else {}
 
 
 def set_subagent_config(session: str, config: dict, roles: typing.Optional[dict] = None):
@@ -386,25 +368,20 @@ def set_subagent_config(session: str, config: dict, roles: typing.Optional[dict]
                 f"the config of role {role_name!r} is SPEC's SessionConfig, one dict, "
                 f"not {type(override).__name__}"
             )
-        if ROLES_KEY in override:
-            _die(
-                f"the config of role {role_name!r} states {ROLES_KEY}: only the kept "
-                "document holds the role table"
-            )
-    document = {**config, ROLES_KEY: table}
-    try:
-        json.dumps(document)
-    except (TypeError, ValueError) as unusable:
-        _die(f"the config is not JSON: {unusable}")
     name = (session or "").strip()
     if not name:
         _die("set_subagent_config names the session whose config this is")
-    _published(name)
-    accepted, _said, data = _state("get_state", key=CONFIG_KEY, session=name)
-    previous = data.get("value") if accepted and isinstance(data, dict) else None
-    held = previous.get(ROLES_KEY) if isinstance(previous, dict) else None
-    accepted, message, _data = _state(
-        "set_state", key=CONFIG_KEY, value=document, session=name
+    held = _held_roles(name)
+    # The session's own config holds the field, and the server refuses a field no
+    # installed skill declares: this call is what puts `subagent_config` there.
+    accepted, message, _data = _command(
+        {
+            "name": "set_session",
+            "args": {
+                "id": name,
+                "config": {CONFIG_KEY: {"config": config, "roles": table}},
+            },
+        }
     )
     if not accepted:
         _die(f"could not save the subagent config of {name}: {message}")
@@ -439,21 +416,28 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
     never stated.
     """
     parent = _caller()
-    config, roles, said = _saved_config(parent)
-    if config is None:
+    kept = self_config(parent).get(CONFIG_KEY)
+    if not isinstance(kept, dict):
         _die(
-            f"{parent} holds no subagent config ({said}): set one with "
+            f"{parent} states no {CONFIG_KEY}: set one with "
             f'set_subagent_config(session="{parent}", config=...) or pass an explicit '
             "config to new_subagent(config)"
         )
+    base = kept.get("config")
+    config = dict(base) if isinstance(base, dict) else {}
+    roles = kept.get(ROLES_KEY)
+    roles = roles if isinstance(roles, dict) else {}
     wanted = (role or "").strip()
     if wanted:
         if wanted not in roles:
             _die(
-                f"{parent} holds no subagent role {wanted!r}: its roles are "
+                f"{parent} states no subagent role {wanted!r}: its roles are "
                 f"{', '.join(sorted(roles)) or 'none'}"
             )
-        config = {**config, **roles[wanted]}
+        override = roles[wanted]
+        if not isinstance(override, dict):
+            _die(f"the config of role {wanted!r} is not a SessionConfig object")
+        config = {**config, **override}
     return new_subagent(config, name)
 
 

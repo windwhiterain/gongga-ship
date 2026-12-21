@@ -93,9 +93,11 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 
 ## 配置由用户定好时：`set_subagent_config` → `new_configured_subagent`
 
-`set_subagent_config(session, config, roles=None)` 把一份 `SessionConfig` 记在**那个会话**上（存在
-服务端 `state` 表的 `skill/subagent` 命名空间里，键 `subagent_config`：`SessionConfig` 的键平铺，
-外加一张可选的 `roles` 表），并通过 `send_message` 给那个会话发一条提示，告诉它以后直接调
+`set_subagent_config(session, config, roles=None)` 把它记在**那个会话自己的 `SessionConfig`**
+上：存的是它的 `subagent_config` 字段（`set_session --config`），形状是这个包在 `schema.json`
+里声明的 `SubagentConfig = {config, roles}`——`config` 是子会话要用的那份 `SessionConfig`，`roles`
+是角色名 → 一份要叠上去的 `SessionConfig`。server 知道 `subagent_config` 这个名字
+只因为这个包声明了它。记完它还通过 `send_message` 给那个会话发一条提示，告诉它以后直接调
 `new_configured_subagent`——表里的角色名就写在这条提示里。
 
 ```python
@@ -105,15 +107,16 @@ subagent.set_subagent_config(              # 顺带一张角色表
 )
 ```
 
-`roles` 是**角色名 → 一份 `SessionConfig`**，每个角色那份**覆盖**默认 config：只有它写出来的顶层
-键（`model_config`、`workspace`、`dream`）会换掉，没写的键留在默认那份上；`model_config`
-写出来就是那个角色的整张 `model_config`，里面没写的子项由服务端按新模型重新默认。角色名是一个
-词（不分段、不带首尾空格）；角色那份里不能再写 `roles`，表只在存下来的这份文档上。
+`roles` 是**角色名 → 一份 `SessionConfig`**，每个角色那份**覆盖**默认 config（`config`）：只有它
+写出来的顶层键（`model_config`、`workspace`、`dream`、`subagent_config`）会换掉，没写的键留在默认
+那份上；`model_config` 写出来就是那个角色的整张 `model_config`，里面没写的子项由服务端按新模型
+重新默认。角色名是一个词（不分段、不带首尾空格）；角色里的 `config` 自己也可以再带
+`subagent_config`，那是给孙子辈的。
 
-`new_configured_subagent(name="worker", role=None)` 不接受 config 参数：它读**本会话**上记着
-的那一份，给了 `role` 就把那一条叠上去，再走 `new_subagent(config, name)` 的同一套（挑名字、
-订阅 `turn_end`、回答名字）。表里没有那个角色会被**拒绝**并列出表里有的（拼错一个字就悄悄退回
-默认模型，是它不肯做的事）。`name` 是子会话名字的最后一段，撞了照旧加 `/2`。
+`new_configured_subagent(name="worker", role=None)` 不接受 config 参数：它读**本会话**的
+`SessionConfig.subagent_config`，给了 `role` 就把那一条叠上去，再走 `new_subagent(config, name)`
+的同一套（挑名字、订阅 `turn_end`、回答名字）。表里没有那个角色会被**拒绝**并列出表里有的（拼错
+一个字就悄悄退回默认模型，是它不肯做的事）。`name` 是子会话名字的最后一段，撞了照旧加 `/2`。
 
 ```python
 name = subagent.new_configured_subagent()                      # 默认 config；不需要 config 参数

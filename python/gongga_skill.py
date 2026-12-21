@@ -233,6 +233,114 @@ def items_of(annotation):
     return type_of(arguments[0]) if arguments else None
 
 
+#: The module-level name a package declares the fields it adds to `SessionConfig` under:
+#: one field name to the type that types it.
+SESSION_CONFIG = "SESSION_CONFIG"
+
+
+def value_schema(annotation, defs, declared):
+    """The JSON Schema one annotation names, named object types left as `$ref`.
+
+    # Invariant
+
+    A named object type is emitted once, into `defs` under its own name, and every
+    mention of it is `{"$ref": "#/$defs/<name>"}`: two shapes of one type would be two
+    answers, and a type that names itself -- `SessionConfig` carries a skill's field,
+    the field carries a `SessionConfig` -- would otherwise not terminate. The name is
+    registered before its own fields are read, so that self-reference is the `$ref`.
+    """
+    if annotation is inspect.Parameter.empty or annotation is typing.Any:
+        return {}
+    if annotation is None or annotation is type(None):
+        return {"type": "null"}
+    origin = typing.get_origin(annotation)
+    arguments = typing.get_args(annotation)
+    if origin is typing.Annotated:
+        return value_schema(arguments[0], defs, declared) if arguments else {}
+    if origin is typing.Union or origin is types.UnionType:
+        return {"anyOf": [value_schema(one, defs, declared) for one in arguments]}
+    if origin is typing.Literal:
+        return {"enum": list(arguments)}
+    if origin in (dict, collections.abc.Mapping):
+        if len(arguments) != 2:
+            return {"type": "object"}
+        return {
+            "type": "object",
+            "additionalProperties": value_schema(arguments[1], defs, declared),
+        }
+    if origin in (
+        list,
+        tuple,
+        set,
+        frozenset,
+        collections.abc.Sequence,
+        collections.abc.Set,
+    ):
+        return {
+            "type": "array",
+            "items": value_schema(arguments[0], defs, declared) if arguments else {},
+        }
+    if isinstance(annotation, type):
+        if typing.is_typeddict(annotation):
+            return object_schema(annotation, defs, declared)
+        if issubclass(annotation, enum.Enum):
+            return {"enum": [member.value for member in annotation]}
+    spelled = type_of(annotation)
+    return {"type": spelled} if spelled else {}
+
+
+def object_schema(annotation, defs, declared):
+    """One named object type, as the `$ref` that names it and its own definition."""
+    name = annotation.__name__
+    reference = {"$ref": f"#/$defs/{name}"}
+    if name in defs:
+        return reference
+    defs[name] = {}
+    fields = hints_of(annotation)
+    # `SessionConfig` is the session's own settings, so the fields this package
+    # declares for it are part of that config: which is what lets a declared type name
+    # `SessionConfig` and still be one finite document.
+    if name == "SessionConfig" and declared:
+        fields = {**fields, **declared}
+    properties = {key: value_schema(hint, defs, declared) for key, hint in fields.items()}
+    schema = {
+        "type": "object",
+        "properties": properties,
+        "additionalProperties": False,
+    }
+    required = sorted(getattr(annotation, "__required_keys__", ()))
+    if required:
+        schema["required"] = required
+    defs[name] = schema
+    return reference
+
+
+def session_config_schema(module):
+    """The fields a package declares for `SessionConfig`, and the definitions they name.
+
+    # Invariant
+
+    The declaration is the package's own global `SESSION_CONFIG`: a field name to the
+    type that types it. Nothing here states a field name of its own, so a skill that
+    declares none adds none -- no skill's field is spelled by the server.
+    """
+    declared = getattr(module, SESSION_CONFIG, None)
+    if not declared:
+        return None, {}
+    if not isinstance(declared, dict):
+        raise Refused(
+            f"{SESSION_CONFIG} is a mapping of field name to type, not "
+            f"{type(declared).__name__}"
+        )
+    defs = {}
+    properties = {}
+    for field, annotation in declared.items():
+        if not isinstance(field, str) or not field.strip():
+            raise Refused(f"{SESSION_CONFIG} names one field per key, not {field!r}")
+        properties[field] = value_schema(annotation, defs, declared)
+    return {"properties": properties, "additionalProperties": False}, defs
+
+
 def public_name(parameter):
     """The spelled name a caller uses: a trailing `_` frees a Python keyword."""
     name = parameter.name
