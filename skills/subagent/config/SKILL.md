@@ -31,7 +31,7 @@ name = subagent.new_configured_subagent("impl", role="worker") # 用 roles["work
 和别的子会话一样：
 
 ```bash
-$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步，约定见 @file(AGENTS.md)。\n验收：mbx test 绿。不要动 docs/。"}}'
+$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步。\n验收：mbx test 绿。不要动 docs/。"}}'
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'
 ```
 
