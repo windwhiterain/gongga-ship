@@ -2,6 +2,9 @@
   "functions": {
     "new_configured_subagent": {
       "properties": {
+        "name": {
+          "type": "string"
+        },
         "role": {
           "type": "string"
         }
@@ -13,7 +16,7 @@
         "config": {
           "type": "object"
         },
-        "role": {
+        "name": {
           "type": "string"
         }
       },
@@ -33,6 +36,9 @@
     "set_subagent_config": {
       "properties": {
         "config": {
+          "type": "object"
+        },
+        "roles": {
           "type": "object"
         },
         "session": {

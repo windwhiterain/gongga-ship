@@ -2,7 +2,7 @@
 
     config = self_config()                          # SPEC's SessionConfig, as the caller's row says
     config["model_config"] = pick_config("flash")    # what the child should change, on that object
-    name = new_subagent(config, role="impl")         # -> <parent>/impl
+    name = new_subagent(config, name="impl")         # -> <parent>/impl
 
 # Invariant
 
@@ -29,7 +29,7 @@ because the second is worthless when it is a step somebody has to remember:
    left to arm this itself would poll instead, which is the habit `subscribe` exists
    to replace.
 
-The name is a path, `<parent>/<role>`, with `/2`, `/3`, ... added when it is taken:
+The name is a path, `<parent>/<name>`, with `/2`, `/3`, ... added when it is taken:
 two callers asking for `main/impl` get `main/impl` and `main/impl/2`, and neither
 gets the other's context. The parent is `GONGGA_SESSION`, which the server exports
 to every shell it starts. There is no `parent` argument: a session that could name
@@ -39,10 +39,14 @@ The name is the answer, one string, so `name = new_subagent(config)` is the whol
 interface -- the command line prints it, a caller keeps it. What a human wants to
 know -- which name was skipped, which subscription was armed -- goes to stderr.
 
-When the user has fixed the config, `set_subagent_config(session, config)` keeps it
-on the server, under this skill's own state namespace, and `new_configured_subagent`
-starts a child from it with no config argument. That is the whole point: the parent
-session gets a short notice instead of the prose that asks it to choose a config.
+When the user has fixed the config, `set_subagent_config(session, config, roles)`
+keeps it on the server, under this skill's own state namespace, and
+`new_configured_subagent` starts a child from it with no config argument. That is the
+whole point: the parent session gets a short notice instead of the prose that asks it
+to choose a config. An optional `roles` table names the children whose config the user
+has already decided: each entry overrides the kept config at the top-level keys it
+states, `new_configured_subagent(name, role=...)` picks one, and the notice names every
+role the table holds.
 """
 
 import json
@@ -259,17 +263,40 @@ def _subscribe(name):
 #: The key this skill keeps a session's configured SessionConfig under.
 CONFIG_KEY = "subagent_config"
 
-#: What a session is told the first time its subagent config is set: how to start a
-#: child from it, without reading this skill or choosing a config itself.
-CONFIGURED_NOTICE = (
-    "Your subagent config is set. Start a subagent with the `subagent` skill's "
-    "`new_configured_subagent` command:\n\n"
-    '    {"name": "new_configured_subagent", "skill": "subagent", "args": {"role": "impl"}}\n\n'
-    'It takes no config: it starts `<this session>/<role>` (role defaults to "worker") '
-    "with the config kept on this session, and arms the turn-end subscription that "
-    "reports back to you. Send it work with `send_message` as usual; there is no need "
-    "to read the subagent skill or pick a model_config."
-)
+#: The key of the role table kept beside that config in one document: a role name to
+#: the SessionConfig that overrides the kept one.
+ROLES_KEY = "roles"
+
+
+def _notice(roles):
+    """What a session is told when its subagent config is set: how to start a child
+    from it, without reading this skill or choosing a config itself.
+
+    # Invariant
+
+    This notice is the only place the parent hears of the roles in the table, so it
+    names every one of them: the parent starts children by the names the user wrote,
+    and a table it was never told about is one it cannot pick from.
+    """
+    text = (
+        "Your subagent config is set. Start a subagent with the `subagent` skill's "
+        "`new_configured_subagent` command:\n\n"
+        '    {"name": "new_configured_subagent", "skill": "subagent", '
+        '"args": {"name": "impl"}}\n\n'
+        'It takes no config: it starts `<this session>/<name>` (name defaults to "worker") '
+        "with the config kept on this session, and arms the turn-end subscription that "
+        "reports back to you. Send it work with `send_message` as usual; there is no need "
+        "to read the subagent skill or pick a model_config."
+    )
+    if not roles:
+        return text
+    return (
+        text
+        + "\n\nIt also takes `role`, one of the roles kept with that config, each "
+        + "overriding the kept config at the keys it states: "
+        + ", ".join(sorted(roles))
+        + "."
+    )
 
 
 def _namespace():
@@ -296,51 +323,97 @@ def _state(name, **args):
 
 
 def _saved_config(session):
-    """The SessionConfig kept for `session`, and None with the server's sentence."""
+    """The SessionConfig kept for `session` and its role table, and None with the server's sentence.
+
+    # Invariant
+
+    The kept document is one JSON object: SPEC's SessionConfig, plus an optional
+    `roles` table whose entries each override it. `roles` is this skill's word and
+    never the server's -- `new_session` refuses a config carrying a field it does not
+    know -- so the table is stripped here and never travels inside a config.
+    """
     accepted, message, data = _state("get_state", key=CONFIG_KEY, session=session)
     if not accepted:
-        return None, message
+        return None, {}, message
     value = data.get("value") if isinstance(data, dict) else None
     if not isinstance(value, dict):
         _die(
             f"the subagent config kept for {session} is not a SessionConfig object: "
             "set it again with set_subagent_config"
         )
-    return value, message
+    roles = value.get(ROLES_KEY) or {}
+    if not isinstance(roles, dict):
+        _die(
+            f"the role table kept for {session} is not a table of role name to "
+            "SessionConfig: set it again with set_subagent_config"
+        )
+    return (
+        {key: item for key, item in value.items() if key != ROLES_KEY},
+        roles,
+        message,
+    )
 
 
-def set_subagent_config(session: str, config: dict):
-    """Keep `config` as `session`'s subagent config, and tell it how to use it once.
+def set_subagent_config(session: str, config: dict, roles: typing.Optional[dict] = None):
+    """Keep `config` as `session`'s subagent config, with its `roles` table, and tell it how to use them.
 
-    `config` is SPEC's SessionConfig, one dict -- what `self_config()` answers. The
-    session is told how to start a child with it the first time only: a later set
-    replaces the config silently, because the notice has already arrived.
+    `config` is SPEC's SessionConfig, one dict -- what `self_config()` answers. `roles`
+    is the same shape per role name: a table whose every entry overrides the kept
+    config at the top-level keys it states, so a role that changes only `model_config`
+    keeps the rest of the config. The session is told how to start a child when it has
+    never been told, and again when the names in the table changed: the notice names
+    them, so a table it was not told about is one it cannot pick from. A later set
+    that changes neither replaces the config silently.
     """
     if not isinstance(config, dict):
         _die(
             f"a config is SPEC's SessionConfig, one dict, not {type(config).__name__}: "
             "start from self_config()"
         )
+    if roles is not None and not isinstance(roles, dict):
+        _die(
+            "roles is a table of role name to SPEC's SessionConfig, one dict, not "
+            f"{type(roles).__name__}"
+        )
+    table = dict(roles or {})
+    for role_name, override in table.items():
+        if not isinstance(role_name, str) or not role_name.strip():
+            _die(f"a role name is one non-empty word, not {role_name!r}")
+        if role_name != role_name.strip():
+            _die(f"a role name carries no surrounding space, not {role_name!r}")
+        if not isinstance(override, dict):
+            _die(
+                f"the config of role {role_name!r} is SPEC's SessionConfig, one dict, "
+                f"not {type(override).__name__}"
+            )
+        if ROLES_KEY in override:
+            _die(
+                f"the config of role {role_name!r} states {ROLES_KEY}: only the kept "
+                "document holds the role table"
+            )
+    document = {**config, ROLES_KEY: table}
     try:
-        json.dumps(config)
+        json.dumps(document)
     except (TypeError, ValueError) as unusable:
         _die(f"the config is not JSON: {unusable}")
     name = (session or "").strip()
     if not name:
         _die("set_subagent_config names the session whose config this is")
     _published(name)
-    first = not _state("get_state", key=CONFIG_KEY, session=name)[0]
+    accepted, _said, data = _state("get_state", key=CONFIG_KEY, session=name)
+    previous = data.get("value") if accepted and isinstance(data, dict) else None
+    held = previous.get(ROLES_KEY) if isinstance(previous, dict) else None
     accepted, message, _data = _state(
-        "set_state", key=CONFIG_KEY, value=config, session=name
+        "set_state", key=CONFIG_KEY, value=document, session=name
     )
     if not accepted:
         _die(f"could not save the subagent config of {name}: {message}")
-    if not first:
+    if held == table:
         return f"subagent config is set for {name}"
     accepted, message, _data = _command(
         {
             "name": "send_message",
-            "args": {"session": name, "message": CONFIGURED_NOTICE},
+            "args": {"session": name, "message": _notice(table)},
         }
     )
     if not accepted:
@@ -351,43 +424,56 @@ def set_subagent_config(session: str, config: dict):
     return f"subagent config is set for {name}; it was told how to use new_configured_subagent"
 
 
-def new_configured_subagent(role: str = "worker"):
+def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = None):
     """Start a subagent with the config kept on this session; answer its name.
 
     # Invariant
 
-    No config argument: the caller names only a role, and the config is the one
-    `set_subagent_config` stored on this session. A session that holds none is
-    refused naming that command -- a config read off another session would start a
-    child its caller never stated.
+    No config argument: the caller names only the child's `name` segment and an
+    optional `role`, and the config is the one `set_subagent_config` stored on this
+    session. A role picks an entry of that session's role table, whose keys override
+    the stored config; a role the table does not hold is refused with the roles it
+    does hold, because a misspelled role falling back to the default config would hand
+    the child a model nobody chose. A session that holds no config is refused naming
+    that command -- a config read off another session would start a child its caller
+    never stated.
     """
     parent = _caller()
-    config, said = _saved_config(parent)
+    config, roles, said = _saved_config(parent)
     if config is None:
         _die(
             f"{parent} holds no subagent config ({said}): set one with "
             f'set_subagent_config(session="{parent}", config=...) or pass an explicit '
             "config to new_subagent(config)"
         )
-    return new_subagent(config, role)
+    wanted = (role or "").strip()
+    if wanted:
+        if wanted not in roles:
+            _die(
+                f"{parent} holds no subagent role {wanted!r}: its roles are "
+                f"{', '.join(sorted(roles)) or 'none'}"
+            )
+        config = {**config, **roles[wanted]}
+    return new_subagent(config, name)
 
 
-def new_subagent(config: dict, role: str = "worker"):
+def new_subagent(config: dict, name: str = "worker"):
     """Create the child session and arm its turn-end subscription; answer its name.
 
     `config` is SPEC's `SessionConfig` as one dict -- in practice `self_config()`
     with the keys this child should differ in set on it, which is how a child gets
-    a model its caller does not run. `role` is one name segment, and the child is
-    `<parent>/<role>`, with `/2` and onwards added while that name is taken.
+    a model its caller does not run. `name` is the segment the child's session name is
+    built from: the child is `<parent>/<name>`, with `/2` and onwards added while that
+    name is taken. The name answered is the one that was taken, not the one asked for.
     """
     if not isinstance(config, dict):
         _die(
             f"a config is SPEC's SessionConfig, one dict, not {type(config).__name__}: "
             "start from self_config()"
         )
-    role = (role or "").strip().strip("/")
-    if not role or "/" in role:
-        _die(f"a role is one segment, not {role!r}: the path is built from it")
+    segment = (name or "").strip().strip("/")
+    if not segment or "/" in segment:
+        _die(f"a name is one segment, not {name!r}: the path is built from it")
     parent = _caller()
     # Sent as the object it is: SPEC's `Cmd.args` is `dict[str, any]` end to end, so the
     # server reads `config` as the table it was given. Serialised here it would arrive as
@@ -400,29 +486,29 @@ def new_subagent(config: dict, role: str = "worker"):
     payload = config
 
     for attempt in range(ATTEMPTS):
-        name = f"{parent}/{role}" if attempt == 0 else f"{parent}/{role}/{attempt + 1}"
+        child = f"{parent}/{segment}" if attempt == 0 else f"{parent}/{segment}/{attempt + 1}"
         accepted, message, _data = _command(
-            {"name": "new_session", "args": {"id": name, "config": payload}}
+            {"name": "new_session", "args": {"id": child, "config": payload}}
         )
         if TAKEN in message:
-            print(f"new_subagent: {name} is taken; trying the next segment", file=sys.stderr)
+            print(f"new_subagent: {child} is taken; trying the next segment", file=sys.stderr)
             continue
         if not accepted:
             _die(f"could not create a session: {message or 'no answer from the server'}")
-        pattern, said = _subscribe(name)
+        pattern, said = _subscribe(child)
         if pattern is None:
             # A child nobody hears from is worse than no child: it runs work the
             # parent will never be told is finished. Undo it, and say what is left
             # behind if the undo fails too.
-            _, undone, _data = _command({"name": "del_session", "args": {"path": name}})
+            _, undone, _data = _command({"name": "del_session", "args": {"path": child}})
             _die(
-                f"could not subscribe {parent} to {name}'s turn ends ({said}); "
+                f"could not subscribe {parent} to {child}'s turn ends ({said}); "
                 + (
-                    f"deleted {name} again, nothing was created"
+                    f"deleted {child} again, nothing was created"
                     if undone.startswith("deleted")
-                    else f"and could not delete {name}: it exists and is unheard"
+                    else f"and could not delete {child}: it exists and is unheard"
                 )
             )
         print(f"new_subagent: {said}", file=sys.stderr)
-        return name
-    _die(f"gave up after {ATTEMPTS} names under {parent}/{role}: nothing was created")
+        return child
+    _die(f"gave up after {ATTEMPTS} names under {parent}/{segment}: nothing was created")

@@ -1,6 +1,6 @@
 ---
 name: subagent
-description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, role)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<角色>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_subagent_config(session, config)` 把它记在会话上，之后只要 `new_configured_subagent(role)`。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
+description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, name)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<名字>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_subagent_config(session, config, roles)` 把它和一张按角色的 config 表记在会话上，之后只要 `new_configured_subagent(name, role=…)`。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
 compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/python` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
 ---
 
@@ -16,7 +16,7 @@ SPEC 把这个 skill 的事写成四步。动手的只有 `new_subagent`：它�
 | 步骤 | 谁做 | 为什么不是随手一条命令 |
 | --- | --- | --- |
 | 拿到自己的配置 | `self_config()` | 服务端没有"把我的 SessionConfig 给我"这条命令；用发布包的 `gongga.config_of_session` 读服务端发布的行，比抄一张字段表可靠 |
-| 在调用者名下建一个会话 | `new_subagent(cfg, role)` | 名字会撞，而 `set_session` 撞名**不报错** |
+| 在调用者名下建一个会话 | `new_subagent(cfg, name)` | 名字会撞，而 `set_session` 撞名**不报错** |
 | 订阅它的 `turn_end` | `new_subagent` 顺手做 | 父会话要的是"它停了叫我"，不是"我每十秒问一次" |
 | 派活：`send_message` | 你 | 命令行本来就够 |
 | 等它：`wait`（可选） | 你 | 等是回合里的一件事，不是一个睡着的进程 |
@@ -29,7 +29,7 @@ import model_pool, subagent
 
 cfg: gongga.SessionConfig = subagent.self_config()      # 我这一行，SPEC 的 SessionConfig
 cfg["model_config"] = model_pool.pick_config("flash")   # 便宜活：只换模型那三件
-name = subagent.new_subagent(cfg, role="impl")          # -> main/impl
+name = subagent.new_subagent(cfg, name="impl")          # -> main/impl
 ```
 
 **配置是一份 dict，不是一串开关。** 形状由发布包里的 `gongga.SessionConfig` 定义
@@ -40,7 +40,7 @@ name = subagent.new_subagent(cfg, role="impl")          # -> main/impl
                   "thinking": ..., "ctx_limit": "70%", "cache_tier": ...,
                   "live_compact": {...}, "prefix_cache_plan": true},
  "workspace": {"cwd": ...},   # 一台机器就写在 cwd 里：remote://<name>/<abs path>
- "keep_alive": false}
+ "dream": false}
 ```
 
 **别自己抄字段表。** 用 `gongga.SessionConfig` / `gongga.ModelConfig` / `gongga.Workspace`
@@ -53,8 +53,8 @@ name = subagent.new_subagent(cfg, role="impl")          # -> main/impl
 行的形状是服务端的承诺，列名是表自己的事。一个会话没声明的项不出现在 dict 里——
 缺键就是"用 model 的默认值"，这也是 `model_pool.pick_config` 用 `null` 表示默认的原因。
 
-**`new_subagent(config, role="worker")` 只做两件事**：建会话，然后订阅。名字是
-`<父会话>/<role>`，撞了就 `/2`、`/3`……；建会话走服务端的 `new_session`（`id` 加一整份
+**`new_subagent(config, name="worker")` 只做两件事**：建会话，然后订阅。名字是
+`<父会话>/<name>`，撞了就 `/2`、`/3`……；建会话走服务端的 `new_session`（`id` 加一整份
 `config` JSON），撞名是**被拒绝**而不是"注进别人的会话"。订阅用 `^turn_end:<名字>$` 两端
 锚死，动作是发给你的一条 `send_message`（`persistant true`）。它自己读那一行、自己发
 `new_session`、自己订阅：不经过任何别的 skill，所以"子会话是什么"只有一处定义。
@@ -64,7 +64,7 @@ name = subagent.new_subagent(cfg, role="impl")          # -> main/impl
 ```bash
 CONFIG='{"model_config":{"model":{"provider":"<provider>","model":"<model>"}}}'
 gongga-cli '{"name":"self_config","skill":"subagent","args":{}}'
-gongga-cli "{\"name\":\"new_subagent\",\"skill\":\"subagent\",\"args\":{\"config\":$CONFIG,\"role\":\"impl\"}}"
+gongga-cli "{\"name\":\"new_subagent\",\"skill\":\"subagent\",\"args\":{\"config\":$CONFIG,\"name\":\"impl\"}}"
 ```
 
 skill 调用的拼法是 `@skill(skill)` 的事；这里只写本 skill 的函数名与参数。
@@ -79,8 +79,8 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 **名字是路径**，父会话是 `$GONGGA_SESSION`（服务端给每个会话的每个 shell 注入的那个）：
 
 ```
-<父会话>/<角色>          例：main/impl、main/scan
-<父会话>/<角色>/<n>      那个名字已被占：main/impl/2、main/impl/3
+<父会话>/<名字>          例：main/impl、main/scan
+<父会话>/<名字>/<n>      那个名字已被占：main/impl/2、main/impl/3
 ```
 
 从 `main` 起的子 agent 叫 `main/impl`，它自己再起的叫 `main/impl/review`；跨父撞名不可能。
@@ -93,20 +93,36 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 
 ## 配置由用户定好时：`set_subagent_config` → `new_configured_subagent`
 
-`set_subagent_config(session, config)` 把一份 `SessionConfig` 记在**那个会话**上（存在服务端
-`state` 表的 `skill/subagent` 命名空间里，键 `subagent_config`），第一次设置时通过
-`send_message` 给那个会话发一条提示，告诉它以后直接调 `new_configured_subagent`。
+`set_subagent_config(session, config, roles=None)` 把一份 `SessionConfig` 记在**那个会话**上（存在
+服务端 `state` 表的 `skill/subagent` 命名空间里，键 `subagent_config`：`SessionConfig` 的键平铺，
+外加一张可选的 `roles` 表），并通过 `send_message` 给那个会话发一条提示，告诉它以后直接调
+`new_configured_subagent`——表里的角色名就写在这条提示里。
 
 ```python
-subagent.set_subagent_config("main", cfg)   # 记在 main 上；首次会提醒 main
+subagent.set_subagent_config("main", cfg)   # 记在 main 上；会提醒 main
+subagent.set_subagent_config(              # 顺带一张角色表
+    "main", cfg, roles={"flash": {"model_config": model_pool.pick_config("flash")}}
+)
 ```
 
-`new_configured_subagent(role="worker")` 不接受 config 参数：它读**本会话**上记着的那一份，
-再走 `new_subagent(config, role)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。
+`roles` 是**角色名 → 一份 `SessionConfig`**，每个角色那份**覆盖**默认 config：只有它写出来的顶层
+键（`model_config`、`workspace`、`dream`）会换掉，没写的键留在默认那份上；`model_config`
+写出来就是那个角色的整张 `model_config`，里面没写的子项由服务端按新模型重新默认。角色名是一个
+词（不分段、不带首尾空格）；角色那份里不能再写 `roles`，表只在存下来的这份文档上。
+
+`new_configured_subagent(name="worker", role=None)` 不接受 config 参数：它读**本会话**上记着
+的那一份，给了 `role` 就把那一条叠上去，再走 `new_subagent(config, name)` 的同一套（挑名字、
+订阅 `turn_end`、回答名字）。表里没有那个角色会被**拒绝**并列出表里有的（拼错一个字就悄悄退回
+默认模型，是它不肯做的事）。`name` 是子会话名字的最后一段，撞了照旧加 `/2`。
 
 ```python
-name = subagent.new_configured_subagent(role="impl")   # 不需要 config
+name = subagent.new_configured_subagent()                      # 默认 config；不需要 config 参数
+name = subagent.new_configured_subagent("impl")                # -> <本会话>/impl
+name = subagent.new_configured_subagent("impl", role="flash")  # 用 roles["flash"]，名字还是 impl
 ```
+
+提示（`send_message` 那条）只在**这个会话没被告诉过**、或**表里的角色名变了**时再发一次：提示里
+印的就是角色名，表变了而它不知道，等于那张表白给。两次都没变（比如只改了默认 config）就静默替换。
 
 这条路的用处是**少注入**：用户已经把子 agent 的配置定下来时，父会话只需要收到一段关于
 `new_configured_subagent` 用法的短提示，而不必读整篇 skill、也不必自己挑 `model_config`。

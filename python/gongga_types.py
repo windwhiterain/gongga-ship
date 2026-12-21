@@ -4,7 +4,7 @@ SPEC spells the shapes its commands take and answer in `## Server Cmd`:
 
     ModelConfig := {model, thinking, ctx_limit, cache_tier, live_compact, prefix_cache_plan}
     Workspace := {cwd, worktree}
-    SessionConfig := {model_config, workspace, keep_alive}
+    SessionConfig := {model_config, workspace, dream}
 
 Those lines are the interface, so they are named here once rather than retyped in every
 skill that sends one. A skill says `gongga_types.SessionConfig` and gets this file's
@@ -103,7 +103,7 @@ class Workspace(typing.TypedDict, total=False):
 
 
 class SessionConfig(typing.TypedDict, total=False):
-    """SPEC `SessionConfig := {model_config, workspace, keep_alive} # sticky`.
+    """SPEC `SessionConfig := {model_config, workspace, dream} # sticky`.
 
     # Invariant
 
@@ -114,7 +114,7 @@ class SessionConfig(typing.TypedDict, total=False):
 
     model_config: ModelConfig
     workspace: Workspace
-    keep_alive: bool
+    dream: bool
 
 
 def spelled(remote: typing.Optional[str], cwd: str) -> str:
@@ -201,7 +201,7 @@ def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
     if workspace:
         config["workspace"] = workspace
 
-    config["keep_alive"] = bool(row.get("keep_alive"))
+    config["dream"] = bool(row.get("dream"))
     return config
 
 
