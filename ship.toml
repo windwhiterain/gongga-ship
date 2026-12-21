@@ -84,7 +84,13 @@
 # and `home_delete_refusal` is a template this server requires. A protocol-24 server
 # knows the old word, renders the placeholder and has no such template, so it keeps the
 # last commit that speaks 24.
-protocol = 26
+#
+# 27: `output_cap` and `output_omitted` carry `{{total}}` and `{{cap}}` and keep no head
+# or tail of the text: over the cap the answer is the notice alone, telling how long the
+# output was, what the cap was and where the whole of it was written. A protocol-26
+# server fills `{{omitted}}` only, so it would print the braces into every capped
+# answer, and what it capped would still be a head and a tail of one.
+protocol = 27
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

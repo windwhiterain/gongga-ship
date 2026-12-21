@@ -72,9 +72,10 @@ max_retries = 0
 retry_base_ms = 1000
 
 [tools]
-# The longest answer one tool call returns, in characters: head and tail come
-# back, the whole thing lands in ~/.gongga/outputs/, and 0 disables the cap.
-# This is the default; a call's own `max_output` states its own for that call.
+# The longest answer one tool call returns, in characters: over it the answer is
+# the notice alone, the whole output lands in ~/.gongga/outputs/, and 0 disables
+# the cap. This is the default; a call's own `max_output` states its own for that
+# call.
 max_output_chars = 8000
 
 [scripts]
@@ -284,22 +285,18 @@ things that has changed since your read.
 image_refusal = '''
 this model cannot look at images: the roster lists modalities = [{{modalities}}] for {{model}}, with no "image" in it. Use a model whose roster entry includes "image" (a `set_session` Cmd with `"model":"<provider>/<model name>"`), or leave the image out.'''
 
-# Spliced into capped tool output where the middle was cut, naming the file the
-# whole thing was written to. Placeholders: {{omitted}}, {{total}}, {{path}}
-# The value opens with the two line breaks the model sees: TOML trims only the
-# newline right after the delimiter, so two empty lines stay in the text.
+# What a call answers when its output is over the cap: no part of the output, the
+# length it was, the cap it broke, and the file the whole of it was written to.
+# Placeholders: {{total}}, {{cap}}, {{path}}
 output_cap = '''
+output: {{total}} characters, over this call's cap of {{cap}} -- none of it is in this answer.
+the whole output is in {{path}}
+a call whose `max_output` is {{total}} or more gets it in the answer instead; otherwise read that file'''
 
-
-[... {{omitted}} characters omitted ...]
-full output ({{total}} characters) written to {{path}}
-read just the part you need: `bash -lc "sed -n 'START,ENDp' {{path}}"` or `bash -lc "grep -n PATTERN {{path}}"` -- do not cat the whole thing again'''
-
-# The same cut when nothing could be spilled to disk. Placeholder: {{omitted}}
+# The same notice when no file could be written for it. Placeholders: {{total}}, {{cap}}
 output_omitted = '''
-
-
-[... {{omitted}} characters omitted ...]'''
+output: {{total}} characters, over this call's cap of {{cap}} -- none of it is in this answer, and no file was written for it
+a call whose `max_output` is {{total}} or more gets it in the answer'''
 
 # What the server hands the providers monitor when a turn of another session failed
 # because a provider refused its request, or stopped answering it. The facts vary;
