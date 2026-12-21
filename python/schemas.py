@@ -91,11 +91,15 @@ def rendered(document):
 
 
 def directories(root):
-    """Every skill directory under `root`, in the order a table draws them."""
-    for name in sorted(os.listdir(root)):
-        directory = os.path.join(root, name)
-        if os.path.isfile(os.path.join(directory, "SKILL.md")):
-            yield directory
+    """Every directory under `root` that holds a `SKILL.md`, in the order a table draws them.
+
+    Depth is the tree's own: a skill may keep a sub-skill in its own directory, and the
+    generator reads both.
+    """
+    for current, names, files in os.walk(root):
+        names.sort()
+        if current != root and "SKILL.md" in files:
+            yield current
 
 
 def stale(root):

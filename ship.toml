@@ -102,7 +102,12 @@
 # into it, and the subagent skill speaks `subagent_config` as that field. A protocol-28
 # server refuses a `SessionConfig` carrying a field it does not know, so it must keep
 # the last content that speaks 28.
-protocol = 29
+# 30: a sub-skill lives inside its skill's directory (`subagent/config`), so a root is
+# walked at any depth and a skill whose header names none is named by its path from the
+# root. A protocol-29 build reads one level only: it would not list `subagent/config`
+# and would refuse `@skill(subagent/config)`, so it must keep the last content that
+# speaks 29.
+protocol = 30
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
