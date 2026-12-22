@@ -117,6 +117,7 @@ def prepare(project, skills):
         encoding="utf-8",
     )
     os.replace(temporary, selection)
+    (home / ".ptc-environment").write_text(str(environment) + "\n", encoding="utf-8")
     return environment
 
 
