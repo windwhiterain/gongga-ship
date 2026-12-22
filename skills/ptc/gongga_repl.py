@@ -24,7 +24,9 @@ def safe_repr(value):
 
 
 def skill_roots():
-    roots = [Path(os.environ.get("GONGGA_HOME", ".")).resolve() / "skills"]
+    home = Path(os.environ.get("GONGGA_HOME", ".")).resolve()
+    harness = Path(os.environ.get("GONGGA_PTC_SKILLS", str(home / "ship/skills")))
+    roots = [harness]
     private = os.environ.get("GONGGA_AGENTS_HOME")
     machine = Path(private) / "skills" if private else Path.home() / ".agents/skills"
     if machine not in roots:
