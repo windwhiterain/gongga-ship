@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: 把当前上下文交接出去（handoff）——先把文档、历史/记忆和引用整理好，再把当前目标、试过什么、成败与失败原因、文件状态和下一步写成一份交接笔记；这个包把 trajectory 整份存进 mentor 会话、清空当前会话，再把笔记作为一条消息发给自己，你带着新上下文从那条消息继续当前工作。收到「Context notice」是要求尽快交接，但不是立刻砍断：先整理好交接材料再运行 handoff，不要求任务完成或测试全绿。本 skill 是一个包，函数是 `read(after, limit, preview)` 与 `handoff(note, mentor, continue=true)`；`continue=false` 只把笔记写进 context，不开续接的 turn。删行之前会逐行校验 mentor 的完整副本。没有 `session` 参数：会话名取自 `$GONGGA_SESSION`。`mentor` 默认 `<你的会话>/mentor`，且必须在你自己的路径下；已被占就加 `/2`——一代档案一份会话，绝不续进上一代。
+description: 把当前上下文交接出去（handoff）——先把文档、历史/记忆和引用整理好，再把当前目标、试过什么、成败与失败原因、文件状态和下一步写成一份交接笔记；这个包把 trajectory 整份存进 mentor 会话、清空当前会话，再把笔记作为一条消息发给自己，并按必填参数 `continue` 决定是否从新上下文继续当前工作。收到「Context notice」是要求尽快交接，但不是立刻砍断：先整理好交接材料再运行 handoff，不要求任务完成或测试全绿。本 skill 是一个包，函数是 `read(after, limit, preview)` 与 `handoff(note, mentor, continue)`；`continue` 必须显式提供：仍有后续工作才传 `true`，任务完成、暂停或只需归档时传 `false`。删行之前会逐行校验 mentor 的完整副本。没有 `session` 参数：会话名取自 `$GONGGA_SESSION`。`mentor` 默认 `<你的会话>/mentor`，且必须在你自己的路径下；已被占就加 `/2`——一代档案一份会话，绝不续进上一代。
 compatibility: 需要 Python 3 与 sqlite3
 ---
 
@@ -8,7 +8,7 @@ compatibility: 需要 Python 3 与 sqlite3
 
 这个服务端**不替你压缩**。它只测量，到阈值发一条 `Context notice`。这意味着**尽快交接（handoff）**——但不是立刻砍断，也不是先把当前工作做完。先把交接材料整理好，再运行 `handoff`。
 
-交接不是结束工作，而是让工作换一副更大的工作记忆继续：原文由 mentor 保存，当前会话清空，只带着你的交接笔记继续前进。上下文是**你**的工作记忆；交接之后还是**你**在做这件事，只是不再背着整段原文。
+交接可以是在工作换一副更大的工作记忆后继续，也可以只是归档并停下：原文由 mentor 保存，当前会话清空，笔记作为新 context 留下。上下文是**你**的工作记忆；需要继续时，交接之后还是**你**在做这件事，只是不再背着整段原文。
 
 | | `handoff` |
 |---|---|
@@ -35,9 +35,13 @@ read     # 这条会话真正会发出去的消息
 handoff  # 存进 mentor、校验、剪空、把笔记发给自己
 ```
 
-`handoff` 的 `continue` 默认是 `true`：笔记落成消息并开启续接 turn。给 `false` 时，
-笔记只写进这条会话的 context，当前 agent loop 结束而 turn 保留；要继续时你再发一条
-`send_message`。交接本身（存档、校验、剪空）两种取值都做。
+`handoff` 的 `continue` **必须显式提供，没有默认值**：
+
+- 传 `true`：**只有交接后仍有工作要继续时**才用。笔记落成消息并开启续接 turn。
+- 传 `false`：任务已完成、暂停或只需要归档时用。笔记只写进这条会话的 context，当前
+  agent loop 结束而 turn 保留；要继续时你再发一条 `send_message`。
+
+交接本身（存档、校验、剪空）两种取值都做。省略 `continue` 会被拒绝，不会默认开启续接。
 
 ```bash
 # 一次调用怎么拼、退出码什么意思，是 `@skill(skill)` 的事；这里只写两个函数自己的参数。
@@ -49,7 +53,10 @@ H read '{}'
 H read '{"preview":true,"limit":10}'
 
 # 交接笔记：当前目标、试过什么、成败、当前状态、下一步
-H handoff '{"note":"<交接笔记>"}'
+H handoff '{"note":"<交接笔记>","continue":true}'
+
+# 已完成、暂停或只归档：显式不开启续接
+H handoff '{"note":"<交接笔记>","continue":false}'
 ```
 
 **没有 `session` 参数。** 会话是谁，这个包从 `GONGGA_SESSION` 读——那是服务端给每个会话的每个 shell 注入的。一条会删行的命令不该接受"我清的是谁"这种说法：能自己指定会话名的调用方，就能清空别人的 trajectory，再多的名字检查都不如把这个参数去掉。
@@ -151,6 +158,7 @@ index（笔记是空会话的第一条消息），写 `docs/notes/plan.md` 只�
 ## 硬规矩
 
 - **`note` 不能空**：原文在 mentor，接手方每次真正带着的是交接笔记。
+- **`continue` 必须显式提供**：只有仍有后续工作才传 `true`；任务完成、暂停或只需归档时传 `false`。
 - **mentor 不能再 handoff**：mentor 本身已经是完整档案，再交接只会把同一份原文复制一遍。mentor 调用 `handoff` 会直接报错，不写数据库。
 - **笔记发不出去就整体报告出来**：会话此时已空，脚本会把笔记原样写进结果（也就是这条 call 的 tool_result）并非零退出。那不是丢笔记，是换了个位置存。
 - **笔记里的引用要用 `@file(...)`/`@skill(...)`**，括号写全：它是整份 trajectory 被清空之后唯一的一条消息，写对了只付一次费，写错了模型只能自己再去读。

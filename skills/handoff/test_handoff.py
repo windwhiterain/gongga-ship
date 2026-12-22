@@ -240,14 +240,25 @@ def test_guards():
         sid = h.session("main")
         h.add(sid, "text", {"role": "user", "text": "hi"})
 
-        p = run(h, "handoff", mentor="main/m", note="   ")
+        # Continue is an explicit decision, not an optional flag with a default.
+        p = run(h, "handoff", note="note")
+        assert p.returncode != 0 and "continue" in p.stderr, p.stderr
+        assert len(h.rows(sid)) == 1, "a missing continue must not delete"
+        assert h.sent() == [], "a missing continue must not send a note"
+
+        p = run(h, "handoff", note="note", **{"continue": "yes"})
+        assert p.returncode != 0 and "continue must be a boolean" in p.stderr, p.stderr
+        assert len(h.rows(sid)) == 1, "an invalid continue must not delete"
+        assert h.sent() == [], "an invalid continue must not send a note"
+
+        p = run(h, "handoff", mentor="main/m", note="   ", **{"continue": True})
         assert p.returncode != 0 and "empty note" in p.stderr, p.stderr
         assert len(h.rows(sid)) == 1, "a refused handoff must not delete"
 
         # The caller is the shell's session and nothing else: a shell that lost the
         # variable cannot say whose trajectory it is, so it is refused rather than
         # guessed at.
-        p = run(h, "handoff", note="note", session=None)
+        p = run(h, "handoff", note="note", session=None, **{"continue": True})
         assert p.returncode != 0 and "GONGGA_SESSION" in p.stderr, p.stderr
         assert len(h.rows(sid)) == 1, "a refused handoff must not delete"
 
@@ -255,15 +266,15 @@ def test_guards():
         # subtree is refused, which is what keeps a handover from being aimed at
         # somebody else's trajectory -- `@monitor` included.
         for outside in ("md", "main2/m", "@monitor", "@monitor/mentor", "main"):
-            p = run(h, "handoff", mentor=outside, note="note")
+            p = run(h, "handoff", mentor=outside, note="note", **{"continue": True})
             assert p.returncode != 0 and "is not under" in p.stderr, (outside, p.stderr)
             assert len(h.rows(sid)) == 1, f"{outside} must not delete anything"
 
-        p = run(h, "handoff", mentor="unknown/m", note="note", session="unknown")
+        p = run(h, "handoff", mentor="unknown/m", note="note", session="unknown", **{"continue": True})
         assert p.returncode != 0 and "no session named" in p.stderr, p.stderr
 
         empty = h.session("empty")
-        p = run(h, "handoff", mentor="empty/m", note="note", session="empty")
+        p = run(h, "handoff", mentor="empty/m", note="note", session="empty", **{"continue": True})
         assert p.returncode != 0 and "no trajectory" in p.stderr, p.stderr
 
         # A mentor is already the archive: handing it off would copy the same
@@ -273,7 +284,7 @@ def test_guards():
         h.c.commit()
         h.add(archive, "text", {"role": "user", "text": "archived"})
         before = len(h.rows(archive))
-        p = run(h, "handoff", mentor="main/archive/again", note="note", session="main/archive")
+        p = run(h, "handoff", mentor="main/archive/again", note="note", session="main/archive", **{"continue": True})
         assert p.returncode != 0 and "mentor cannot hand off" in p.stderr, p.stderr
         assert len(h.rows(archive)) == before, "a refused mentor handoff must not delete"
         assert h.sent() == [], "a refused mentor handoff must not send a note"
@@ -293,7 +304,7 @@ def test_handoff_moves_every_row_then_empties():
         for kind, payload in source:
             h.add(sid, kind, payload)
         note = "用户要 A；B 失败因为 C；现在在 D"
-        p = run(h, "handoff", mentor="main/mentor-main", note=note)
+        p = run(h, "handoff", mentor="main/mentor-main", note=note, **{"continue": True})
         assert p.returncode == 0, p.stderr
         report = json.loads(p.stdout)
         assert report["mentor_created"] is True and report["rows_copied"] == 4, report
@@ -343,7 +354,7 @@ def test_handoff_moves_every_row_then_empties():
         keep = h.add(mid, "text", {"role": "user", "text": "mentor 自己的旧行"}, index=900)
         h.add(sid, "text", {"role": "user", "text": "第二轮"})
         before = len(h.rows(mid))
-        p = run(h, "handoff", mentor="main/mentor-main", note="第二份")
+        p = run(h, "handoff", mentor="main/mentor-main", note="第二份", **{"continue": True})
         assert p.returncode == 0, p.stderr
         second = json.loads(p.stdout)
         # Two rows this time: what the emptied session woke up to, and what came
@@ -366,6 +377,32 @@ def test_handoff_moves_every_row_then_empties():
         h.close()
 
 
+def test_continue_false_archives_without_opening_a_turn():
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        h = Home(tmp)
+        sid = h.session("main")
+        h.add(sid, "text", {"role": "user", "text": "做完了"})
+        note = "用户要的事情已完成；这里只归档"
+
+        p = run(h, "handoff", mentor="main/archive", note=note, **{"continue": False})
+        assert p.returncode == 0, p.stderr
+        report = json.loads(p.stdout)
+        assert report["rows_copied"] == 1 and report["deleted"] == 1, report
+        assert "without opening a turn" in report["you"], report
+        assert h.rows(sid) == [], [dict(r) for r in h.rows(sid)]
+
+        sent = [json.loads(e[0]) for e in h.sent()]
+        assert len(sent) == 1 and sent[0]["name"] == "send_message", sent
+        assert sent[0]["args"]["continue"] is False, sent
+        assert sent[0]["args"]["message"] == f"{report['you']}\n\n{note}", sent
+        h.close()
+
+
+def test_schema_requires_continue():
+    with open(os.path.join(HERE, "schema.json"), encoding="utf-8") as f:
+        schema = json.load(f)
+    required = schema["functions"]["handoff"]["required"]
+    assert "continue" in required, required
 
 
 def test_handoff_keeps_nothing_but_the_note():
@@ -381,7 +418,7 @@ def test_handoff_keeps_nothing_but_the_note():
         h.add(sid, "text", {"role": "user", "text": "清空你自己"})
         h.add(sid, "tool_call", {"call_id": "c-live", "name": "bash", "arguments": "{\"command\":\"trajectory handoff\"}"})
 
-        p = run(h, "handoff", mentor="main/archive", note="要做 X；Y 失败因为 Z")
+        p = run(h, "handoff", mentor="main/archive", note="要做 X；Y 失败因为 Z", **{"continue": True})
         assert p.returncode == 0, p.stderr
         report = json.loads(p.stdout)
         assert report["call_in_flight"] == "c-live", report
@@ -419,7 +456,7 @@ def test_a_bad_copy_rolls_everything_back():
         sid = h.session("main")
         h.add(sid, "text", {"role": "user", "text": "如果被篡改就别删"})
         h.add(sid, "text", {"role": "assistant", "text": "这行不该消失"})
-        run(h, "handoff", mentor="main/m1", note="第一轮")
+        run(h, "handoff", mentor="main/m1", note="第一轮", **{"continue": True})
         mid = h.c.execute("select id from sessions where name='main/m1'").fetchone()["id"]
         # The next handover asks for the same mentor and is given `m1/2`: the
         # tampering below has to follow the name the script will really use.
@@ -443,7 +480,7 @@ def test_a_bad_copy_rolls_everything_back():
         h.c.commit()
         mentor_before = len(h.rows(mid))
         mine_before = len(h.rows(sid))
-        p = run(h, "handoff", mentor="main/m1", note="第三份")
+        p = run(h, "handoff", mentor="main/m1", note="第三份", **{"continue": True})
         assert p.returncode != 0 and "the copy differs" in p.stderr, p.stderr
         assert len(h.rows(sid)) == mine_before, "the learner kept every row"
         assert len(h.rows(mid)) == mentor_before, "the mentor gained nothing"
@@ -489,7 +526,7 @@ def test_a_note_that_cannot_be_sent_is_printed():
         h.add(sid, "text", {"role": "user", "text": "清空你自己"})
 
         note = "用户要 A；下一步读 docs/notes/x.md"
-        p = run(h, "handoff", mentor="main/m", note=note, cli=False)
+        p = run(h, "handoff", mentor="main/m", note=note, cli=False, **{"continue": True})
         assert p.returncode != 0, p.stdout
         assert "GONGGA_CLI" in p.stderr, p.stderr
         assert note in p.stderr, "the note has to survive in the result"

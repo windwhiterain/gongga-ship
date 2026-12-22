@@ -5,20 +5,20 @@ not take it: it measures the context and says so (`Context notice`), and these
 functions are how the agent hands off once its materials are in order.
 
     read(after=None, limit=40, preview=False)   # the messages that are actually sent
-    handoff(note, mentor=None)                  # archive, verify, cut, and continue
+    handoff(note, mentor=None, *, continue_)    # archive, verify, cut; continue explicitly
 
 Both read the caller's own session from `GONGGA_SESSION`, which the server exports
 to every shell it starts. There is no `session` parameter: a caller that may name
 any session is a caller that can empty someone else's trajectory, and no check on
 the name is as strong as not having the parameter.
 
-`handoff` empties the current session so it continues with a fresh context: it
-copies the whole trajectory into a mentor session, verifies the copy, injects the
-mentor's answer-only role, and cuts every row of the original (context only has
-append/cut). Nothing is kept, not even the call this handover runs: its answer is
-cut with it, so the note is the whole of the continuation's new context. The work
-continues from the note; no clean state is needed. A mentor is already an archive
-and cannot hand off again.
+`handoff` empties the current session after copying the whole trajectory into a
+mentor session, verifying the copy, injecting the mentor's answer-only role, and
+cutting every row of the original (context only has append/cut). Nothing is kept,
+not even the call this handover runs: its answer is cut with it, so the note is the
+whole of the continuation's new context. `continue_` is required: true starts that
+continuation's turn; false leaves the note as context without opening a turn. A
+mentor is already an archive and cannot hand off again.
 
 The note is a message: it goes to the session with `send_message`, exactly as an
 operator's would, so the server reads it as a first user message -- its references
@@ -277,7 +277,7 @@ def _command_result(stdout):
     return None
 
 
-def _send_note(session, note, continue_turn=True):
+def _send_note(session, note, continue_turn):
     """Puts the handoff note in the session as an ordinary message.
 
     # Invariant
@@ -338,7 +338,7 @@ def _send_note(session, note, continue_turn=True):
     )
 
 
-def _continuation_message(session, mentor, continue_turn=True):
+def _continuation_message(session, mentor, continue_turn):
     """What the continuation reads before its own note, in the same message."""
     if not continue_turn:
         return (
@@ -439,13 +439,14 @@ def _ensure_mentor(conn, name, source):
     )
 
 
-def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = True):
+def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool):
     """Archive this session's trajectory in `mentor`, verify it, empty this one.
 
     Args:
         note: what the continuation should know; `@file(...)` references stay.
         mentor: the child the archive goes to; omitted, `<session>/mentor`.
-        continue_: false writes the note as context without opening a turn.
+        continue_: required; true only when work remains and the continuation should
+            run now, false when the task is complete, paused, or only being archived.
 
     `mentor` is where the archive goes, and it is always a child of this session:
     `<session>/mentor` when omitted, and a name under this session's own path when
@@ -453,8 +454,9 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, continue_: bool = T
     added under it -- so one archive never becomes two.
 
     Answers what the handover did as JSON text, including `you`: the instructions the
-    continuation reads as this call's result. `continue=false` writes the note as
-    context without opening the continuation's turn.
+    continuation reads as this call's result. `continue_` must be explicit: true only
+    when work remains and the continuation should run now; false when the task is
+    complete, paused, or only being archived.
     """
     if not isinstance(continue_, bool):
         _die("continue must be a boolean: true starts the continuation's turn")

@@ -30,11 +30,12 @@
         },
         "continue": {
           "type": "boolean",
-          "description": "false writes the note as context without opening a turn."
+          "description": "required; true only when work remains and the continuation should run now, false when the task is complete, paused, or only being archived."
         }
       },
       "required": [
-        "note"
+        "note",
+        "continue"
       ]
     }
   }
