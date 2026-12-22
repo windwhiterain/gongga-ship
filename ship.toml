@@ -181,6 +181,8 @@ root = "machine"
 name = "run_code"
 skill = "ptc"
 function = "run_code"
+# run_code returns exec's Result; the cell's JSON frame is that result's output.
+unescape = "/output/output"
 
 [[command]]
 name = "read"
