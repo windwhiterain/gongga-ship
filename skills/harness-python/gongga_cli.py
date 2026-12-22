@@ -261,6 +261,13 @@ def main(argv):
         client.close()
     for event in reply.events:
         print(json.dumps(event, ensure_ascii=False, separators=(",", ":")))
+    result = {
+        "t": "cmd_result",
+        "ok": reply.ok,
+        "message": reply.message,
+        "data": reply.data,
+    }
+    print(json.dumps({"t": "event", "v": {"event": result}}, ensure_ascii=False, separators=(",", ":")))
     return 0 if reply.ok else 1
 
 

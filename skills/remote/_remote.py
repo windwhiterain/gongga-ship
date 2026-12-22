@@ -53,7 +53,6 @@ import sys
 import types
 import tomllib
 
-from gongga import _event
 from gongga_space import (
     Failure,
     Peer,
@@ -657,7 +656,8 @@ def server_verdict(name: str, table: dict, timeout: float = 30) -> dict:
             continue
         if not isinstance(frame, dict):
             continue
-        event, _ = _event(frame)
+        payload = frame.get("v", frame)
+        event = payload.get("event", payload)
         if event.get("t") == "cmd_result":
             answer = event
     if answer is None:

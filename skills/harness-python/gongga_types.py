@@ -150,10 +150,10 @@ def spelled(remote: typing.Optional[str], cwd: str) -> str:
 def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
     """SPEC's `SessionConfig` from one session row the server published.
 
-    `row` is an entry of `gongga.Client.sessions` -- the greeting's session list and the
-    `session` deltas that follow it -- so nothing here reads the database. What it reads
-    is the server's own statement about a session, which is why a column rename cannot
-    reach it: a column is the table's business, and the published row is the answer.
+    `row` is one session row returned by `ls_session`, so nothing here reads the
+    database. What it reads is the server's own statement about a session, which is why
+    a column rename cannot reach it: a column is the table's business, and the published
+    row is the answer.
 
     # Invariant
 

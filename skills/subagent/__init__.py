@@ -126,9 +126,9 @@ def _connection(gongga):
     # Invariant
 
     One connection for the whole run: a spawn is several calls (the create, the
-    subscription, an undo), and a handshake before each is a round trip before
-    each. A connection the server has since dropped fails its call, which is a
-    refusal the caller sees -- not something to paper over by redialling.
+    subscription, an undo), and a greeting before each is a round trip before each.
+    A connection the server has since dropped fails its call, which is a refusal the
+    caller sees -- not something to paper over by redialling.
     """
     global _CONNECTION
     if _CONNECTION is None:
@@ -192,18 +192,19 @@ def _published(name):
     gongga = _module()
     server = _connection(gongga)
     try:
-        server.pump(0)
-    except Exception:
-        pass
-    for row in server.sessions:
-        if row.get("name") == name:
-            return row
-    # Not in the last published list: ask, once, rather than read the database.
-    reply = _command({"name": "ls_session", "args": {"path": name}})
-    if not reply[0]:
-        _die(f"could not read {name}: {reply[1]}")
-    for row in server.sessions:
-        if row.get("name") == name:
+        reply = server.call("ls_session", path=name)
+    except gongga.Unreachable as unreachable:
+        _die(str(unreachable))
+    if not reply.ok:
+        _die(f"could not read {name}: {reply.message}")
+    try:
+        rows = json.loads(reply.message)
+    except ValueError:
+        rows = []
+    if not isinstance(rows, list):
+        rows = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("name") == name:
             return row
     _die(f"the server publishes no session named {name}")
 

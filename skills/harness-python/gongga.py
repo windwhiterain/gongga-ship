@@ -6,18 +6,15 @@ command line and reading JSON off stdout:
 
     import gongga
 
-    server = gongga.connect()                       # from GONGGA_SERVER / the home
+    server = gongga.connect()                       # from GONGGA_HTTP / the home
     server.set_session(id="main", cwd="/tmp")       # a command, its arguments by name
     server.send_message(session="main", message="go")  # refuse -> GonggaError, with the reason
-    for session in server.sessions:                 # what the server published
-        print(session["name"])
-
     server.call("get_trajectory", session="main", range="-5:")   # a Reply, not an exception
 
-Which names exist is the server's answer, not this file's: the greeting carries
-the catalog, and a name it does not publish raises `AttributeError` here rather
-than travelling to the server to be refused. That is the same rule the command
-line follows -- this module knows no command.
+Which names exist is the server's answer, not this file's: the HTTP greeting
+carries the catalog, and a name it does not publish raises `AttributeError` here
+rather than travelling to the server to be refused. That is the same rule the
+command line follows -- this module knows no command.
 
 Arguments are the command's own: a string is a string, a list arrives as JSON for
 an argument the schema types as a list, and an argument the server requires must
@@ -37,11 +34,11 @@ A skill's function is a call with `skill` set -- SPEC's `Cmd := {name, args, ski
     server.read(path="SPEC.md")                             # the row carries its skill
 """
 
+import http.client
 import json
 import os
-import socket
-import struct
-import time
+import platform
+import urllib.parse
 
 # SPEC's declared shapes, beside the commands that take them. A skill sends
 # `gongga.SessionConfig`'s shape instead of retyping SPEC's field list, which is what
@@ -61,19 +58,6 @@ from gongga_types import (  # noqa: F401  (re-exported: one import for a skill's
     spelled,
 )
 
-#: The channel's frame: magic, version, flags, connection, index, ack, message,
-#: fragment index, fragment count, window. See `docs/notes/protocol-frame.md`.
-MAGIC = 0x4747
-VERSION = 1
-HEADER = 26
-SYN = 0x01
-ACK = 0x02
-DATA = 0x10
-WINDOW = 64
-
-#: The default port a server binds when nothing names one.
-DEFAULT_PORT = 9700
-
 
 class GonggaError(Exception):
     """The server answered, and the answer was no."""
@@ -85,14 +69,6 @@ class GonggaError(Exception):
 
 class Unreachable(GonggaError):
     """The server did not answer at all: nothing to refuse, nothing to retry."""
-
-
-def _frame(flags, connection, index, ack, message, frag_index, count, payload=b""):
-    head = struct.pack(
-        ">HBBIIIIHHH", MAGIC, VERSION, flags, connection, index, ack, message,
-        frag_index, count, WINDOW,
-    )
-    return head + payload
 
 
 class Reply:
@@ -121,97 +97,51 @@ class Reply:
 
 
 class Client:
-    """One connection: a handshake, then commands by name until `close`."""
+    """One HTTP connection: a greeting, then commands by name until `close`."""
 
-    def __init__(self, port, key, host="127.0.0.1", timeout=30.0, label="python",
-                 mtu=None):
-        self.address = (host, int(port))
+    def __init__(self, endpoint, key, timeout=30.0, label=None, session=None):
+        address = urllib.parse.urlsplit("//" + endpoint)
+        if not address.hostname or address.port is None:
+            raise Unreachable(f"GONGGA_HTTP is not a host:port endpoint: {endpoint!r}")
+        self.endpoint = endpoint
+        self.host = address.hostname
+        self.port = address.port
         self.key = key
         self.timeout = timeout
-        self.label = label
-        self.sessions = []
-        self.cursor = None
-        self.models = []
-        self.default_model = None
+        self.label = label or f"{platform.node()}/{os.getpid()}"
+        self.session = os.environ.get("GONGGA_SESSION", "") if session is None else session
         self.catalog = []
-        self.pid = 0
-        self._sock = None
-        self._connection = 0
-        self._index = 0
-        self._message = 0
-        # The next index this side expects, and the ones that arrived past a gap.
-        # A cumulative ack is the next one expected, never the highest number seen.
-        self._expected = 1
-        self._ahead = set()
-        self._next_id = 1
+        self.server = {}
+        self.http = None
+        self._connection = None
         self._greeted = False
-        # The path drops a datagram above its mtu; a message travels in several.
-        self.mtu = int(mtu or os.environ.get("GONGGA_MTU") or 1200)
-        # Fragments of messages still arriving, kept across reads: a large message
-        # (the catalog) spans many datagrams, and a buffer reset per read never completes.
-        self._parts = {}
-
-    # -- connection ---------------------------------------------------------
 
     def connect(self):
-        if self._sock is not None:
+        if self._greeted:
             return self
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.connect(self.address)
-        self._sock = sock
-        sock.send(_frame(SYN, 0, 0, 0, 0, 0, 0))
-        deadline = time.time() + self.timeout
-        while time.time() < deadline and not self._connection:
-            sock.settimeout(0.5)
-            try:
-                data = sock.recv(65535)
-            except socket.timeout:
-                continue
-            except OSError as reset:
-                # A port with nothing behind it answers with ICMP, and Windows hands
-                # that up as a reset: "nothing answered" is this loop's own answer,
-                # not a traceback out of a library.
-                sock.close()
-                self._sock = None
-                raise Unreachable(
-                    f"nothing answered at {self.address[0]}:{self.address[1]} ({reset})"
-                ) from None
-            head = self._decode(data)
-            if head is not None and head[2] & SYN:
-                self._connection = head[3]
-        if not self._connection:
-            sock.close()
-            self._sock = None
-            raise Unreachable(f"nothing answered at {self.address[0]}:{self.address[1]}")
-        # The first data frame is index 1: `_send` counts it.
-        self._index = 0
-        self._send({"t": "hello", "client": {
-            "version": "python", "build": "python", "label": self.label,
-            # Which session this client speaks for: a command notices it (a
-            # subscription is armed on the session its shell belongs to), and a
-            # client that says nothing is a client nobody can arm.
-            "session": os.environ.get("GONGGA_SESSION", ""),
-        }, "key": self.key})
-        greeting = self._wait(lambda message: message.get("t") == "hello")
-        if greeting is None:
-            raise Unreachable("the server never answered the handshake")
-        self._apply(greeting)
+        status, payload = self._request("GET", "/hello")
+        reply = _reply(payload)
+        if status != 200 or not reply.ok:
+            raise GonggaError(reply.message, reply)
+        if not isinstance(payload.get("commands"), list):
+            raise GonggaError("the HTTP greeting carries no command catalog")
+        self.catalog = payload["commands"]
+        self.server = payload.get("server") or {}
+        self.http = payload.get("http")
         self._greeted = True
         return self
 
     def close(self):
-        if self._sock is not None:
-            self._sock.close()
-            self._sock = None
-            self._connection = 0
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
+        self._greeted = False
 
     def __enter__(self):
         return self.connect()
 
     def __exit__(self, *_):
         self.close()
-
-    # -- commands -----------------------------------------------------------
 
     def call(self, command, /, skill=None, **arguments):
         """Ask for one command and answer with its `Reply`, refused or not.
@@ -230,64 +160,9 @@ class Client:
                 (row.get("skill") for row in self.catalog if row["name"] == command),
                 None,
             )
-        wanted = self._next_id
-        self._next_id += 1
-        message = {
-            "t": "command",
-            "id": wanted,
-            "name": command,
-            "args": dict(arguments),
-        }
-        if skill is not None:
-            message["skill"] = skill
-        self._send(message)
-
-        def answered(message):
-            inner, _ = _event(message)
-            return inner.get("t") == "cmd_result" and inner.get("id") == wanted
-
-        seen = []
-        while True:
-            message = self._wait(answered, collect=seen)
-            if message is None:
-                raise Unreachable(f"{command} was sent and never answered")
-            # The answer is a row of the stream too, and a caller that prints what it
-            # read has to see it: `ok`, `message` and `data` are the command's words.
-            seen.append(message)
-            inner, _ = _event(message)
-            return Reply(inner.get("ok", False), inner.get("message", ""),
-                         inner.get("data"), seen)
-
-    def pump(self, seconds=0.2):
-        """Read what the server has said since the last call, and answer it.
-
-        A command's reply is not the only thing on the link: a session list, a
-        roster, a turn's events arrive beside it. `call` returns on its own reply,
-        so a caller that wants the newest `sessions` asks for it.
-
-        # Invariant
-        #
-        # Bounded: this reads for `seconds` and returns. Nothing here waits for a
-        # message -- that is `call`'s job, and a pump that blocked would hang a loop
-        # that only wanted the state a moment fresher.
-        """
-        self.connect()
-        seen = []
-        end = time.time() + seconds
-        while time.time() < end:
-            self._sock.settimeout(max(0.01, end - time.time()))
-            try:
-                data = self._sock.recv(65535)
-            except socket.timeout:
-                break
-            if len(data) < HEADER:
-                continue
-            message = self._whole(data, self._parts)
-            if message is None:
-                continue
-            self._apply(message)
-            seen.append(message)
-        return seen
+        request = {"name": command, "args": dict(arguments), "skill": skill}
+        _status, payload = self._request("POST", "/cmd", request)
+        return _reply(payload)
 
     def __getattr__(self, name):
         """`server.set_session(...)` for every name the greeting published."""
@@ -308,157 +183,56 @@ class Client:
         )
         return command
 
-    # -- the wire -----------------------------------------------------------
-
-    def _send(self, message):
-        # One message id, one index per frame: the channel drops a frame that
-        # repeats either, and a payload bigger than the path's datagram has to
-        # travel as several. One datagram per message is what a loopback drops
-        # silently above about 1.5k, and the command then never arrives.
-        payload = json.dumps(message, ensure_ascii=False).encode("utf-8")
-        self._message += 1
-        limit = max(64, int(self.mtu) - HEADER)
-        parts = [payload[at:at + limit] for at in range(0, len(payload), limit)] or [b""]
-        for frag_index, part in enumerate(parts):
-            self._index += 1
-            self._sock.send(_frame(DATA | ACK, self._connection, self._index,
-                                   self._expected, self._message, frag_index, len(parts), part))
-
-    @staticmethod
-    def _decode(data):
-        if len(data) < HEADER:
-            return None
-        return struct.unpack(">HBBIIIIHHH", data[:HEADER])
-
-    def _acknowledge(self, index):
-        """Books one received index and tells the peer how far this side has it.
-
-        # Invariant
-
-        `_expected` is the next index expected, so the ack is cumulative and an
-        out-of-order frame retires nothing. The channel retransmits what is not
-        acknowledged and gives up when it has retransmitted enough, so a client
-        waiting with nothing to send -- one command in flight, no reply yet -- must
-        still answer: without this its connection dies after about a second and a
-        slow command loses the answer it was waiting for.
-        """
-        if index == self._expected:
-            self._expected = (self._expected + 1) & 0xFFFFFFFF
-            while self._expected in self._ahead:
-                self._ahead.discard(self._expected)
-                self._expected = (self._expected + 1) & 0xFFFFFFFF
-        elif (index - self._expected) & 0xFFFFFFFF < 0x80000000:
-            # Past a gap: remembered, not acknowledged.
-            self._ahead.add(index)
-        self._sock.send(_frame(ACK, self._connection, 0, self._expected, 0, 0, 1))
-
-    def _whole(self, data, parts):
-        """One frame in, one whole message out when its fragments are in."""
-        (magic, version, flags, connection, index, _ack, message_id,
-         frag_index, count, _window) = struct.unpack(">HBBIIIIHHH", data[:HEADER])
-        if magic != MAGIC or version != VERSION or not flags & DATA:
-            return None
-        self._acknowledge(index)
-        piece = parts.setdefault(message_id, {})
-        piece[frag_index] = data[HEADER:]
-        if len(piece) < count:
-            return None
-        whole = b"".join(piece[at] for at in range(count))
-        del parts[message_id]
+    def _request(self, method, path, body=None):
+        if self._connection is None:
+            self._connection = http.client.HTTPConnection(
+                self.host, self.port, timeout=self.timeout
+            )
+        headers = {
+            "Authorization": f"Bearer {self.key}",
+            "X-Gongga-Session": self.session,
+            "X-Gongga-Label": self.label,
+        }
+        encoded = None
+        if body is not None:
+            encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            headers["Content-Type"] = "application/json"
         try:
-            return json.loads(whole.decode("utf-8"))
-        except ValueError:
-            return None
-
-    def _wait(self, wanted, collect=None):
-        """The first message `wanted` accepts, and every other one seen first."""
-        parts = self._parts
-        deadline = time.time() + self.timeout
-        while time.time() < deadline:
-            self._sock.settimeout(0.5)
-            try:
-                data = self._sock.recv(65535)
-            except socket.timeout:
-                continue
-            if len(data) < HEADER:
-                continue
-            message = self._whole(data, parts)
-            if message is None:
-                continue
-            if wanted(message):
-                return message
-            if collect is not None:
-                collect.append(message)
-            keep, _ = _event(message)
-            if keep.get("t") in ("session", "session_gone", "models"):
-                self._apply(message)
-        return None
-
-    def _apply(self, message):
-        """What the greeting and its republishing say about this server.
-
-        Two envelopes travel: a greeting names its kind on the outside
-        (`{"t": "hello", "v": {...}}`), an event names it inside (`{"v": {"t": ...}}`).
-        A reader that takes one for the other sees an empty catalog and a server with
-        no pid -- which is what an unreachable server looks like, wrongly.
-        """
-        kind = message.get("t")
-        if kind == "hello":
-            payload = message.get("v", message)
-            self.pid = payload.get("server", {}).get("pid", 0)
-            self.catalog = payload.get("commands", [])
-            self.models = payload.get("models", [])
-            self.default_model = payload.get("default_model")
-            self.sessions = payload.get("sessions", [])
-            # Where this link's stream starts: every event after this greeting is
-            # numbered above it, so a jump in the numbers is a gap.
-            self.cursor = payload.get("cursor")
-            return
-        event, _ = _event(message)
-        if event.get("t") == "session":
-            row = event.get("session", {})
-            name = row.get("name")
-            rest = [s for s in self.sessions if s.get("name") != name]
-            self.sessions = [row] + rest
-        elif event.get("t") == "session_gone":
-            name = event.get("name")
-            self.sessions = [s for s in self.sessions if s.get("name") != name]
-        elif event.get("t") == "commands":
-            # A republished catalog: a skill installed after this client connected
-            # declares new commands and config fields, and the server re-sends them.
-            self.catalog = event.get("commands", [])
-        elif event.get("t") == "models":
-            self.models = event.get("models", [])
+            self._connection.request(method, path, body=encoded, headers=headers)
+            response = self._connection.getresponse()
+            raw = response.read()
+        except (OSError, http.client.HTTPException) as unreachable:
+            self.close()
+            raise Unreachable(f"{self.endpoint} did not answer: {unreachable}") from None
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as malformed:
+            raise GonggaError(
+                f"{self.endpoint}{path} returned malformed JSON: {malformed}"
+            ) from None
+        if not isinstance(payload, dict):
+            raise GonggaError(f"{self.endpoint}{path} returned no JSON object")
+        return response.status, payload
 
 
-def _event(message):
-    """The event a message carries, and its place in the stream.
-
-    Two envelopes travel and an event has one more layer than it used to: an
-    event is `{"t": "event", "v": {"index": n, "event": {...}}}`. `index` is the
-    server's stream cursor -- absent when the event is only this connection's
-    answer -- and a gap in it says the server published something this client
-    never received.
-    """
-    payload = message.get("v", message)
-    if message.get("t") == "event":
-        return payload.get("event", {}), payload.get("index")
-    if message.get("t") == "row":
-        return payload.get("event", {}), None
-    return payload, None
+def _reply(payload):
+    return Reply(
+        payload.get("ok", False),
+        payload.get("message", ""),
+        payload.get("data"),
+        payload.get("rows") or [],
+    )
 
 
-def connect(port=None, key=None, host=None, home=None, timeout=30.0):
-    """A connected client: `GONGGA_SERVER`/`GONGGA_KEY`, or the home's server."""
+def connect(endpoint=None, key=None, home=None, timeout=30.0, label=None):
+    """A connected client: `GONGGA_HTTP`/`GONGGA_KEY`, or the home's key."""
+    endpoint = endpoint or os.environ.get("GONGGA_HTTP", "")
+    if not endpoint:
+        raise Unreachable("GONGGA_HTTP is not set")
     home = home or os.environ.get("GONGGA_HOME") or os.path.join(os.path.expanduser("~"), ".gongga")
-    endpoint = os.environ.get("GONGGA_SERVER", "")
-    if port is None:
-        port = int(endpoint.rsplit(":", 1)[1]) if endpoint.count(":") == 1 else DEFAULT_PORT
-    if host is None:
-        host = endpoint.rsplit(":", 1)[0] if endpoint.count(":") == 1 else "127.0.0.1"
     if key is None:
         key = os.environ.get("GONGGA_KEY")
     if key is None:
         with open(os.path.join(home, "server.key"), encoding="utf-8") as handle:
             key = handle.read().strip()
-    return Client(port, key, host=host, timeout=timeout).connect()
+    return Client(endpoint, key, timeout=timeout, label=label).connect()
