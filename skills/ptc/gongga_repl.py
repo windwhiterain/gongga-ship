@@ -129,11 +129,9 @@ def main():
     print("PTC_READY", file=protocol, flush=True)
     while True:
         request_line = sys.stdin.readline()
-        print(f"PTC_READ {request_line!r}", file=sys.stderr, flush=True)
         if not request_line:
             return 0
         marker = sys.stdin.readline()
-        print(f"PTC_MARKER {marker!r}", file=sys.stderr, flush=True)
         if not marker:
             return 0
         marker = marker.rstrip("\r\n")

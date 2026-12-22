@@ -516,6 +516,7 @@ until = ">>> "
 alias = ["python3"]
 
 [channel.ptc]
+alias = ["gongga-ptc"]
 write = "{{input}}\n{{sentinel}}\n"
 until = "{{sentinel}}"
 exit_from_marker = true
