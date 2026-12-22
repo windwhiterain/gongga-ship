@@ -18,7 +18,7 @@
         },
         "role": {
           "type": "string",
-          "description": "one of the roles this session states in `roles`, overriding the config."
+          "description": "advisor, worker or explorer; with a kept subagent_config it must be stated in `roles`."
         }
       }
     },

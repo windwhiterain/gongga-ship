@@ -1,6 +1,6 @@
 ---
 name: subagent/config
-description: 你自己的 SessionConfig 里已经记着 `subagent_config` 时，按那份配置起子 agent：`new_configured_subagent(name, role=…)` 不需要传 config，`role` 是 advisor / worker / explorer 之一，名字是 `<本会话>/<name>`，`turn_end` 已经替你订好。
+description: 按本会话的 `subagent_config` 起子 agent；没有这份配置时，省略 role 就复制本会话，advisor 从 model pool 的 sota 档抽，worker / explorer 从 flash 档抽。`new_configured_subagent(name, role=…)` 不需要传 config，名字是 `<本会话>/<name>`，`turn_end` 已经替你订好。
 ---
 
 # 按配置起子 agent
@@ -40,8 +40,10 @@ brief 必须自足（它看不到你的 trajectory），要读的东西在 brief
 
 ## 没有这个字段时
 
-`self_config()` 里没有 `subagent_config` 就调 `new_configured_subagent` 会被拒绝。要让它可用，由用户给
-你这个会话记上（`set_session --config`，只影响这个会话，sticky）：
+省略 `role`：子会话复制你自己的配置。显式 `role`：`advisor` 从 model pool 的 `sota` 档抽，
+`worker` / `explorer` 从 `flash` 档抽；抽签失败会拒绝，不会退回你的模型。
+
+要改成用户固定的配置，由用户给你这个会话记上（`set_session --config`，只影响这个会话，sticky）：
 
 ```bash
 gongga-cli '{"name":"set_session","args":{"id":"<本会话>","config":{"subagent_config":{"config":{...},"roles":{"worker":{...}}}}}}'
