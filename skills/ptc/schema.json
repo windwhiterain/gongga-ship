@@ -1,3 +1,21 @@
 {
-  "functions": {}
+  "functions": {
+    "run_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "wait": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    }
+  }
 }

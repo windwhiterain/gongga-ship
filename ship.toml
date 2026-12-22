@@ -171,6 +171,11 @@ root = "machine"
 # package publishes. A command whose skill or function does not answer is not published
 # and the reason is logged -- the commands that do answer stay.
 [[command]]
+name = "run_code"
+skill = "ptc"
+function = "run_code"
+
+[[command]]
 name = "read"
 skill = "file"
 function = "read"

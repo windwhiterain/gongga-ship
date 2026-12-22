@@ -580,10 +580,8 @@ hint = "path"
 sentence = '''Where the program starts, and which machine it runs on: a `remote://<machine>/<absolute path>` runs it there, a bare one here -- or on the session's own machine when it has a remote, in the session's directory. Omitted is the session's own directory and machine. A channel keeps the machine it was started on; this decides it once. The `gongga_cli` route ignores this and runs beside the server's home, because it addresses this server's command layer.'''
 
 [tool.ptc]
-cmd = "exec"
-stateless = true
+cmd = "run_code"
 writes = true
-preset = { bin = "gongga-ptc.cmd", input = "{{code}}" }
 summary = '''Run one Python cell in the persistent PTC kernel. The namespace survives between calls, top-level await works, skill packages and gongga are importable, and a cell error leaves the kernel serving. Omit id to use the session's default PTC channel; a wait that ends early does not stop the cell.'''
 
 [[tool.ptc.parameters]]
