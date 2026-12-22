@@ -123,7 +123,10 @@
 # refuse the mode word, so it must keep content 34.
 # 36: `chat_notice` is required. A protocol-35 server accepts chat mode but would
 # inject an empty explanation, so it must keep content 35.
-protocol = 36
+# 37: a command may name one `unescape` JSON Pointer in its `Result`. The provider
+# projection replaces that string with `<unescape>` and appends it below the JSON;
+# a protocol-36 server ignores the key and leaves the text escaped.
+protocol = 37
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
@@ -167,6 +170,7 @@ root = "machine"
 name = "read"
 skill = "file"
 function = "read"
+unescape = "/output/text"
 
 [[command]]
 name = "write"
