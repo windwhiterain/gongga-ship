@@ -583,7 +583,7 @@ sentence = '''Where the program starts, and which machine it runs on: a `remote:
 [tool.ptc]
 cmd = "run_code"
 writes = true
-summary = '''Run one Python cell in the persistent PTC kernel. The namespace survives between calls, top-level await works, skill packages and gongga are importable, and a cell error leaves the kernel serving. Omit id to use the session's default PTC channel; a wait that ends early does not stop the cell.'''
+summary = '''Run one Python cell in the session's persistent PTC kernel — programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving. Omit id to use the session's default PTC channel. wait is only how long this call listens: if it ends before the cell does, the cell keeps running — read its progress with exec(id=<this ptc channel>, wait=...), which returns the output new since the last read; the cell is done when the sentinel matches (matched=true, exit set), and a notice arrives on completion.'''
 
 [[tool.ptc.parameters]]
 name = "code"

@@ -1,21 +1,62 @@
 ---
 name: ptc
-description: Persistent interactive Python for programmatic tool calling — run a cell with top-level await, keep one namespace across cells, import skill packages and call harness commands through gongga.
+description: Implementation reference for the persistent Python PTC kernel — the uv environment, the sentinel-framed REPL driver, and how run_code drives the ptc channel through exec. Usage lives in the ptc tool's summary.
 ---
 
-# Programmatic tool calling
+# PTC implementation
 
-Use the `ptc` tool for Python cells. Its namespace persists until the channel is deleted.
-A cell may use top-level `await`. Standard output, standard error, the trailing expression's
-repr, and a structured error are returned together; an error does not end the kernel.
+How the persistent Python kernel is built. For how to call it, read the `ptc` tool's
+summary; this file is the machinery behind it.
 
-Skill packages are imported by their Python package name. Package skills with a
-`pyproject.toml` are editable-installed into the home's PTC environment; bare packages are
-available from the skills directory. The result's `unavailable` object names every skill
-that could not be imported and says why.
+## The call path
 
-`gongga` is installed in the same environment. Connect with `gongga.connect()` and call a
-command as this session, for example `gongga.connect().ls_skill(path="/")`.
+`ptc` tool → `run_code` command → `exec` on the `ptc` channel. `run_code`
+(`__init__.py`) is a thin wrapper: it calls
+`gongga.connect().call("exec", bin="gongga-ptc.cmd", input=json({"code": code}),
+id=..., wait=..., session=...)`. So a cell is one JSON-framed write to the channel,
+and reading/polling is the ordinary `exec(id=...)` — there is no second read verb.
 
-The channel's wait is only how long a call listens. If it ends before the cell does, the
-cell keeps running and its answer arrives through the channel's normal notice/read path.
+## The channel
+
+`[channel.ptc]` (shipped config) spawns the kernel through the `gongga-ptc` shim and
+frames each cell with a per-write sentinel:
+
+```
+write = "{{input}}\n{{sentinel}}\n"
+until = "{{sentinel}}"
+exit_from_marker = true
+```
+
+The request line is the JSON cell; the marker line carries the sentinel. The driver
+answers with one JSON result line, then `<sentinel><status>` (0 ok, 1 error). The
+sentinel matching `until` is what ends a read; `exit_from_marker` reads the status.
+
+## The launcher
+
+The `gongga-ptc` / `gongga-ptc.cmd` shims (written into the home's `bin` beside
+`gongga-cli`, `shell_command.rs`) run `uv run --project <home ptc skill> python -m
+gongga_repl`. The manifest (`ship.toml`) names the `ptc` project path. The shipped
+config is copied as-is, so the shim — not an absolute path in the config — is what
+gives the channel a program name on the child's PATH.
+
+## The environment
+
+`gongga_ptc_env.py` builds a per-home uv environment beside the ptc skill. Package
+skills with a `pyproject.toml` are editable-installed into it; bare packages are
+path-injected from the skills directory. A skill that cannot import is reported in the
+result's `unavailable` object (name → reason), never silently skipped. A changed
+environment is rebuilt as a new generation beside the live one, which is never deleted
+while a kernel runs. `gongga` is installed in the same environment; `gongga.connect()`
+reads `GONGGA_HTTP` and calls commands over the HTTP cmd door as this session.
+
+## The driver
+
+`gongga_repl.py` keeps one namespace and one asyncio loop for the life of the channel.
+Per cell it: registers the source in `linecache` as `<ptc-cell-N>` (so tracebacks show
+the line); rewrites a trailing expression into an assignment so its value is returned
+(also bound to `_`); compiles with `PyCF_ALLOW_TOP_LEVEL_AWAIT` and drives a coroutine
+to completion on the persistent loop; captures stdout/stderr and any structured error
+(name/value/traceback). It prints `PTC_READY` on the protocol fd at startup, then for
+each cell the JSON result (`stdout`, `stderr`, `result`, `error`, `unavailable`) and the
+sentinel+status. Output is buffered until the cell completes, then emitted at once; an
+error does not end the kernel.
