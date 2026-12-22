@@ -55,6 +55,7 @@ is pointed at is the sub-skill `subagent/config`.
 import json
 import os
 import re
+import sqlite3
 import sys
 import typing
 
@@ -180,33 +181,60 @@ def _caller():
 
 
 def _published(name):
-    """One session row as the server publishes it.
+    """One session row, read read-only from this home's own database.
 
     # Invariant
 
-    The server's own statement, not a `select` of this skill's own: what a session's
-    configuration is, is a question the harness answers once (`gongga_types`), and a
-    field list retyped here drifted from SPEC as soon as SPEC moved one -- the
-    `workspace.remote` this skill used to write is refused by the server now.
+    A read-only select of the stored row, not a command round trip: a session's stated
+    config is its own, and this skill runs on the server's machine beside the database.
+    `config_of_session` stays the one mapper from row to `SessionConfig`; this only reads
+    the columns that mapper names, including `extensions` (the skill-declared fields,
+    `subagent_config` among them) that no session-list command returns. `mode=ro`, so it
+    never writes the home; it reads the stored settings, not the server's live tuning.
     """
-    gongga = _module()
-    server = _connection(gongga)
+    home = os.environ.get("GONGGA_HOME") or os.path.join(os.path.expanduser("~"), ".gongga")
+    db = os.path.join(home, "gongga.db").replace("\\", "/")
     try:
-        reply = server.call("ls_session", path=name)
-    except gongga.Unreachable as unreachable:
-        _die(str(unreachable))
-    if not reply.ok:
-        _die(f"could not read {name}: {reply.message}")
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    except sqlite3.Error as error:
+        _die(f"could not open {db} read-only: {error}")
     try:
-        rows = json.loads(reply.message)
-    except ValueError:
-        rows = []
-    if not isinstance(rows, list):
-        rows = []
-    for row in rows:
-        if isinstance(row, dict) and row.get("name") == name:
-            return row
-    _die(f"the server publishes no session named {name}")
+        row = conn.execute(
+            "SELECT model, thinking_effort, context_limit, cache_tier, "
+            "live_compact, live_compact_interval_tokens, live_compact_mode, "
+            "prefix_cache_plan, cwd, remote, cache_keepalive, extensions "
+            "FROM sessions WHERE name = ?",
+            (name,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        _die(f"the server publishes no session named {name}")
+    (model, thinking, context_limit, cache_tier, lc_enabled, lc_interval, lc_mode,
+     plan, cwd, remote, keepalive, extensions) = row
+    published = {
+        "model": model,
+        "thinking_effort": thinking,
+        "context_limit": context_limit,
+        "cache_tier": cache_tier,
+        "cwd": cwd,
+        "remote": remote,
+        "dream": bool(keepalive),
+    }
+    if lc_enabled is not None:
+        published["live_compact"] = {
+            "enabled": bool(lc_enabled),
+            "interval_tokens": lc_interval,
+            "mode": lc_mode,
+        }
+    if plan is not None:
+        published["state"] = {"prefix_cache_plan": bool(plan)}
+    if extensions:
+        try:
+            published["config"] = json.loads(extensions)
+        except ValueError:
+            published["config"] = {}
+    return published
 
 
 def self_config(target: typing.Optional[str] = None) -> "gongga.SessionConfig":
