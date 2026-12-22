@@ -1,17 +1,15 @@
 # What this content is, and how it lands in a harness home.
 #
-# A server installs the newest commit of this repository that speaks the protocol
-# it was built to read, and this file is how that commit describes itself. So the
+# A server installs the newest commit of this repository at the exact protocol it
+# was built to read, and this file is how that commit describes itself. So the
 # mapping below travels with the content it maps: changing where a skill lives, or
 # naming a path this repository stopped shipping, is an edit here and a push --
 # never an edit to the harness and never a rebuild.
 #
 # `protocol` itself is the exception: raise it only when the shape below changes in
-# a way an older server cannot read (a new required key, a different layout). Cut
-# over one protocol at a time: raise it here, ship the harness that reads it, and
-# let the last commit of the old protocol serve the machines that have not
-# upgraded yet -- they keep getting it, because a server walks back through the
-# first-parent history until it finds the protocol it reads.
+# a way an older server cannot read (a new required key, a different layout). A
+# protocol mismatch is a refusal; the server never walks history to find older
+# content.
 #
 # 4: the start card names `{{model}}`, a placeholder a protocol-3 server does not
 # fill -- it would install this config and print the braces into every new session's
@@ -118,7 +116,10 @@
 # command, and `session` is reserved for the caller; a function's target uses
 # `target`. A protocol-32 server would strip the old `ask(session=...)` argument
 # or refuse a user-started TUI's skill call, so it must keep content 32.
-protocol = 33
+# 34: `keepalive_notice`, `reference_revision`, `general_parameters`, `resume_mark`
+# and `skill_arguments` are required. A protocol-33 server still accepts content
+# without them, so it must keep content 33.
+protocol = 34
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
