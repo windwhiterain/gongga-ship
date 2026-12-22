@@ -126,6 +126,7 @@ def main():
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     protocol = sys.stdout
+    print("PTC_READY", file=protocol, flush=True)
     while True:
         request_line = sys.stdin.readline()
         if not request_line:
