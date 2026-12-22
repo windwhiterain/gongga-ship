@@ -32,22 +32,23 @@ the caller's own session. That session is not a label: its directory **is** the
 `session` is reserved for the caller and is removed before the function binds; a
 function that needs another session names it `target`, as `self-control`'s `ask` does.
 
-## The three buckets, and the name a row carries
+## The buckets, and the name a row carries
 
 | bucket | whose | where its skills live | installed by |
 | --- | --- | --- | --- |
+| `session` | this session | the directories its `import_skill` calls named | the session itself, one row per import |
 | `project` | this checkout | `.agents/skills` inside the session's own directory | the repository, so it travels with the code |
 | `harness` | this harness's content | the home's `skills` | the content repository, at the newest commit whose `protocol` this build reads |
 | `general` | this machine | `~/.agents/skills` | the community clone, plus anything you put there yourself |
 
-**Nearer wins.** `project` beats `harness` beats `general`, in that order, and it is the
-same order `@skill(...)` expands in: a name installed in more than one layer is the first
-one read. Every skill is a directory that holds a `SKILL.md`; its `name` is the
-frontmatter's `name:` when it has one and the directory's name otherwise.
+**Nearer wins.** `session` beats `project` beats `harness` beats `general`, in that order,
+and it is the same order `@skill(...)` expands in: a name installed in more than one
+layer is the first one read. Every skill is a directory that holds a `SKILL.md`; its
+`name` is the frontmatter's `name:` when it has one and the directory's name otherwise.
 
 A `skill` is that `name`, and nothing above it. Which layer a row came from is a **field of
 the row** (`bucket`), not part of the address: a caller holding a name should not have to
-know which of three directories answers to it. So `"skill": "self-control"` is the whole
+know which layer answers to it. So `"skill": "self-control"` is the whole
 spelling — `ls_skill` prints the name, the call takes it back unchanged. A name two
 layers both hold is two rows with one name; the call runs the nearer one, which is the
 same row `@skill(...)` reads, and `ls_skill <bucket>` shows both.
@@ -66,7 +67,7 @@ ls_skill(path?, session)      # server command
 
 | argument | positional | required | what it is |
 | --- | --- | --- | --- |
-| `path` | first | **no** | where to look: a skill's name, or a bucket's word (`harness`, `general`, `project`), or nothing for every skill there is |
+| `path` | first | **no** | where to look: a skill's name, or a bucket's word (`session`, `harness`, `general`, `project`), or nothing for every skill there is |
 | `session` | second | **yes** | whose skills: its directory is the `project` layer, and the machine it stands on decides whether that layer is read at all |
 
 `path` is matched **by component, not by string**: `a/b` is under `a`, `ab` is not, and an
@@ -92,6 +93,39 @@ Two things worth knowing about the answer:
 - **Nothing matched is a sentence, not an empty array**: `main: no skill matches "har"`.
 - A session that does not exist is an error. A session whose directory is on another machine
   is not: it simply has no `project` rows, because that checkout is not on this disk.
+
+## Session imports
+
+A session can open a skill at any path, not only one an installed layer holds:
+`import_skill` adds it to this session's own namespace, the `session` bucket.
+
+```
+import_skill(path, name?, session)   # server command
+del_skill(name, session)             # server command
+```
+
+| argument | required | what it is |
+| --- | --- | --- |
+| `path` | **yes** | the directory holding `SKILL.md`, in any path spelling: a bare path is read where the session stands (a relative one hangs off its cwd), `remote://<name>/<abs>` on that machine |
+| `name` | no | the address the import answers to; omitted is the header's `name:`, else the directory's own |
+| `session` | no | whose namespace; omitted is the caller's own |
+
+The import is a **row of that session**, not a file anywhere: nothing is copied, no
+installed layer is touched, and another session never sees it. It shadows an installed
+name in this session only -- the way to trial a modified skill without disturbing anyone
+else -- and `del_skill` takes it back, leaving the installed name resolving as before.
+A second `import_skill` of the same name states it again with the new path. The session's
+delete takes its imports along; a restart reads them back from its row.
+
+The directory is validated once, at import: no readable `SKILL.md` is a refusal. What the
+skill *is* at call time stays the one door every skill goes through -- a directory that is
+not a Python package is refused there, with the same sentence as in any layer.
+
+```bash
+gongga-cli '{"name":"import_skill","args":{"path":"C:/work/my-skill","session":"probe"}}'
+gongga-cli '{"name":"ls_skill","args":{"path":"session","session":"probe"}}'
+gongga-cli '{"name":"del_skill","args":{"name":"my-skill","session":"probe"}}'
+```
 
 ## A skill call
 
@@ -236,6 +270,7 @@ server.call("show", skill="image", paths=["shot.png"])          # or state it
 ## References
 
 - `SPEC.md`: `## Tool` for `Cmd := {name, args, skill}`, `## Python Cmd` for `ls_skill`,
+  `## Server Cmd` for `import_skill` and `del_skill`,
   `## Skill` for a skill being a package callable by command or by import.
 - `docs/notes/server-commands.md`: "ls_skill", the skill door, and "How an argument is
   spelled, and what a `path` means" for the component rule.

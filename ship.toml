@@ -130,7 +130,10 @@
 # `GONGGA_HTTP`), and PTC runs through the `gongga-ptc` launcher and the manifest `ptc`
 # project. A protocol-37 build has neither the HTTP door nor the PTC launcher, so
 # `gongga.connect()` and the `ptc` channel would fail; it must keep content 37.
-protocol = 38
+# 39: `import_skill` and `del_skill` are server commands, and the skill doc teaches
+# them and the `session` bucket. A protocol-38 build has neither command nor bucket,
+# so it keeps the last commit that speaks 38.
+protocol = 39
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
