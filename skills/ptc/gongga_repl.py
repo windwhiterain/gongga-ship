@@ -4,6 +4,7 @@ import ast
 import asyncio
 from contextlib import redirect_stderr, redirect_stdout
 import importlib
+import inspect
 import io
 import json
 import linecache
@@ -45,12 +46,8 @@ def skill_imports():
             if not directory.is_dir():
                 continue
             names = []
-            if (directory / "__init__.py").is_file():
-                if directory.name.isidentifier():
-                    names.append(directory.name)
-                else:
-                    unavailable[directory.name] = "the package directory name is not a Python identifier"
-                    continue
+            if (directory / "__init__.py").is_file() and directory.name.isidentifier():
+                names.append(directory.name)
             else:
                 source = directory / "src"
                 if source.is_dir():
@@ -103,7 +100,9 @@ def execute(code, namespace, loop):
                 has_result = True
             ast.fix_missing_locations(tree)
             module = compile(tree, filename, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT, dont_inherit=True)
-            loop.run_until_complete(eval(module, namespace))
+            executed = eval(module, namespace)
+            if inspect.isawaitable(executed):
+                loop.run_until_complete(executed)
             if has_result:
                 result = namespace.pop(_RESULT)
                 namespace["_"] = result
@@ -122,7 +121,6 @@ def execute(code, namespace, loop):
 
 
 def main():
-    home = Path(os.environ.get("GONGGA_HOME", ".")).resolve()
     unavailable = skill_imports()
     namespace = {"__name__": "__main__", "__builtins__": __builtins__}
     loop = asyncio.new_event_loop()

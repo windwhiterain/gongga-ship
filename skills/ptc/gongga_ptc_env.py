@@ -91,7 +91,7 @@ def install(environment, projects):
 
 def prepare(project, skills):
     """Select the current generation, creating it beside the home when it changed."""
-    home = project.parent.parent
+    home = Path(os.environ.get("GONGGA_HOME", str(project.parent.parent))).resolve()
     records = project_skills(project, skills)
     fingerprint = hashlib.sha256(
         json.dumps([[str(path), digest] for path, digest in records], sort_keys=True).encode("utf-8")
