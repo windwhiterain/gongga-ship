@@ -1,0 +1,141 @@
+"""Persistent, sentinel-framed Python cells for programmatic tool calling."""
+
+import ast
+import asyncio
+from contextlib import redirect_stderr, redirect_stdout
+import importlib
+import io
+import json
+import linecache
+import os
+from pathlib import Path
+import sys
+import traceback
+
+_RESULT = "__gongga_repl_result__"
+
+
+def safe_repr(value):
+    try:
+        return repr(value)
+    except BaseException as error:
+        return f"<repr failed: {type(error).__name__}: {error}>"
+
+
+def skill_imports(skills):
+    """Import every skill package and return failures by skill name."""
+    if str(skills) not in sys.path:
+        sys.path.insert(0, str(skills))
+    unavailable = {}
+    for directory in sorted(skills.iterdir()):
+        if not directory.is_dir() or not (directory / "__init__.py").is_file():
+            continue
+        names = []
+        if (directory / "__init__.py").is_file():
+            if directory.name.isidentifier():
+                names.append(directory.name)
+            else:
+                unavailable[directory.name] = "the package directory name is not a Python identifier"
+                continue
+        else:
+            source = directory / "src"
+            if source.is_dir():
+                names.extend(path.name for path in sorted(source.iterdir()) if path.is_dir() and (path / "__init__.py").is_file())
+            names.extend(
+                path.stem
+                for path in sorted(directory.glob("*.py"))
+                if path.stem.isidentifier() and not path.stem.startswith(("_", "test_"))
+            )
+        if not names:
+            unavailable[directory.name] = "the package directory name is not a Python identifier"
+            continue
+        errors = []
+        for name in dict.fromkeys(names):
+            try:
+                importlib.import_module(name)
+            except BaseException as error:
+                errors.append(f"{name}: {type(error).__name__}: {error}")
+        if errors:
+            unavailable[directory.name] = "; ".join(errors)
+    selection = Path(os.environ.get("UV_PROJECT_ENVIRONMENT", "")) / "gongga-ptc-unavailable.json"
+    if selection.is_file():
+        try:
+            unavailable.update(json.loads(selection.read_text(encoding="utf-8")))
+        except (OSError, ValueError) as error:
+            unavailable["ptc-environment"] = f"could not read installation failures: {error}"
+    return unavailable
+
+
+def execute(code, namespace, loop):
+    """Run one cell on the persistent loop and capture its complete result."""
+    cell = len(linecache.cache)
+    filename = f"<ptc-cell-{cell}>"
+    linecache.cache[filename] = (len(code), None, code.splitlines(True), filename)
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    result = None
+    has_result = False
+    error = None
+    with redirect_stdout(stdout), redirect_stderr(stderr):
+        try:
+            tree = ast.parse(code, filename=filename, mode="exec")
+            if tree.body and isinstance(tree.body[-1], ast.Expr):
+                expression = tree.body[-1]
+                tree.body[-1] = ast.Assign(targets=[ast.Name(id=_RESULT, ctx=ast.Store())], value=expression.value)
+                has_result = True
+            ast.fix_missing_locations(tree)
+            module = compile(tree, filename, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT, dont_inherit=True)
+            loop.run_until_complete(eval(module, namespace))
+            if has_result:
+                result = namespace.pop(_RESULT)
+                namespace["_"] = result
+        except BaseException as caught:
+            error = {
+                "name": type(caught).__name__,
+                "value": str(caught),
+                "traceback": "".join(traceback.format_exception(type(caught), caught, caught.__traceback__)),
+            }
+    return {
+        "stdout": stdout.getvalue(),
+        "stderr": stderr.getvalue(),
+        "result": safe_repr(result) if has_result else None,
+        "error": error,
+    }
+
+
+def main():
+    home = Path(os.environ.get("GONGGA_HOME", ".")).resolve()
+    unavailable = skill_imports(home / "skills")
+    namespace = {"__name__": "__main__", "__builtins__": __builtins__}
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    protocol = sys.stdout
+    while True:
+        request_line = sys.stdin.readline()
+        if not request_line:
+            return 0
+        marker = sys.stdin.readline()
+        if not marker:
+            return 0
+        marker = marker.rstrip("\r\n")
+        try:
+            request = json.loads(request_line)
+            code = request["code"]
+            if not isinstance(code, str):
+                raise TypeError("code must be a string")
+        except BaseException as error:
+            answer = {
+                "stdout": "",
+                "stderr": "",
+                "result": None,
+                "error": {"name": type(error).__name__, "value": str(error), "traceback": "".join(traceback.format_exception(type(error), error, error.__traceback__))},
+            }
+        else:
+            answer = execute(code, namespace, loop)
+        answer["unavailable"] = unavailable
+        print(json.dumps(answer, ensure_ascii=False), file=protocol, flush=True)
+        print(f"{marker}{1 if answer['error'] else 0}", file=protocol, flush=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -138,6 +138,10 @@ config = "config/config.toml"
 # own `pyproject.toml` selects its environment; this project is the fallback.
 python = "skills/harness-python"
 
+# The uv project behind the persistent programmatic-tool-calling channel. Its shim
+# prepares a per-home environment containing this project and the package skills.
+ptc = "skills/ptc"
+
 # The skills this repository owns, flat: one directory per skill, and the home's
 # `skills/<name>` is the same name. The machine's skills are not here -- they are
 # the community clone's (`agents::link_skills`), which is where a machine's skills
