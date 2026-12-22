@@ -141,10 +141,6 @@ harness = "skills"
 path = "skills/general"
 root = "machine"
 
-[[skills.retired]]
-path = "skills/exec-setup"
-root = "harness"
-
 # The commands this repository adds to a home's catalog: a function of one of the skills
 # above, run under the name written here -- `write` is offered wherever `send_message`
 # is, and a caller names it, not the skill it came from.
