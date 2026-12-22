@@ -1,9 +1,11 @@
 """Spawn a disposable dreamer, or mute a heartbeat that is not needed.
 
 A keepalive notice is a question, not an order: this skill is one of its answers.
-`dream()` clones this session into a child, mutes this session's heartbeat, and
-hands the clone its own notice. `mute_keep_alive()` only mutes -- for a session
-that has a long, quiet stretch of work ahead and does not want another notice.
+Long context belongs in `@skill(handoff)` with `continue=false`, before the cache
+goes cold and the next request re-reads it. `dream()` clones this session into a
+child, mutes this session's heartbeat, and hands the clone its own notice.
+`mute_keep_alive()` only mutes -- for short context or important unfinished work
+that should continue in this trajectory without another notice.
 
 Both run from this session's shell. The caller is `$GONGGA_SESSION`, and the
 commands go through `GONGGA_CLI`, the command layer the server exports. Nothing

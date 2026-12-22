@@ -195,6 +195,13 @@ Failing tests and unfinished work are valid state: record them, do not fix them 
 context_measure = '''
 Context notice for `{{session}}`: {{tokens}} input tokens of {{window}} total.'''
 
+# What a dream timer fire asks when the cached context is nearing cold. The choice
+# is explicit: long context hands off before the cache is lost; short context or
+# important unfinished work mutes the timer and continues. Static.
+keepalive_notice = '''
+(keepalive notice: this session's cached context is nearing cold. Decide now: if the context is long, call @skill(handoff) with continue = false and move the work to a fresh context; once this cache goes cold, the next request re-reads and pays for the whole context again. If the context is not long, or important unfinished work must stay in this trajectory, call @skill(dreamer)'s mute_keep_alive() and continue working. Use @skill(dreamer)'s dream() only when a disposable copy should organize workspace documents. Do not ignore this notice: doing nothing re-arms the timer. A new message to this session also restarts the timer.)
+'''
+
 # What the agent is told about a tool call that never returned: verify, do not
 # assume. Static.
 interrupted_call = '''tool call interrupted'''
