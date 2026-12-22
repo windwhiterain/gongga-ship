@@ -207,19 +207,19 @@ def _published(name):
     _die(f"the server publishes no session named {name}")
 
 
-def self_config(session: typing.Optional[str] = None) -> "gongga.SessionConfig":
+def self_config(target: typing.Optional[str] = None) -> "gongga.SessionConfig":
     """The caller's own settings as SPEC's `SessionConfig`, ready to change.
 
     Args:
-        session: the session whose row to read; omitted, this shell's own.
+        target: the session whose row to read; omitted, this shell's own.
 
-    `session` is for a caller reading somebody else's row; the default is this
+    `target` is for a caller reading somebody else's row; the default is this
     shell's own session, `GONGGA_SESSION`. A setting the session does not state is
     left out of the dict rather than written as `None`, so "unchanged" and "the
     model's default" stay one thing to the caller and to the server.
     """
     gongga = _module()
-    name = (session or "").strip() or _caller()
+    name = (target or "").strip() or _caller()
     return gongga.config_of_session(_published(name))
 
 

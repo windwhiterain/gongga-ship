@@ -3,7 +3,7 @@
     "self_config": {
       "type": "object",
       "properties": {
-        "session": {
+        "target": {
           "type": "string",
           "description": "the session whose row to read; omitted, this shell's own."
         }

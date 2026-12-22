@@ -50,7 +50,8 @@ name = subagent.new_subagent(cfg, name="impl")          # -> main/impl
 `unknown field 'remote', expected 'cwd' or 'worktree'`。
 
 `self_config()` 读的是**服务端发布的 session 行**（`server.sessions`），不是 sqlite 列：
-行的形状是服务端的承诺，列名是表自己的事。一个会话没声明的项不出现在 dict 里——
+行的形状是服务端的承诺，列名是表自己的事。`self_config(target="...")` 读另一会话的行；
+省略 `target` 时读 caller 自己的行。一个会话没声明的项不出现在 dict 里——
 缺键就是"用 model 的默认值"，这也是 `model_pool.pick_config` 用 `null` 表示默认的原因。
 
 **`new_subagent(config, name="worker")` 只做两件事**：建会话，然后订阅。名字是

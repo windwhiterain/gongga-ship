@@ -730,7 +730,7 @@ turn you were handed.
 
 ```python
 import gongga_skill    # the home's `gongga_skill.py`, the contract a package is run through
-where = gongga_skill.run(SKILL_DIR, "ask", {"session": "mentor", "question": "how did I write the snapshot step?"})
+where = gongga_skill.run(SKILL_DIR, "ask", {"target": "mentor", "question": "how did I write the snapshot step?"})
 # asked mentor; its turn end sends you the answer (subscription `sub3`).
 # You can read it yourself any time: get_trajectory --session mentor --range 512:
 ```
@@ -738,23 +738,24 @@ where = gongga_skill.run(SKILL_DIR, "ask", {"session": "mentor", "question": "ho
 ```bash
 # the same call as a process: one JSON request on the contract's stdin
 uv run --no-project python "$GONGGA_HOME/ship/skills/harness-python/gongga_skill.py" <<'JSON'
-{"skill": "<the directory this SKILL.md is in>", "function": "ask", "args": {"session": "mentor", "question": "how did I write the snapshot step?"}}
+{"skill": "<the directory this SKILL.md is in>", "function": "ask", "args": {"target": "mentor", "question": "how did I write the snapshot step?"}}
 JSON
 ```
 
 In a window, or in any shell the server started, the shorter form is one command:
 
 ```bash
-A() { gongga-cli "{\"name\":\"ask\",\"skill\":\"self-control\",\"args\":{\"session\":\"$1\",\"question\":\"$2\"}}"; }
+A() { gongga-cli "{\"name\":\"ask\",\"skill\":\"self-control\",\"args\":{\"target\":\"$1\",\"question\":\"$2\"}}"; }
 A mentor "how did I write the snapshot step?"
 ```
 
 Both forms are the same call: a function name and its named parameters. There is no
 flag parser anywhere in the path -- nothing after the name is read back as words.
 
-- **Two named parameters, `session` and `question`.** Nothing is positional, so a
+- **Two named parameters, `target` and `question`.** Nothing is positional, so a
   mixed-up order is not a way to send a session name as the question; a wrong key is
-  refused by name.
+  refused by name. The shared `session` argument selects the caller and is not a
+  parameter of `ask`.
 - **Ask something specific.** Say what you want answered and why now. "Is this fine?"
   earns one word; the step that has you stuck earns an answer.
 - **No `timeout`, no `poll`.** There is nothing to time here: the subscription is armed and the call is over. Waiting, if you want to wait, is the `wait` tool's.

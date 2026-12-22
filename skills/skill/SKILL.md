@@ -1,6 +1,6 @@
 ---
 name: skill
-description: How a call reaches a skill — SPEC's `Cmd.skill` field, which every command carries, and `ls_skill`, which lists every skill one session can open. Read it before writing a skill call by guess — what `skill` names and why `harness` is a bucket while `har` is nothing, what a row contains, why the session is the caller's and never an argument, how a call's arguments reach the function, which skills are read instead of run, and what each refusal sentence means.
+description: How a call reaches a skill — SPEC's `Cmd.skill` field, which every command carries, and `ls_skill`, which lists every skill one session can open. Read it before writing a skill call by guess — what `skill` names and why `harness` is a bucket while `har` is nothing, what a row contains, how the shared `session` argument selects the caller, how a call's arguments reach the function, which skills are read instead of run, and what each refusal sentence means.
 ---
 
 # One skill namespace, one field that addresses it
@@ -26,11 +26,11 @@ other takes. A skill that is a Python package can also be imported from a skill'
 Python — same functions, same binding rules — which is what SPEC's `## Skill` means by
 "API can be called by harness cmd or python import".
 
-The session a skill call runs as is **the caller's**, never an argument: the shell's
-`$GONGGA_SESSION`, the model's own session. That session is not a label: its directory
-**is** the `project` layer, and the machine it stands on decides whether that layer is
-read at all. A function that takes a `session` parameter (`self-control`'s `ask`) means
-something else by it — the session it asks — and receives it as its own argument.
+The session a skill call runs as is the one its shared `session` argument names, else
+the caller's own session. That session is not a label: its directory **is** the
+`project` layer, and the machine it stands on decides whether that layer is read at all.
+`session` is reserved for the caller and is removed before the function binds; a
+function that needs another session names it `target`, as `self-control`'s `ask` does.
 
 ## The three buckets, and the name a row carries
 
@@ -103,7 +103,7 @@ Two things worth knowing about the answer:
 | --- | --- | --- |
 | `name` | **yes** | the function the package publishes |
 | `skill` | **yes** for a skill call | the skill, spelled the way `ls_skill` spells it: its name |
-| `args` | no | the function's named parameters, an object; omitted, the function takes none |
+| `args` | no | the function's named parameters plus the shared optional `session`, an object; omitted, the function takes nothing of its own |
 
 `args`' keys are the function's parameter names and their values are the arguments
 themselves, so order does not matter and nothing is re-spelled as `--name value`:
@@ -111,15 +111,17 @@ themselves, so order does not matter and nothing is re-spelled as `--name value`
 - `{"name": "new_subagent", "skill": "subagent", "args": {"config": {...}, "role": "impl"}}`.
 
 From a shell it is one `gongga-cli` call, and the call is the same object:
-`gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<another session>","question":"<what to ask>"}}'`.
-The session it runs as is the shell's own (`$GONGGA_SESSION`); the `session` inside `args`
-here is `ask`'s own parameter, the session it asks. Nothing on either path reads a flag
-back: the arguments are a function's parameters, not a program's flags.
+`gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'`.
+The shared `session` says whose shell this is; `target` is `ask`'s own parameter, the
+session it asks. Nothing on either path reads a flag back: the arguments are a function's
+parameters, not a program's flags.
 
 The server publishes one catalog row per function a package skill publishes, and the row
-carries its `skill`. So an operator's line `/ask{"session":"...","question":"..."}`
+carries its `skill`. So an operator's line `/ask{"target":"...","question":"..."}`
 completes from the function's own arguments, and the client fills `skill` from the row —
-the wire still states which skill answered. A `skill` the call states wins over the row's.
+the wire still states which skill answered. Every row also carries the shared optional
+`session`; a window fills it from its sticky session, so a user-started TUI can call a
+skill without `$GONGGA_SESSION`. A `skill` the call states wins over the row's.
 
 A package is asked in one request, and that request is the contract: `name` is the
 function, `args` is an object of its named parameters, and the harness hands both to
@@ -139,9 +141,9 @@ reading once, because the binding rules are the part a caller otherwise guesses:
   is callable and does not begin with `_`. An imported function counts as published too, so a
   helper stays out of the API by being named `_helper`, or by importing its module and
   calling it through the module. `__all__` is not consulted.
-- the shared arguments every call carries (`description`, `max_output`) are the call
-  layer's own and are taken off before the function binds: a function has no parameter of
-  those names.
+- the shared arguments every call carries (`session`, `description`, `max_output`) are the
+  call layer's own and are taken off before the function binds: a function has no
+  parameter of those names.
 
 What the function answers is what this call answers: `None` means it ran with nothing to
 print, a string prints as it is, an `int` is an exit code, and anything else is printed as
@@ -199,7 +201,8 @@ on a notification.
 ## Examples
 
 `gongga-cli` takes one JSON object per call, which is the call as it is typed. `ls_skill`
-takes the session it lists for; a skill call takes none — it runs as the caller's own.
+takes the session it lists for; a skill call may name the session it runs as, and omits
+it when the shell's own `$GONGGA_SESSION` is the caller.
 
 ```bash
 # every skill this session can open
@@ -209,11 +212,11 @@ gongga-cli '{"name":"ls_skill","args":{"session":"<session>"}}'
 gongga-cli '{"name":"ls_skill","args":{"path":"harness","session":"<session>"}}'
 gongga-cli '{"name":"ls_skill","args":{"path":"self-control","session":"<session>"}}'
 
-# a package skill, its arguments by name
-gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<another session>","question":"<what to ask>"}}'
+# a package skill, its own arguments by name and the session it runs as
+gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'
 
-# a function that takes nothing
-gongga-cli '{"name":"<function>","skill":"<name>","args":{}}'
+# a function that takes nothing of its own; session selects the caller
+gongga-cli '{"name":"<function>","skill":"<name>","args":{"session":"<session>"}}'
 ```
 
 A package's call is an object of named arguments, never a list, because its arguments are

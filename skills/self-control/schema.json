@@ -3,7 +3,7 @@
     "ask": {
       "type": "object",
       "properties": {
-        "session": {
+        "target": {
           "type": "string",
           "description": "the session to ask, by name; its turn's answer comes back here."
         },
@@ -13,7 +13,7 @@
         }
       },
       "required": [
-        "session",
+        "target",
         "question"
       ]
     }

@@ -4,7 +4,7 @@ The package publishes exactly one function; every other top-level name here carr
 leading `_`, because `gongga_skill`'s discovery publishes every callable that does not
 and `__all__` is not consulted:
 
-    ask(session, question)          -- deliver a question; a subscription of this session brings the answer back
+    ask(target, question)          -- deliver a question; a subscription of this session brings the answer back
 
 The heavy lifting lives in the internal modules beside this file: `_client` (import the
 harness's own client from this home, SKILL.md "The Python client inside a script") and
@@ -30,11 +30,11 @@ finally:
     _sys.path.remove(_HERE)
 
 
-def ask(session: str, question: str):
+def ask(target: str, question: str):
     """Ask another session a question; its turn end sends the answer to this session.
 
     Args:
-        session: the session to ask, by name; its turn's answer comes back here.
+        target: the session to ask, by name; its turn's answer comes back here.
         question: what to ask it, sent as that session's message.
 
     Nothing is waited for here: the question goes to that session with `send_message`, and
@@ -44,6 +44,6 @@ def ask(session: str, question: str):
     RuntimeError with the reason, and leaves nothing armed behind it.
     """
     try:
-        return _ask_session.ask(session, question)
+        return _ask_session.ask(target, question)
     except _ask_session._Refused as refused:
         raise RuntimeError(str(refused)) from None
