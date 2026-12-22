@@ -389,6 +389,10 @@ This session is now in read mode -- a jail, not a reminder. On Windows its progr
 work_notice = '''
 This session is now in all mode: it may write, and nothing is reported. Deleting is yours too -- what stands in the way is the harness's match on a command's shape, which refuses one that looks like a recursive delete of the home and can be wrong in either direction.'''
 
+# What a session is told when chat mode refuses every tool.
+chat_notice = '''
+This session is now in chat mode: every tool call is refused before it runs. The request's stored tool head is unchanged; ask the operator to widen the mode if a tool is needed. A session cannot widen its own.'''
+
 # What a workspace a program's call changed is reported with. {{tool}}, {{changed}}.
 explore_changed = '''
 While this session reads, `{{tool}}` changed the workspace:

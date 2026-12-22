@@ -185,14 +185,13 @@ Workspace changes are moves, not edits. A `cwd` is read on the destination's sid
 `cwd` that names a machine is what moves the session there: `remote://build//home/build/x`
 lands it on `build` in that directory, and a bare one keeps the machine it records. A move
 asked for while a turn is running is queued and happens when that turn ends
-(`move_pending` in the answer says so). Changing between `all` and `read` injects a notice the agent reads at its next
-step boundary, and `read` -> `all` also opens the live-compact checkpoint SPEC asks
-for. A transition to or from `chat` injects no notice: `chat` leaves the request's
-stored tool head unchanged and refuses every tool call where it runs, with the
-refusal carrying the reason. A session may only tighten its own mode
-(`all` -> `read` -> `chat`): widening itself, changing another session's mode, or
-creating a session in a looser mode than its own is refused, and the operator does
-those.
+(`move_pending` in the answer says so). Every mode change injects one notice the agent reads at its next step boundary,
+and `read` -> `all` also opens the live-compact checkpoint SPEC asks for. The notice
+is appended after the stored head: `chat` leaves that head unchanged and refuses
+every tool call where it runs, with the refusal carrying the reason. A session may
+only tighten its own mode (`all` -> `read` -> `chat`): widening itself, changing
+another session's mode, or creating a session in a looser mode than its own is
+refused, and the operator does those.
 
 The answer is a sentence and:
 
