@@ -15,12 +15,12 @@ bind = "127.0.0.1:9700"
 
 [session]
 # The mode a session starts in, before it asks for another with `set_session
-# --mode`: `all` (this user's own rights) or `read` (the account `[exec.read]`
-# names). `all` is the shipped default. The mode that ran programs as a third
-# account -- `no-del-home`, read and write but never delete -- is gone: an account
-# that cannot delete cannot commit a cache either, so every tool that cleans up
-# after itself failed under it. What is refused instead is a command that looks
-# like a recursive delete of the home, matched on its words.
+# --mode`: `all` (this user's own rights) or `read` (a Windows write-restricted,
+# Low-integrity token). `all` is the shipped default. The mode that ran programs
+# as a third account -- `no-del-home`, read and write but never delete -- is gone:
+# an account that cannot delete cannot commit a cache either. What is refused
+# instead is a command that looks like a recursive delete of the home, matched on
+# its words.
 mode = "all"
 
 [model]
@@ -375,7 +375,7 @@ Report the skill's own measurements -- the freed bytes and its exit code -- not 
 # What a session is told when its mode becomes read: a jail, with the harness's
 # own refusal as a second belt.
 explore_notice = '''
-This session is now in read mode -- a jail, not a reminder. Its programs run as the account the home names for reading, which every directory but the channel's own refuses to take; the write-shaped tools are refused outright, and a program that writes where its rights allow is still reported to you before you answer. Read freely; to write, ask the operator to widen the mode -- a session cannot widen its own.'''
+This session is now in read mode -- a jail, not a reminder. On Windows its programs run with a write-restricted Low-integrity token: the relay alone writes channel state, ordinary files cannot be written, deleted or renamed, and the write-shaped tools are refused outright. Reads remain this user's reads, including SSH private keys and the home key; network and process visibility are not confined. Read freely; to write, ask the operator to widen the mode -- a session cannot widen its own.'''
 
 # The same when the mode becomes a writing one: it may write, and nothing is
 # reported.
@@ -386,7 +386,7 @@ This session is now in all mode: it may write, and nothing is reported. Deleting
 explore_changed = '''
 While this session reads, `{{tool}}` changed the workspace:
 {{changed}}
-Read mode is a promise not to write; this is what differed after the call, where the account's rights allowed it. Account for it before you answer.'''
+Read mode is a promise not to write; this is what differed after the call. Account for it before you answer.'''
 
 # Why a write-shaped call was refused while the session reads. {{tool}}.
 explore_refusal = '''
@@ -720,11 +720,3 @@ sentence = '''A list of hunks, each `{"old": ..., "new": ...}`. `old` is a list 
 name = "all"
 sentence = '''Replace every occurrence of a single-segment `old` instead of insisting it occurs once. Refused with more than one segment: an elided span has no repeat to speak of.'''
 
-# A home that names an account for a mode may have it made on first use. The
-# `exec-setup` skill creates the user, the password file and the ACLs, and by
-# default copies the operator's SSH key to an account-owned file so git and ssh
-# work without exposing the source key. Set create = false or ssh = "none" to opt
-# out; a machine without ~/.ssh/id_ed25519 is made without a copy.
-[exec.setup]
-create = true
-ssh = "copy"

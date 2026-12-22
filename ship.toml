@@ -111,7 +111,10 @@
 # `pyproject.toml` runs in that skill's uv environment. A protocol-30 build runs
 # every skill in the runtime project, so it cannot see a skill's own dependencies
 # and must keep the last content that speaks 30.
-protocol = 31
+# 32: read mode uses the server's Windows restricted-token launcher instead of a
+# local account. The exec-setup skill and `[exec.setup]` are gone, so a protocol-31
+# server must keep the last content that speaks 31.
+protocol = 32
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
@@ -137,6 +140,10 @@ harness = "skills"
 [[skills.retired]]
 path = "skills/general"
 root = "machine"
+
+[[skills.retired]]
+path = "skills/exec-setup"
+root = "harness"
 
 # The commands this repository adds to a home's catalog: a function of one of the skills
 # above, run under the name written here -- `write` is offered wherever `send_message`
