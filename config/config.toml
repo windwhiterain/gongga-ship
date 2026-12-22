@@ -15,12 +15,12 @@ bind = "127.0.0.1:9700"
 
 [session]
 # The mode a session starts in, before it asks for another with `set_session
-# --mode`: `all` (this user's own rights) or `read` (a Windows write-restricted,
-# Low-integrity token). `all` is the shipped default. The mode that ran programs
-# as a third account -- `no-del-home`, read and write but never delete -- is gone:
-# an account that cannot delete cannot commit a cache either. What is refused
-# instead is a command that looks like a recursive delete of the home, matched on
-# its words.
+# --mode`: `all` (this user's own rights), `read` (a Windows write-restricted,
+# Low-integrity token), or `chat` (every tool call is refused without changing the
+# request). `all` is the shipped default. The mode that ran programs as a third
+# account -- `no-del-home`, read and write but never delete -- is gone: an account
+# that cannot delete cannot commit a cache either. What is refused instead is a
+# command that looks like a recursive delete of the home, matched on its words.
 mode = "all"
 
 [model]
@@ -398,6 +398,10 @@ Read mode is a promise not to write; this is what differed after the call. Accou
 # Why a write-shaped call was refused while the session reads. {{tool}}.
 explore_refusal = '''
 `{{tool}}` was refused: this session is in read mode, which does not write. The operator can widen the mode; a session cannot widen its own.'''
+
+# Why any tool call was refused while the session chats. {{tool}}.
+chat_refusal = '''
+`{{tool}}` was refused: this session is in chat mode, which does not run tools. The request is unchanged; the operator can widen the mode, and a session cannot widen its own.'''
 
 # Why a call was refused for the command it was about to run. {{command}}.
 #

@@ -105,7 +105,7 @@ gongga-cli '{"name":"send_message","args":{"session":"work/child","message":"the
 |---|---|---|---|
 | `id` | named (`--id`), kind `session`, sticky | yes | the name; a path, rendered as a hierarchy |
 | `config` | named (`--config`) | no | SPEC's `SessionConfig` as one JSON object |
-| `mode` | named (`--mode`), kind `mode` | no | `all` (the default) or `read`; a session may not create one looser than its own |
+| `mode` | named (`--mode`), kind `mode` | no | `all` (the default), `read`, or `chat`; a session may not create one looser than its own |
 
 SPEC's `new_session` is `set_session` that refuses a name already taken. That is why
 `must_create` is not published for this command: refusing a name in use is what the
@@ -156,7 +156,7 @@ gongga-cli '{"name":"new_session","args":{"id":"work/reader","mode":"read"}}'
 |---|---|---|---|
 | `id` | named (`--id`), kind `session`, sticky | yes | the session to create or re-tune |
 | `config` | named (`--config`) | no | SPEC's `SessionConfig`, as a **delta**: omitted fields are kept |
-| `mode` | named (`--mode`), kind `mode` | no | `all` or `read`; omitted keeps the session's mode |
+| `mode` | named (`--mode`), kind `mode` | no | `all`, `read`, or `chat`; omitted keeps the session's mode |
 | `must_create` | named (`--must_create`) | no | `true` refuses the command when the name is already taken |
 
 What the command actually applies is a flat set of settings, and `config` is flattened
@@ -185,11 +185,14 @@ Workspace changes are moves, not edits. A `cwd` is read on the destination's sid
 `cwd` that names a machine is what moves the session there: `remote://build//home/build/x`
 lands it on `build` in that directory, and a bare one keeps the machine it records. A move
 asked for while a turn is running is queued and happens when that turn ends
-(`move_pending` in the answer says so). Changing `mode` injects a notice the agent reads
-at its next step boundary, and `read` -> `all` also opens the live-compact
-checkpoint SPEC asks for. A session may only tighten its own mode (`all` -> `read`):
-widening itself, changing another session's mode, or creating a session in a looser
-mode than its own is refused, and the operator does those.
+(`move_pending` in the answer says so). Changing between `all` and `read` injects a notice the agent reads at its next
+step boundary, and `read` -> `all` also opens the live-compact checkpoint SPEC asks
+for. A transition to or from `chat` injects no notice: `chat` leaves the request's
+stored tool head unchanged and refuses every tool call where it runs, with the
+refusal carrying the reason. A session may only tighten its own mode
+(`all` -> `read` -> `chat`): widening itself, changing another session's mode, or
+creating a session in a looser mode than its own is refused, and the operator does
+those.
 
 The answer is a sentence and:
 
