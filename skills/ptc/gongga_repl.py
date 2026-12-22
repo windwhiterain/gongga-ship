@@ -22,41 +22,59 @@ def safe_repr(value):
         return f"<repr failed: {type(error).__name__}: {error}>"
 
 
-def skill_imports(skills):
+def skill_roots():
+    roots = [Path(os.environ.get("GONGGA_HOME", ".")).resolve() / "skills"]
+    private = os.environ.get("GONGGA_AGENTS_HOME")
+    machine = Path(private) / "skills" if private else Path.home() / ".agents/skills"
+    if machine not in roots:
+        roots.append(machine)
+    return roots
+
+
+def skill_imports():
     """Import every skill package and return failures by skill name."""
-    if str(skills) not in sys.path:
-        sys.path.insert(0, str(skills))
+    roots = skill_roots()
+    for root in roots:
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
     unavailable = {}
-    for directory in sorted(skills.iterdir()):
-        if not directory.is_dir() or not (directory / "__init__.py").is_file():
+    for skills in roots:
+        if not skills.is_dir():
             continue
-        names = []
-        if (directory / "__init__.py").is_file():
-            if directory.name.isidentifier():
-                names.append(directory.name)
+        for directory in sorted(skills.iterdir()):
+            if not directory.is_dir():
+                continue
+            names = []
+            if (directory / "__init__.py").is_file():
+                if directory.name.isidentifier():
+                    names.append(directory.name)
+                else:
+                    unavailable[directory.name] = "the package directory name is not a Python identifier"
+                    continue
             else:
+                source = directory / "src"
+                if source.is_dir():
+                    names.extend(
+                        path.name
+                        for path in sorted(source.iterdir())
+                        if path.is_dir() and (path / "__init__.py").is_file()
+                    )
+                names.extend(
+                    path.stem
+                    for path in sorted(directory.glob("*.py"))
+                    if path.stem.isidentifier() and not path.stem.startswith(("_", "test_"))
+                )
+            if not names:
                 unavailable[directory.name] = "the package directory name is not a Python identifier"
                 continue
-        else:
-            source = directory / "src"
-            if source.is_dir():
-                names.extend(path.name for path in sorted(source.iterdir()) if path.is_dir() and (path / "__init__.py").is_file())
-            names.extend(
-                path.stem
-                for path in sorted(directory.glob("*.py"))
-                if path.stem.isidentifier() and not path.stem.startswith(("_", "test_"))
-            )
-        if not names:
-            unavailable[directory.name] = "the package directory name is not a Python identifier"
-            continue
-        errors = []
-        for name in dict.fromkeys(names):
-            try:
-                importlib.import_module(name)
-            except BaseException as error:
-                errors.append(f"{name}: {type(error).__name__}: {error}")
-        if errors:
-            unavailable[directory.name] = "; ".join(errors)
+            errors = []
+            for name in dict.fromkeys(names):
+                try:
+                    importlib.import_module(name)
+                except BaseException as error:
+                    errors.append(f"{name}: {type(error).__name__}: {error}")
+            if errors:
+                unavailable[directory.name] = "; ".join(errors)
     selection = Path(os.environ.get("UV_PROJECT_ENVIRONMENT", "")) / "gongga-ptc-unavailable.json"
     if selection.is_file():
         try:
@@ -105,7 +123,7 @@ def execute(code, namespace, loop):
 
 def main():
     home = Path(os.environ.get("GONGGA_HOME", ".")).resolve()
-    unavailable = skill_imports(home / "skills")
+    unavailable = skill_imports()
     namespace = {"__name__": "__main__", "__builtins__": __builtins__}
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)

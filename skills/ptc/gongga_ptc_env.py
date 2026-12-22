@@ -20,23 +20,45 @@ def run(arguments):
     return subprocess.run(arguments, stdout=subprocess.PIPE, check=False).returncode
 
 
+def skill_roots(skills):
+    """The harness and machine skill directories, without duplicating a root."""
+    roots = [skills]
+    private = os.environ.get("GONGGA_AGENTS_HOME")
+    machine = Path(private) / "skills" if private else Path.home() / ".agents/skills"
+    if machine not in roots:
+        roots.append(machine)
+    return roots
+
+
 def project_skills(project, skills):
     """The package skills and the bytes that can change their installed dependencies."""
     project = project.resolve()
-    records = [(project, digest.hexdigest())]
-    for directory in sorted(skills.iterdir()):
-        if not directory.is_dir() or directory.resolve() == project:
+    records = [(project, "")]
+    seen = {project}
+    for root in skill_roots(skills):
+        if not root.is_dir():
             continue
-        markers = [directory / name for name in ("pyproject.toml", "uv.lock")]
-        markers = [path for path in markers if path.is_file()]
-        if not markers:
-            continue
-        digest = hashlib.sha256()
-        digest.update(str(sys.version_info[:2]).encode("utf-8"))
-        for path in markers:
-            digest.update(path.name.encode("utf-8"))
+        for directory in sorted(root.iterdir()):
+            if not directory.is_dir() or directory.resolve() in seen:
+                continue
+            seen.add(directory.resolve())
+            markers = [directory / name for name in ("pyproject.toml", "uv.lock")]
+            markers = [path for path in markers if path.is_file()]
+            if not markers:
+                continue
+            digest = hashlib.sha256()
+            digest.update(str(sys.version_info[:2]).encode("utf-8"))
+            for path in markers:
+                digest.update(path.name.encode("utf-8"))
+                digest.update(path.read_bytes())
+            records.append((directory, digest.hexdigest()))
+    digest = hashlib.sha256()
+    for name in ("pyproject.toml", "uv.lock"):
+        path = project / name
+        if path.is_file():
+            digest.update(name.encode("utf-8"))
             digest.update(path.read_bytes())
-        records.append((directory, digest.hexdigest()))
+    records[0] = (project, digest.hexdigest())
     return records
 
 
