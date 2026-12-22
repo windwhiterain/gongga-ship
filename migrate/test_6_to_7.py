@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Tests for the version 6 -> 7 migrator.
 
 Version 7 splits the one-row prompt head into five rows and moves ordinary
@@ -15,6 +15,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+HARNESS = Path(__file__).resolve().parents[1] / "skills" / "harness-python"
+sys.path.insert(0, str(HARNESS))
+from gongga_skill import python_command
 
 HERE = Path(__file__).resolve().parent
 MIGRATOR = HERE / "6-to-7.py"
@@ -126,7 +130,7 @@ class SixToSeven(unittest.TestCase):
 
     def run_migrator(self, home, db):
         result = subprocess.run(
-            [sys.executable, str(MIGRATOR), "--home", str(home), "--db", str(db)],
+            python_command(str(MIGRATOR), "--home", str(home), "--db", str(db)),
             capture_output=True,
             text=True,
         )

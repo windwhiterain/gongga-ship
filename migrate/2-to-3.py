@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 2 to version 3.
 
 Version 2 called the machine a session's shells run on a "target", and spelled the
@@ -9,7 +9,7 @@ that records it changes with them rather than leaving one row of jargon behind.
 
 The server runs it at startup, before it opens the database:
 
-    python 2-to-3.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 2-to-3.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 It changes the database and nothing else -- the version file belongs to the server,
 which writes it only once a migrator has exited zero. Running it twice has to be a

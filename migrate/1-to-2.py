@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 1 to version 2.
 
 Version 1's `messages.content` carried one payload with two jobs: the entry as
@@ -10,7 +10,7 @@ has always read.
 
 The server runs it at startup, before it opens the database:
 
-    python 1-to-2.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 1-to-2.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 It changes the database and nothing else -- the version file belongs to the
 server, which writes it only once a migrator has exited zero. Running it twice

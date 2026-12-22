@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 18 to version 19.
 
 Version 19 adds the `state` table: what a skill keeps for itself, one row per

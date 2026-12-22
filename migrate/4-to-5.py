@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 4 to version 5.
 
 Version 4 named the window's own file `cli.toml`. That name came from a time when
@@ -8,7 +8,7 @@ and the command layer reads none of it. So the file is `tui.toml`.
 
 The server runs it at startup, before it opens the database:
 
-    python 4-to-5.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 4-to-5.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 Renaming is the whole step, and it changes one file that holds settings a person
 chose -- so it moves the bytes and never rewrites them. Running it twice is a no-op:

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Ask another session a question; a subscription brings the answer back.
 
     ask(session, question)

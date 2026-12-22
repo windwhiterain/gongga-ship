@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 13 to version 14.
 
 Version 14 renames the trajectory row counter from `seq` to `index` everywhere:

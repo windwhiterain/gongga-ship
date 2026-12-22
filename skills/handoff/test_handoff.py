@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Tests for the `handoff` package, against a throwaway database.
 
 The point of these is the destructive path: nothing may be deleted before the
@@ -6,7 +6,7 @@ copy in the mentor has been checked, and an emptied session must still be able
 to run. So the checks that matter are the refusal and the rollback, not the
 happy path.
 
-    python3 test_handoff.py
+    uv run --no-project python test_handoff.py
 
 The standalone schema is the minimum the package touches. The release gate
 passes `--schema-source crates/server/src/store.rs`, so the same checks also run
@@ -16,12 +16,17 @@ against the server's current schema instead of a fixture that can drift.
 import gc
 import json
 import os
+import shlex
 import sqlite3
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+HARNESS = os.path.abspath(os.path.join(HERE, "..", "harness-python"))
+sys.path.insert(0, HARNESS)
+from gongga_skill import python_command
+
 #: The package contract: a skill is asked one JSON request on its stdin.
 CONTRACT = os.path.join(HERE, "..", "harness-python", "gongga_skill.py")
 
@@ -122,14 +127,19 @@ def command_stub(tmp):
             "print(json.dumps({'t': 'cmd_result', 'id': 1, 'ok': True, "
             "'message': 'message queued for the next step boundary'}))\n"
         )
+    command = (
+        subprocess.list2cmdline(python_command(stub))
+        if os.name == "nt"
+        else shlex.join(python_command(stub))
+    )
     if os.name == "nt":
         path = os.path.join(tmp, "gongga-cli.cmd")
         with open(path, "w", encoding="utf-8", newline="\r\n") as f:
-            f.write(f'@"{sys.executable}" "{stub}" %*\n')
+            f.write(f"@{command} %*\n")
     else:
         path = os.path.join(tmp, "gongga-cli")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(f'#!/bin/sh\nexec "{sys.executable}" "{stub}" "$@"\n')
+            f.write(f'#!/bin/sh\nexec {command} "$@"\n')
         os.chmod(path, 0o755)
     return path, log
 
@@ -211,7 +221,7 @@ def run(home, function, cli=True, session="main", **args):
         env["GONGGA_CLI"] = home.cli
     request = json.dumps({"skill": HERE, "function": function, "args": args})
     return subprocess.run(
-        [sys.executable, CONTRACT],
+        python_command(CONTRACT),
         input=request,
         capture_output=True,
         text=True,
@@ -276,7 +286,7 @@ def test_handoff_moves_every_row_then_empties():
         sid = h.session("main")
         source = trajectory(
             ("text", {"role": "user", "text": "改服务端"}),
-            ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"cargo test\"}"}),
+            ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"mbx test\"}"}),
             ("tool_result", {"call_id": "c1", "output": "407 passed", "images": []}),
             ("text", {"role": "assistant", "text": "绿了"}),
         )

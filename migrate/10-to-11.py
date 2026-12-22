@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 10 to version 11.
 
 Every trajectory row now says who wrote it: `display.by` is `"harness"` for the

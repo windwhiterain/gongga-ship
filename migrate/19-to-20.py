@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 19 to version 20.
 
 Version 20 moves a skill's own settings out of the `state` table and into the

@@ -41,6 +41,8 @@ import sys as _sys
 import time as _time
 import typing as _typing
 
+from gongga_skill import python_command as _python_command
+
 DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120
 # The first five indexes of a session are the head: instructions, the tool set,
@@ -236,13 +238,13 @@ def _command_words(cli, command):
     if _os.name != "nt" or not _posix_script(cli):
         return [cli, command]
     # Windows, and `cli` is a `#!` script: POSIX starts it and `CreateProcess`
-    # answers `WinError 193`, so the layer runs the way the contract this process
-    # was started as runs -- this interpreter, on the program beside it. A home
-    # holding one without the other is an install that did not land whole, and
-    # the shim is still named, so the refusal says which file would not start.
+    # answers `WinError 193`, so the layer runs through uv on the program beside
+    # the contract. A home holding one without the other is an install that did
+    # not land whole, and the shim is still named, so the refusal says which file
+    # would not start.
     layer = _layer_beside_contract()
     if layer and _os.path.isfile(layer):
-        return [_sys.executable, layer, command]
+        return _python_command(layer, command)
     return [cli, command]
 
 

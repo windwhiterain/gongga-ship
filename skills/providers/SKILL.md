@@ -71,7 +71,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/chat/completions" \
   档位的；报告里写着"同档换模型可以"，跨档不行。
 - **一个 provider 可以有多条 `quota_query`**：订阅额度、钱包、积分各自一条，按文件顺序试。
   只写 `url`/`jsonpath` 而没有 `script` 的条目是给人看的文档，机器读不到。
-- 改完整理：`python -c "import tomllib;tomllib.load(open('providers.toml','rb'))"` 必须过。
+- 改完整理：`uv run --no-project python -c "import tomllib;tomllib.load(open('providers.toml','rb'))"` 必须过。
 
 - **「官方 API 存在」不等于「它能读出这个账号的额度」。** 2026-11-15：Qwen Token Plan 的官方
   OpenAPI `GetSubscriptionStats` 只统计**席位**（`SeatCredits` / `SeatRemainingCredits`），个人版
@@ -119,7 +119,7 @@ $ gongga-cli '{"name":"cookies","skill":"browser","args":{"domain":"qianwenai"}}
 $ gongga-cli '{"name":"stop","skill":"browser","args":{}}'            # 只释放连接，那个浏览器照常跑
 ```
 
-写进去之后两步都要过：`python ~/.agents/gongga-agents/providers/qwen.py --timeout 15` 出读数，
+写进去之后两步都要过：`uv run --no-project python ~/.agents/gongga-agents/providers/qwen.py --timeout 15` 出读数，
 `gongga-cli '{"name":"status","skill":"model_pool","args":{"provider":"<id>"}}'` 复核。
 
 四个坑，都是踩过的：
@@ -164,7 +164,7 @@ for this browser instance」——这一步 agent 不代办；勾过之后这台
 
 ```bash
 # 1) 读数本身
-python ~/.agents/gongga-agents/providers/<script>.py --timeout 10     # 直接跑，看最后一行
+uv run --no-project python ~/.agents/gongga-agents/providers/<script>.py --timeout 10     # 直接跑，看最后一行
 
 # 2) 池子怎么看它（真的会跑脚本，不是读缓存）
 gongga-cli '{"name":"status","skill":"model_pool","args":{"provider":"<id>"}}'

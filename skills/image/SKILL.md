@@ -85,7 +85,7 @@ R show '{"paths":["a.png","b.png","c.png"]}'
 
 ```bash
 # 1. 用任何方式生成一张图（这里是一个纯色方块）
-python -c "..." > /tmp/x.png     # 或者截图、导出图表
+uv run --no-project python -c "..." > /tmp/x.png     # 或者截图、导出图表
 
 # 2. 让它进到模型眼里
 R show '{"paths":["/tmp/x.png"]}'

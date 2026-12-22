@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 3 to version 4.
 
 Version 3 let a remote be a `[remotes.<name>]` table in the home's `config.toml`
@@ -10,7 +10,7 @@ lives, `~/.agents/remotes.toml`, which is not a repository.
 
 The server runs it at startup, before it opens the database:
 
-    python 3-to-4.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 3-to-4.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 It changes two files and nothing else -- the version file belongs to the server,
 which writes it only once a migrator has exited zero. Running it twice has to be a

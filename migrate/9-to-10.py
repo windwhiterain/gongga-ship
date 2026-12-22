@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 9 to version 10.
 
 Version 10 removes the Rust store-schema revision. The home's `version` file is

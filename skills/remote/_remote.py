@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """The operations behind the `remote` skill: SSH, SFTP and the runner protocol.
 
 Only Python's standard library and the local OpenSSH client are needed. No roster,

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 15 to version 16.
 
 Version 16 removes the session mode `no-del-home`: it ran a session's programs as

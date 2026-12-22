@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 14 to version 15.
 
 Version 15 renames the session modes: `work` becomes `no-del-home` and `explore`

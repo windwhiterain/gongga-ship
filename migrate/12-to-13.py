@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 12 to version 13.
 
 Version 13 drops `steps.start_seq`. A step is named by its row id: `turn` restarts

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 0 to version 1.
 
 One migrator covers one step. This one is everything version 1 needs of version
@@ -6,7 +6,7 @@ One migrator covers one step. This one is everything version 1 needs of version
 
 The server runs it at startup, before it opens the database:
 
-    python 0-to-1.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 0-to-1.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 It changes the database and nothing else -- the version file belongs to the
 server, which writes it only once a migrator has exited zero. Running it twice

@@ -65,6 +65,7 @@ import importlib.util
 import inspect
 import json
 import os
+import shutil
 import sys
 import types
 import traceback
@@ -613,8 +614,15 @@ def parse(line):
     return directory, function, args, manifest
 
 
+def python_command(*words):
+    """Argv for a Python child in the shared harness uv project."""
+    uv = os.environ.get("UV") or shutil.which("uv") or "uv"
+    project = os.path.dirname(os.path.abspath(__file__))
+    return [uv, "run", "--project", project, "python", *(str(word) for word in words)]
+
+
 def main(argv, stream=None):
-    """`python gongga_skill.py`, one JSON request on stdin: `run` as a process."""
+    """`uv run --no-project python gongga_skill.py`, one JSON request on stdin: `run` as a process."""
     if argv:
         print(
             "gongga_skill: reads one JSON request on stdin and takes no arguments",

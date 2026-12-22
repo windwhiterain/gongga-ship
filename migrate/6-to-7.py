@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 6 to version 7.
 
 Version 6 kept the whole prompt in one `system` row at seq 1 and the tool set at
@@ -9,7 +9,7 @@ as five lines and what the sender rebuilds the wire head from.
 
 The server runs this at startup, before it opens the database:
 
-    python 6-to-7.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 6-to-7.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 For each session whose head is still the single version-6 row, that row is split
 into the four text rows (the tool set at 2 is left alone), every ordinary message

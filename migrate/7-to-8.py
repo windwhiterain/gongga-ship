@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 7 to version 8.
 
 Version 7 kept the head in five rows: instructions at 1, the tool set at 2,
@@ -16,7 +16,7 @@ and the bytes of the trajectory itself.
 
 The server runs this at startup, before it opens the database:
 
-    python 7-to-8.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 7-to-8.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 What it does, per session: keeps the newest row of each head slot and deletes the
 older copies. The newest is what the last request sent, so the head in force is

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 17 to version 18.
 
 Version 18 spells an assistant message's text part `input_text` in the wire item

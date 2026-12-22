@@ -8,8 +8,8 @@ Asking a package again at request time would be a second opinion about one API, 
 functions are `async def`: the document marks them, so a reader that must not block
 on one never has to import the package to find out.
 
-    python schemas.py <skills root>            # write or refresh each package's file
-    python schemas.py --check <skills root>    # say which are stale; exit 1 if any
+    uv run --no-project python schemas.py <skills root>            # write or refresh each package's file
+    uv run --no-project python schemas.py --check <skills root>    # say which are stale; exit 1 if any
 
 `schema.json` sits beside `__init__.py`, so the file and the package it describes are
 one thing the checkout carries, and a signature that moved without its file

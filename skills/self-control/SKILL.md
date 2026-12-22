@@ -737,7 +737,7 @@ where = gongga_skill.run(SKILL_DIR, "ask", {"session": "mentor", "question": "ho
 
 ```bash
 # the same call as a process: one JSON request on the contract's stdin
-python "$GONGGA_HOME/ship/skills/harness-python/gongga_skill.py" <<'JSON'
+uv run --no-project python "$GONGGA_HOME/ship/skills/harness-python/gongga_skill.py" <<'JSON'
 {"skill": "<the directory this SKILL.md is in>", "function": "ask", "args": {"session": "mentor", "question": "how did I write the snapshot step?"}}
 JSON
 ```

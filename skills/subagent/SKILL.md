@@ -185,7 +185,7 @@ $G '{"name":"events","args":{"kind":"subscription","session":"'"$GONGGA_SESSION"
 
 ```bash
 $G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步。约定见 @skill(whiting-dev)。
-验收：cargo test -p gongga-server 绿。不要动 docs/。"}}'
+验收：mbx test -p gongga-server 绿。不要动 docs/。"}}'
 ```
 
 brief 里有引号、反引号、多行，所以用 heredoc，不要单引号。`send_message` 在**回合被接收时
@@ -239,7 +239,7 @@ $G '{"name":"del_session","args":{"id":"'"$name"'"}}'                    # 收�
 （只读打开，服务端在跑时也安全）：
 
 ```bash
-python - <<'EOF'
+uv run --no-project python - <<'EOF'
 import os, sqlite3
 home = os.environ.get("GONGGA_HOME") or "~/.gongga"
 db = sqlite3.connect(f"file:{os.path.join(os.path.expanduser(home), 'gongga.db')}?mode=ro", uri=True)

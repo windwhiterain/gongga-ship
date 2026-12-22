@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 8 to version 9.
 
 Version 7 reserved slots 1 through 5 for the head and read it by position. A
@@ -16,7 +16,7 @@ of a head that is already in the right place.
 
 The server runs this at startup, before it opens the database:
 
-    python 8-to-9.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 8-to-9.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 What it does, per session whose head is not where the reader looks:
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 5 to version 6.
 
 Version 6 reserves the first two context slots for the head: the prompt at seq
@@ -10,7 +10,7 @@ so a version 5 session has to be reshaped once to keep its head.
 
 The server runs this at startup, before it opens the database:
 
-    python 5-to-6.py --home ~/.gongga --db ~/.gongga/gongga.db
+    uv run --no-project python 5-to-6.py --home ~/.gongga --db ~/.gongga/gongga.db
 
 For each session the head is moved to slots 1 and 2, and the rows it displaced
 (the user's opening line, and any inject/tool rows before it) keep their order

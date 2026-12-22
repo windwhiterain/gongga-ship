@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 16 to version 17.
 
 Version 17 gives every scheduled job an interval. `schedules.window_ms` says how far

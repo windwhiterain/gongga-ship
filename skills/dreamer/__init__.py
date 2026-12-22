@@ -17,6 +17,8 @@ import subprocess as _subprocess
 import sys as _sys
 import typing as _typing
 
+from gongga_skill import python_command as _python_command
+
 COMMAND_VARIABLE = "GONGGA_CLI"
 LAYER = "gongga_cli.py"
 
@@ -78,7 +80,7 @@ def _command_words(cli, command):
         return [cli, command]
     layer = _layer_beside_contract()
     if layer and _os.path.isfile(layer):
-        return [_sys.executable, layer, command]
+        return _python_command(layer, command)
     return [cli, command]
 
 

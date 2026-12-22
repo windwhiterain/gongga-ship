@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Take a gongga home from version 11 to version 12.
 
 Persist the provider-affinity key on each session. Existing sessions keep the

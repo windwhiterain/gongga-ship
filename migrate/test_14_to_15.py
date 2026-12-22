@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project python
 """Tests for the version 14 -> 15 migrator.
 
 Version 15 renames the stored session modes: `work` becomes `no-del-home` and
@@ -14,6 +14,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+HARNESS = Path(__file__).resolve().parents[1] / "skills" / "harness-python"
+sys.path.insert(0, str(HARNESS))
+from gongga_skill import python_command
 
 HERE = Path(__file__).resolve().parent
 MIGRATOR = HERE / "14-to-15.py"
@@ -62,7 +66,7 @@ class FourteenToFifteen(unittest.TestCase):
 
     def run_migrator(self, home, db):
         result = subprocess.run(
-            [sys.executable, str(MIGRATOR), "--home", str(home), "--db", str(db)],
+            python_command(str(MIGRATOR), "--home", str(home), "--db", str(db)),
             capture_output=True,
             text=True,
         )
