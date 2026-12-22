@@ -23,4 +23,4 @@ description: 收到 keepalive notice 后的选择——`dream()` 复制当前会
 - 工作本身需要换一副更大的工作记忆：不要调用本包，改调 `@skill(handoff)`，并显式传 `continue = false`。
 - 接下来很长一段时间都不需要心跳提醒：用 `mute_keep_alive()`。
 
-静音只管计时器。任何发到这个会话的 `send_message`（包括你自己随后发的）都会解除静音，下一次 turn end 会重新计时。
+静音只管计时器。任何真正注入到这个会话上下文的消息（包括排队后在 step boundary 注入的 subagent 通知）都会解除静音；仅仅接受或入队不会。下一次 turn end 会重新计时。
