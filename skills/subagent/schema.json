@@ -18,7 +18,7 @@
         },
         "role": {
           "type": "string",
-          "description": "advisor, worker or explorer; with a kept subagent_config it must be stated in `roles`."
+          "description": "advisor, worker or explorer; a missing roles table uses config, or the model pool when config is absent."
         }
       }
     },

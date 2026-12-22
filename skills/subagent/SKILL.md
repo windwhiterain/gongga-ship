@@ -1,6 +1,6 @@
 ---
 name: subagent
-description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, name)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<名字>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_session --config` 把它和一张按角色的 config 表记在会话上，之后只要 `new_configured_subagent(name, role=…)`（那段用法提示是子 skill `subagent/config`）；没有这份配置时，省略 role 用自身，advisor 用 sota，worker / explorer 用 flash。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
+description: 把一块独立的工作交给另一个会话并行做——子 agent 不是一个工具，而是一个普通会话：自己的 trajectory、自己的上下文与阈值、自己的 turn。本 skill 的 `new_subagent(config, name)` 一次做完两件必须做的事：在调用者名下起一个撞不上、也不会选中别人的名字（`<父会话>/<名字>`，`new_session` 撞名就拒绝），并替调用者订阅它的 `turn_end`，所以父会话不必轮询。子会话的配置就是调用者自己那一行（`self_config()` 读回来）改几个键——想换模型就换 `model_config`——而不是重打一遍设置。派活用 `send_message`，等它用 `wait {time: …}`（工具，不是一个睡着的 shell）。用户已定好子 agent 配置时，`set_session --config` 把它和一张按角色的 config 表记在会话上，之后只要 `new_configured_subagent(name, role=…)`（那段用法提示是子 skill `subagent/config`）；`roles` 缺失时用 `config`，没有 `config` 时，省略 role 用自身，advisor 用 sota，worker / explorer 用 flash。当你要并行推进两条互不相干的实现、把大块验证/探查丢出去而不涨自己的上下文、或者要一个只读的侦察兵时读这个。
 compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/skills/harness-python` 里的 `gongga.py`，发行包自带 `gongga_types.py` 里的 SPEC 类型），以及一个读得懂 SPEC 嵌套 `SessionConfig` 的服务端
 ---
 
@@ -115,20 +115,22 @@ gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config
 `subagent/config`，想让新会话照着做就在消息里写 `@skill(subagent/config)`。
 
 `new_configured_subagent(name="worker", role=None)` 不接受 config 参数。它先读**本会话**的
-`SessionConfig.subagent_config`：有这份配置时，给了 `role`（`advisor`/`worker`/`explorer` 之一）
-就把那一条叠上去，再走 `new_subagent(config, name)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。
-不是这三个之一、或本会话没写那一个的，会被**拒绝**（拼错一个字就悄悄退回默认 config，是它不肯做的事）。
-`name` 是子会话名字的最后一段，撞了照旧加 `/2`。
+`SessionConfig.subagent_config`：`roles` 存在时，给了 `role`（`advisor`/`worker`/`explorer` 之一）
+就把那一条叠到 `config` 上，再走 `new_subagent(config, name)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。
+不是这三个之一、或 `roles` 存在却没写那一个的，会被**拒绝**（拼错一个字就悄悄退回默认 config，是它不肯做的事）。
+**整个 `roles` 表缺失时不报错**：有 `config` 就用它；`config` 也缺失时，省略 `role` 复制本会话，
+显式 `advisor` 从 `sota` 抽，`worker` / `explorer` 从 `flash` 抽。`name` 是子会话名字的最后一段，
+撞了照旧加 `/2`。
 
 ```python
 name = subagent.new_configured_subagent()                      # 有配置：config 那份；没配置：本会话自己
 name = subagent.new_configured_subagent("impl")                # -> <本会话>/impl
-name = subagent.new_configured_subagent("impl", role="worker") # 有配置：roles["worker"]；没配置：flash
-name = subagent.new_configured_subagent("review", role="advisor") # 没配置：sota
+name = subagent.new_configured_subagent("impl", role="worker") # roles 缺失：config；无 config：flash
+name = subagent.new_configured_subagent("review", role="advisor") # roles 缺失：config；无 config：sota
 ```
 
-没有 `subagent_config` 时，省略 `role` 就复制本会话自己的配置；显式 `advisor` 从 model pool 的
-`sota` 档抽一个，显式 `worker` / `explorer` 从 `flash` 档抽一个。抽签失败就是拒绝，不会悄悄
+没有可用的 `subagent_config.config` 时，省略 `role` 就复制本会话自己的配置；显式 `advisor` 从 model
+pool 的 `sota` 档抽一个，显式 `worker` / `explorer` 从 `flash` 档抽一个。抽签失败就是拒绝，不会悄悄
 退回父会话模型。这条路的用处是**少注入**：用户已经把子 agent 的配置定下来时，父会话只需要读一段
 关于 `new_configured_subagent` 用法的 prose（就是 `subagent/config`），而不必读整篇 skill、也不必
 自己挑 `model_config`。

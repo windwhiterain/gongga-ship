@@ -46,9 +46,10 @@ the field `subagent_config`, which the server knows only because this package's
 the whole point: the parent session works from a config instead of choosing one per
 child. An optional `roles` table names the children whose config the user has already
 decided: each entry overrides the config at the top-level keys it states, and
-`new_configured_subagent(name, role=...)` picks one. Without that field, no role copies
-the caller's config; `advisor` draws from `sota`, and `worker` / `explorer` from `flash`.
-The prose a configured session is pointed at is the sub-skill `subagent/config`.
+`new_configured_subagent(name, role=...)` picks one. A missing `roles` table uses
+`config` instead. Without either one, no role copies the caller's config; `advisor`
+draws from `sota`, and `worker` / `explorer` from `flash`. The prose a configured session
+is pointed at is the sub-skill `subagent/config`.
 """
 
 import json
@@ -341,16 +342,18 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
 
     Args:
         name: the segment the child's session name is built from.
-        role: advisor, worker or explorer; with a kept subagent_config it must be stated in `roles`.
+        role: advisor, worker or explorer; a missing roles table uses config, or the model
+            pool when config is absent.
 
     # Invariant
 
     No config argument: the caller names only the child's `name` segment and an
-    optional `role`. A stated `subagent_config` keeps its own meaning: a role picks
-    one of `advisor`, `worker`, `explorer` that its `roles` object states, whose keys
-    override `config`; a role the session does not state is refused.
+    optional `role`. When `subagent_config.roles` exists, a role picks one of `advisor`,
+    `worker`, `explorer` that it states, whose keys override `config`; a role that object
+    does not state is refused. When the whole `roles` table is absent, `config` is the
+    child config instead, with no error for the missing table.
 
-    Without `subagent_config`, no role copies the caller's own config. An explicit
+    Without a configured `config`, no role copies the caller's own config. An explicit
     `advisor` draws from the pool's `sota` tier, and `worker` or `explorer` draws from
     `flash`. The pool's refusal is the spawn's refusal; there is no parent-model
     fallback for a role that named a tier.
@@ -361,26 +364,24 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
     wanted = (role or "").strip()
     if wanted and wanted not in ROLES:
         _die(f"{wanted!r} is not a subagent role: the roles are {', '.join(ROLES)}")
-    if not isinstance(kept, dict):
-        config = dict(own)
+    base = kept.get("config") if isinstance(kept, dict) else None
+    config = dict(base) if isinstance(base, dict) else dict(own)
+    roles = kept.get(ROLES_KEY) if isinstance(kept, dict) else None
+    if isinstance(roles, dict):
         if wanted:
-            tier = "sota" if wanted == "advisor" else "flash"
-            config["model_config"] = _pool_config(tier)
+            if wanted not in roles:
+                _die(
+                    f"{parent} states no subagent role {wanted!r}: it states "
+                    f"{', '.join(sorted(roles)) or 'none'} of {', '.join(ROLES)}"
+                )
+            override = roles[wanted]
+            if not isinstance(override, dict):
+                _die(f"the config of role {wanted!r} is not a SessionConfig object")
+            config = {**config, **override}
         return new_subagent(config, name)
-    base = kept.get("config")
-    config = dict(base) if isinstance(base, dict) else {}
-    roles = kept.get(ROLES_KEY)
-    roles = roles if isinstance(roles, dict) else {}
-    if wanted:
-        if wanted not in roles:
-            _die(
-                f"{parent} states no subagent role {wanted!r}: it states "
-                f"{', '.join(sorted(roles)) or 'none'} of {', '.join(ROLES)}"
-            )
-        override = roles[wanted]
-        if not isinstance(override, dict):
-            _die(f"the config of role {wanted!r} is not a SessionConfig object")
-        config = {**config, **override}
+    if wanted and not isinstance(base, dict):
+        tier = "sota" if wanted == "advisor" else "flash"
+        config["model_config"] = _pool_config(tier)
     return new_subagent(config, name)
 
 
