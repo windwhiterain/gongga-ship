@@ -1,6 +1,7 @@
 """Persistent Python environment for programmatic tool calling."""
 
 import json
+import os
 
 import gongga
 
@@ -11,6 +12,9 @@ def run_code(code: str, id: str = None, wait: int = None):
         "bin": "gongga-ptc.cmd",
         "input": json.dumps({"code": code}, ensure_ascii=False),
     }
+    session = os.environ.get("GONGGA_SESSION")
+    if session:
+        arguments["session"] = session
     if id is not None:
         arguments["id"] = id
     if wait is not None:
