@@ -34,8 +34,45 @@ def skill_roots():
     return roots
 
 
+def _import_package(directory, name):
+    """Load one skill package under `name`, its directory standing on sys.path.
+
+    # Contract
+
+    A skill's `__init__` may reach its siblings by absolute name -- the package
+    runner's convention (`gongga_skill.py::package`, and self-control's own
+    docstring) -- so the directory joins `sys.path` before the package executes
+    and stays there for imports a function makes later.
+    """
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
+    spec = importlib.util.spec_from_file_location(
+        name, directory / "__init__.py", submodule_search_locations=[str(directory)]
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"no loader for {directory / '__init__.py'}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+
+
 def skill_imports():
-    """Import every skill package and return failures by skill name."""
+    """Import every skill package and return failures by skill name.
+
+    # Contract
+
+    A directory with `__init__.py` is one package, imported under its own name
+    with hyphens replaced by underscores (`web-search` -> `web_search`): a module
+    name must be an identifier while a skill name need not be. A directory
+    without one contributes its `src/` packages and top-level modules, its
+    directory on `sys.path` so absolute sibling imports resolve. A directory
+    with no Python at all is prose: nothing to import, nothing to report. The
+    first package of a name wins; a later one is left alone.
+    """
     roots = skill_roots()
     for root in roots:
         if str(root) not in sys.path:
@@ -47,25 +84,32 @@ def skill_imports():
         for directory in sorted(skills.iterdir()):
             if not directory.is_dir():
                 continue
-            names = []
-            if (directory / "__init__.py").is_file() and directory.name.isidentifier():
-                names.append(directory.name)
-            else:
-                source = directory / "src"
-                if source.is_dir():
-                    names.extend(
-                        path.name
-                        for path in sorted(source.iterdir())
-                        if path.is_dir() and (path / "__init__.py").is_file()
-                    )
-                names.extend(
-                    path.stem
-                    for path in sorted(directory.glob("*.py"))
-                    if path.stem.isidentifier() and not path.stem.startswith(("_", "test_"))
-                )
-            if not names:
-                unavailable[directory.name] = "the package directory name is not a Python identifier"
+            if (directory / "__init__.py").is_file():
+                name = directory.name.replace("-", "_")
+                if name in sys.modules:
+                    continue
+                try:
+                    _import_package(directory, name)
+                except BaseException as error:
+                    unavailable[directory.name] = f"{name}: {type(error).__name__}: {error}"
                 continue
+            names = []
+            source = directory / "src"
+            if source.is_dir():
+                names.extend(
+                    path.name
+                    for path in sorted(source.iterdir())
+                    if path.is_dir() and (path / "__init__.py").is_file()
+                )
+            names.extend(
+                path.stem
+                for path in sorted(directory.glob("*.py"))
+                if path.stem.isidentifier() and not path.stem.startswith(("_", "test_"))
+            )
+            if not names:
+                continue
+            if str(directory) not in sys.path:
+                sys.path.insert(0, str(directory))
             errors = []
             for name in dict.fromkeys(names):
                 try:
