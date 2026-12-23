@@ -9,7 +9,7 @@ and `__all__` is not consulted:
 The heavy lifting lives in the internal modules beside this file: `_client` (import the
 harness's own client from this home, SKILL.md "The Python client inside a script") and
 `ask_session`. The package runner loads a skill by executing its `__init__.py` (see
-`skills/harness-python/gongga_skill.py::package`), which keeps no `sys.modules` entry for the package:
+`skills/gongga/gongga_skill.py::package`), which keeps no `sys.modules` entry for the package:
 a relative import has no parent to resolve, so the siblings are reached by name while
 the directory stands on `sys.path`.
 

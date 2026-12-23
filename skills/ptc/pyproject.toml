@@ -6,7 +6,7 @@ requires-python = ">=3.9"
 dependencies = ["gongga"]
 
 [tool.uv.sources]
-gongga = { path = "../harness-python", editable = true }
+gongga = { path = "../gongga", editable = true }
 
 [build-system]
 requires = ["hatchling"]

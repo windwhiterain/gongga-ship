@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parents[1] / "skills" / "harness-python"
+HARNESS = Path(__file__).resolve().parents[1] / "skills" / "gongga"
 sys.path.insert(0, str(HARNESS))
 from gongga_skill import python_command
 

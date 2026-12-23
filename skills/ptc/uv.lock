@@ -5,7 +5,7 @@ requires-python = ">=3.9"
 [[package]]
 name = "gongga"
 version = "0.1.0"
-source = { editable = "../harness-python" }
+source = { editable = "../gongga" }
 
 [[package]]
 name = "gongga-ptc"
@@ -16,4 +16,4 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "gongga", editable = "../harness-python" }]
+requires-dist = [{ name = "gongga", editable = "../gongga" }]
