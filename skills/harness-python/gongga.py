@@ -30,7 +30,7 @@ package skill calls them the same way:
 
 A skill's function is a call with `skill` set -- SPEC's `Cmd := {name, args, skill}`:
 
-    server.call("show", skill="image", paths=["shot.png"])  # one function of a package
+    server.call("show", skill="multimodal", paths=["shot.png"])  # one function of a package
     server.read(path="SPEC.md")                             # the row carries its skill
 """
 

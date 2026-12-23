@@ -670,7 +670,7 @@ type = "Cmd"
 required = true
 positional = 1
 hint = "json"
-sentence = '''The command and its arguments: `{"name": "ls_channel", "args": {"path": "/"}}`. `args` is that command's own, its names and which are required taught by the `gongga` skill; omitted, the command takes none. `skill` names a skill whose function `name` is -- `{"name": "show", "skill": "image", "args": {"paths": ["shot.png"]}}` -- and is omitted for a command the server answers itself.'''
+sentence = '''The command and its arguments: `{"name": "ls_channel", "args": {"path": "/"}}`. `args` is that command's own, its names and which are required taught by the `gongga` skill; omitted, the command takes none. `skill` names a skill whose function `name` is -- `{"name": "show", "skill": "multimodal", "args": {"paths": ["shot.png"]}}` -- and is omitted for a command the server answers itself.'''
 
 # SPEC's channel commands, offered as tools: the model lists and ends channels by
 # name. The session is the call's own; the command layer fills it.

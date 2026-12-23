@@ -264,7 +264,7 @@ its skill already, and `call` takes `skill` for one it did not.
 ```python
 server.ls_skill(path="harness", session="main")
 server.new_subagent(config=self_config(), role="impl")          # the row carries its skill
-server.call("show", skill="image", paths=["shot.png"])          # or state it
+server.call("show", skill="multimodal", paths=["shot.png"])          # or state it
 ```
 
 ## References

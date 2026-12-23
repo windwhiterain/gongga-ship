@@ -883,7 +883,7 @@ The same call by catalog method raises on a refusal instead of returning a faile
 ```python
 with gongga.connect() as server:
     server.get_trajectory(session="mentor", range="-1:-1", replay="true")
-    server.call("show", skill="image", paths=["shot.png"]).raise_for_status()
+    server.call("show", skill="multimodal", paths=["shot.png"]).raise_for_status()
 ```
 
 | what you get | what it is |
