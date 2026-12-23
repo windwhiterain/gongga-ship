@@ -137,7 +137,10 @@
 # `attachments` with an explicit modality, and `22-to-23.py` rewrites old rows. A
 # protocol-39 build still requires `image_refusal` and reads `images`, so it must
 # keep the last content that speaks 39.
-protocol = 40
+# 41: `exec` gains startup-only `persistent`, and a non-persistent channel ends on
+# its first successful `until` match. A protocol-40 build accepts the argument but
+# does not honor it, so it must keep the last content that speaks 40.
+protocol = 41
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

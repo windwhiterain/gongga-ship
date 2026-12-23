@@ -540,7 +540,7 @@ offered = true
 # enough for a program to say its first line) and returns whatever the program has said
 # by then. A read gives up only at the program's end or at the text
 # `[channel.<name>]` ends a reply with.
-summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. Long output is capped, the whole of it kept in a file the answer names.'''
+summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. Long output is capped, the whole of it kept in a file the answer names.'''
 
 [[tool.exec.parameters]]
 name = "bin"
@@ -557,7 +557,12 @@ sentence = '''Its words, one per element: the program's arguments, or the `gongg
 [[tool.exec.parameters]]
 name = "input"
 type = "optional[str]"
-sentence = '''One line to write to the program, through the spelling `[channel.<name>]` gives.'''
+sentence = '''Text written to the program's stdin. It may contain newlines: start `bash -s` (or `python -`) and put the script here instead of putting code in `args`. A `[channel.<name>]` row decides the framing.'''
+
+[[tool.exec.parameters]]
+name = "persistent"
+type = "bool"
+sentence = '''Read only when this call starts a channel. `true` keeps the channel after its first successful `until` match so later calls can write more `input`; without it the first match ends the channel. Timeout, cancellation and an arriving message never end it. An existing channel keeps the value it was started with.'''
 
 [[tool.exec.parameters]]
 name = "id"

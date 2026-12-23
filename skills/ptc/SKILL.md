@@ -13,8 +13,9 @@ summary; this file is the machinery behind it.
 `ptc` tool → `run_code` command → `exec` on the `ptc` channel. `run_code`
 (`__init__.py`) is a thin wrapper: it calls
 `gongga.connect().call("exec", bin="gongga-ptc.cmd", input=json({"code": code}),
-id=..., wait=..., session=...)`. So a cell is one JSON-framed write to the channel,
-and reading/polling is the ordinary `exec(id=...)` — there is no second read verb.
+persistent=True, id=..., wait=..., session=...)`. So a cell is one JSON-framed
+write to the channel, and reading/polling is the ordinary `exec(id=...)` — there is no
+second read verb.
 
 ## The channel
 

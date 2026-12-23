@@ -11,6 +11,7 @@ def run_code(code: str, id: str = None, wait: int = None):
     arguments = {
         "bin": "gongga-ptc.cmd",
         "input": json.dumps({"code": code}, ensure_ascii=False),
+        "persistent": True,
     }
     session = os.environ.get("GONGGA_SESSION")
     if session:
