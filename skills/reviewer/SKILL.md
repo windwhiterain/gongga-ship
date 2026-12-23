@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: 当一个会话的 turn 结束、需要有人核对这轮做得对不对时，由 `review` 函数把它的 answer 交给一个叫 `@reviewer` 的子 agent 来审。本 skill 的正文就是那个 reviewer 的职责说明：它在首次被创建时随第一条消息注入（`@skill(reviewer)`），之后每次审查只送 answer。reviewer 只报告、不改代码，核对三件事——改动是否符合 SPEC 的 Invariant、设计是否符合 SPEC 的精神、算法复杂度是否可接受（优先 O(1)，至少 O(log n)，不要 O(n)）。会话用 `set_session --config '{"reviewer_config": {"auto": true, "config": {…}}}'` 打开自动审查：`auto` 为 true 时服务端按本 skill 声明的订阅，在 `all` 模式下每个 `done` 的 turn 结束自动调 `review(answer)`；`config` 是 reviewer 子 agent 起步的 SessionConfig。用户也可以手动 `review()`（或 `review(answer=…)`）触发一次。当你就是那个被派来审查的 `@reviewer` 会话时读这个。
-compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/skills/harness-python` 里的 `gongga.py`），以及 beside 的 `subagent` skill（建子 agent 与读配置都复用它）
+compatibility: 需要 Python 3、本 home 的 Python 客户端（`$GONGGA_SKILL_LIB` 或 `$GONGGA_HOME/ship/skills/gongga` 里的 `gongga.py`），以及 beside 的 `subagent` skill（建子 agent 与读配置都复用它）
 ---
 
 # reviewer

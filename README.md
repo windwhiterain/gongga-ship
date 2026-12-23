@@ -15,10 +15,10 @@ change never moves what it installs, and a wording fix here never needs a new bu
 | `config/config.toml` | `<home>/config.toml` | one harness home |
 | `skills/<name>` | `<home>/skills/<name>` | one harness home |
 
-The `harness-python` skill is the shared **uv project** for the contract, client,
+The `gongga` skill is the shared **uv project** for the contract, client,
 CLI, path space, protocol types, and schema publisher. The `file` skill has its
 own **uv project** for tree-sitter. A target skill with a `pyproject.toml` runs
-in that project; a skill without one falls back to `harness-python`. There is
+in that project; a skill without one falls back to `gongga`. There is
 no Python tree outside a skill. The machine's skills are not installed from
 here at all -- they are the community clone's, which `agents::link_skills`
 links into `~/.agents/skills`. See `## Two buckets` below.

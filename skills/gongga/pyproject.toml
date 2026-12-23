@@ -1,9 +1,12 @@
 [project]
 name = "gongga"
 version = "0.1.0"
-description = "The Python runtime shared by gongga skills"
+description = "The Gongga client, skill contract, and shared Python runtime"
 requires-python = ">=3.9"
 dependencies = []
+
+[dependency-groups]
+dev = ["ty==0.0.56"]
 
 [build-system]
 requires = ["hatchling"]

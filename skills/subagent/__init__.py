@@ -64,6 +64,9 @@ import typing
 # skill reads are one shape.
 import gongga_types
 
+if typing.TYPE_CHECKING:
+    import gongga
+
 #: The one connection this run talks through, dialled on first use (`_connection`).
 _CONNECTION = None
 
@@ -87,17 +90,16 @@ def _library():
     # Invariant
 
     The module beside *this* home, never an installed copy elsewhere: the client
-    and the server it dials are one build, and the server is what wrote it. Two
-    places name that directory, and a skill gets one of them from whatever started
-    it -- `GONGGA_SKILL_LIB` from a skill runner, `GONGGA_HOME` from a shell the
-    server started.
+    and the content are installed together, and the server exports the connection
+    facts it uses. `GONGGA_SKILL_LIB` names it from a skill runner; a shell the
+    server started has only `GONGGA_HOME` and finds the same `gongga` skill.
     """
     for directory in (
         os.environ.get("GONGGA_SKILL_LIB"),
         # The content's Python surface is the checkout's, in place: protocol 12 moved it
         # out of a home's `lib`, which an older build used to copy. Same lookup as
         # `gongga/_client.py`, the one other reader of this directory.
-        os.path.join(os.environ.get("GONGGA_HOME") or "", "ship", "python"),
+        os.path.join(os.environ.get("GONGGA_HOME") or "", "ship", "skills", "gongga"),
     ):
         if directory and os.path.isfile(os.path.join(directory, "gongga.py")):
             return directory
