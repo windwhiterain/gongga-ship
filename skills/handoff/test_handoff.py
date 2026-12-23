@@ -464,6 +464,8 @@ def test_a_bad_copy_rolls_everything_back():
             """insert into sessions (name, session_key, status, model_name, model, cwd, created_at, updated_at)
                 values ('main/m1/2', 'key-main/m1/2', 'idle', 'm1', 'p/m1', 'C:/work', 0, 0)"""
         ).lastrowid
+        if target is None:
+            raise RuntimeError("the tampered session insert produced no id")
         h.c.commit()
         mid = target
         sid = h.c.execute("select id from sessions where name='main'").fetchone()["id"]
