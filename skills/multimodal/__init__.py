@@ -1,0 +1,162 @@
+"""Print media files so the harness attaches them to this turn.
+
+The harness scans a skill answer for `@multimodal(<path>)`, copies each named file
+into the home, and projects it into the provider face the model uses. This package
+only prints references to files whose bytes identify supported media; it never
+uploads or base64-encodes them.
+
+    show(paths, check=False)        # a list of paths, one reference line each
+
+A path this call cannot show is reported on stderr, beside the answer rather than
+inside it: prose among references is prose the harness would try to parse.
+"""
+
+import os as _os
+import typing
+import sys as _sys
+
+import gongga_space
+
+
+def _die(message):
+    """A refusal, in the shape a caller can catch and a package runner can print."""
+    raise RuntimeError(message)
+
+
+def _note(message):
+    """A path this call cannot show, said where the harness prints it beside the answer."""
+    print(f"multimodal: {message}", file=_sys.stderr)
+
+
+def _media_type(head):
+    """The media type and modality stated by the file header.
+
+    # Invariant
+
+    The extension is never evidence. The server repeats detection on the whole
+    file and keeps its stricter image checks; this is the skill-side refusal for
+    names that are not media at all.
+    """
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png", "image"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg", "image"
+    if head.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif", "image"
+    if head.startswith(b"BM"):
+        return "image/bmp", "image"
+    if len(head) >= 12 and head.startswith(b"RIFF") and head[8:12] == b"WEBP":
+        return "image/webp", "image"
+    if len(head) >= 12 and head[4:8] == b"ftyp":
+        return ("video/quicktime" if head[8:12] == b"qt  " else "video/mp4"), "video"
+    if head.startswith(b"\x1aE\xdf\xa3"):
+        return ("video/webm" if b"webm" in head else "video/x-matroska"), "video"
+    if len(head) >= 12 and head.startswith(b"RIFF") and head[8:12] == b"AVI ":
+        return "video/x-msvideo", "video"
+    if len(head) >= 12 and head.startswith(b"RIFF") and head[8:12] == b"WAVE":
+        return "audio/wav", "audio"
+    if head.startswith(b"ID3") or (
+        len(head) >= 2 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0
+    ):
+        return "audio/mpeg", "audio"
+    if head.startswith(b"fLaC"):
+        return "audio/flac", "audio"
+    if head.startswith(b"OggS"):
+        return "audio/ogg", "audio"
+    return None
+
+
+def _reference(path, session_space):
+    """A local media file as a message in this session must spell it.
+
+    # Invariant
+
+    Bare here, where a bare path is this machine's; `remote://local/` in a session
+    standing on a peer, where a bare path would be read on that peer. See
+    `docs/notes/server-multimodal.md`.
+    """
+    return f"remote://local/{path}" if session_space.name else path
+
+
+def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
+    r"""One `@multimodal(<path>)` line per readable media file in `paths`.
+
+    Args:
+        paths: the media files to name, each stating its machine like every other path.
+        check: say what each file is instead of printing its reference.
+        cwd: the directory a relative name stands in, and the machine it names.
+
+    # Invariant
+
+    One path rule with `read`/`write`/`edit` (`gongga_space.space_for`): a name that
+    carries `remote://` names the machine the bytes are on, else a `cwd` that carries one
+    does, else the session's own. `cwd` is also the directory a relative name is joined
+    against, so a `cwd` on a peer reads a relative name there. A file a peer holds travels
+    as `@multimodal(remote://<name>/<path>)`, which the harness fetches there; one this
+    machine holds, in a session standing here, as `@multimodal(<path>)`. A session standing
+    on a peer states the machine even for a file here (`remote://local/`), because a bare
+    path is read where that session stands. A path is printed whole inside the
+    parentheses, and the parser counts them, so an unbalanced parenthesis is refused.
+    """
+    if not isinstance(paths, list) or not all(isinstance(item, str) for item in paths):
+        _die('paths is a list of path strings, e.g. ["C:/media/clip.mp4"]')
+    if not paths:
+        _die("name at least one media file")
+    session_space, _ = gongga_space.space_for(cwd=cwd)
+    lines = []
+    for given in paths:
+        try:
+            space, directory = gongga_space.space_for(cwd=cwd, path=given)
+        except gongga_space.SpaceError as refused:
+            _die(str(refused))
+        stated, plain = gongga_space.machine_of(given)
+        # A path this machine holds is this machine's, whatever session asked: a caller's
+        # own file is here, and a reference naming the peer for it is one nothing can
+        # read there. Only a path the call did not place, and that is here, is re-homed.
+        if stated is None and space.name and _os.path.exists(plain) and _os.path.isabs(plain):
+            space = gongga_space.Space.named(None)
+        path = space.resolve(plain, directory)
+        if not space.is_local:
+            if check:
+                lines.append(f"{given}: on remote {space.name}, as {path}")
+                continue
+            if path.count("(") != path.count(")"):
+                _note(
+                    f"{given}: the path has an unbalanced parenthesis, and an @multimodal(...) "
+                    f"reference is read by counting them -- copy it under another name first"
+                )
+                continue
+            lines.append(f"@multimodal(remote://{space.name}/{path})")
+            continue
+        try:
+            with open(path, "rb") as handle:
+                head = handle.read(32)
+            size = _os.path.getsize(path)
+        except OSError as error:
+            _note(f"cannot read {given}: {error}")
+            continue
+        if size == 0:
+            _note(f"cannot read {given}: the file is empty")
+            continue
+        found = _media_type(head)
+        if found is None:
+            _note(
+                f"{given} is not supported image, video or audio media; its header does not "
+                f"identify a supported container (first bytes: {head[:8]!r})"
+            )
+            continue
+        media, modality = found
+        if check:
+            lines.append(f"{given}: {modality}, {media}, {size} bytes")
+            continue
+        if path.count("(") != path.count(")"):
+            _note(
+                f"{given}: the path has an unbalanced parenthesis, and an @multimodal(...) "
+                f"reference is read by counting them -- copy it under another name first"
+            )
+            continue
+        lines.append(f"@multimodal({_reference(path, session_space)})")
+
+    if not lines:
+        _die("no media was shown: every path was refused, and stderr says why")
+    return "\n".join(lines)

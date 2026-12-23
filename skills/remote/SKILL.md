@@ -182,7 +182,7 @@ on the peer is how the peer's files are read and edited.
 - A channel is named by its `id`, not by a machine: `exec` reads the output nobody has
   read yet, `ls_channel` lists the live ones, `del_channel` ends one. The answer says
   which machine holds it; a session with a remote has its default channel on the peer.
-- A reference is read on the machine that printed it, so `@image(...)` and `@file(...)`
+- A reference is read on the machine that printed it, so `@multimodal(...)` and `@file(...)`
   in an `exec` result on the peer are the peer's, and the same reference in a result on
   this machine is this machine's. The prompt's index reads the peer's `AGENTS.md`.
 

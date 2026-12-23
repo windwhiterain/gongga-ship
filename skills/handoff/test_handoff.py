@@ -298,7 +298,7 @@ def test_handoff_moves_every_row_then_empties():
         source = trajectory(
             ("text", {"role": "user", "text": "改服务端"}),
             ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"mbx test\"}"}),
-            ("tool_result", {"call_id": "c1", "output": "407 passed", "images": []}),
+            ("tool_result", {"call_id": "c1", "output": "407 passed", "attachments": []}),
             ("text", {"role": "assistant", "text": "绿了"}),
         )
         for kind, payload in source:
@@ -498,7 +498,7 @@ def test_read_shows_every_row_that_is_actually_sent():
         sid = h.session("main")
         h.add(sid, "text", {"role": "user", "text": "第一句"})
         h.add(sid, "tool_call", {"call_id": "c", "name": "bash", "arguments": "{}"})
-        h.add(sid, "tool_result", {"call_id": "c", "output": "ok", "images": []})
+        h.add(sid, "tool_result", {"call_id": "c", "output": "ok", "attachments": []})
         h.add(sid, "text", {"role": "assistant", "text": "第二句"})
 
         out = json.loads(run(h, "read").stdout)

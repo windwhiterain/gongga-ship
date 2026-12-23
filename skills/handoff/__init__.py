@@ -601,7 +601,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool)
                             "output": output,
                         }
                     ),
-                    _json.dumps({"call_id": call_id, "images": [], "output": output}),
+                    _json.dumps({"call_id": call_id, "attachments": [], "output": output}),
                     call_id,
                     now,
                 ),

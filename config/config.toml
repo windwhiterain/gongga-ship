@@ -287,10 +287,10 @@ things that has changed since your read.
 
 {{revisions}}'''
 
-# Why an image cannot be sent to this model, in the roster's own words.
+# Why an attachment's modality cannot be sent to this model, in the roster's own words.
 # Placeholders: {{model}}, {{modalities}}
-image_refusal = '''
-this model cannot look at images: the roster lists modalities = [{{modalities}}] for {{model}}, with no "image" in it. Use a model whose roster entry includes "image" (a `set_session` Cmd with `"model":"<provider>/<model name>"`), or leave the image out.'''
+modality_refusal = '''
+this model cannot take this attachment: the roster lists modalities = [{{modalities}}] for {{model}}, and the attachment's modality is not in that list. Use a model whose roster entry includes that modality (a `set_session` Cmd with `"model":"<provider>/<model name>"`), use a provider face that carries it, or leave the attachment out.'''
 
 # What a call answers when its output is over the cap: no part of the output, the
 # length it was, the cap it broke, and the file the whole of it was written to.

@@ -1,0 +1,85 @@
+---
+name: multimodal
+description: Attach image, video or audio files to the model's turn. Call this skill's `show(paths, check=false)` to print `@multimodal(<path>)` references; the harness copies the bytes and projects them into the provider API the model uses. Use it when the model must inspect pixels, frames or sound, not when a text `read` is enough. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
+compatibility: Needs Python 3
+---
+
+# Attach media
+
+The harness scans tool output for `@multimodal(<path>)`. It reads the file on the
+machine the path names, keeps an immutable copy in the home, and sends the copy in
+the modality and content-part shape the selected provider face supports.
+
+**Write `@multimodal(<path>)`.** A bare `@C:\...\clip.mp4` is not a reference and is
+silently left as text. Do not paste base64 into a tool answer.
+
+This skill is a Python package. A call is a function name and JSON arguments:
+
+```
+show     # paths is a list of files; one @multimodal(...) line per readable file
+```
+
+```bash
+# `session` is supplied by the harness; these are show's own arguments.
+R() { gongga-cli "{\"name\":\"$1\",\"skill\":\"multimodal\",\"args\":$2}"; }
+R show '{"paths":["/path/to/shot.png"]}'
+R show '{"paths":["clip.mp4","voice.wav"],"check":true}'
+```
+
+Relative paths use the call's `cwd`, or the session directory when it is omitted.
+`check=true` reports the detected modality, MIME type and byte size without printing
+a reference.
+
+## Remote paths
+
+When the session stands on a peer, `show` does not read the file locally. It resolves
+the name in that session's path space and prints, for example:
+
+```
+@multimodal(remote://build//home/build/shot.png)
+```
+
+The harness fetches the bytes on `build`. A file on this machine, named from a session
+standing on a peer, is written `@multimodal(remote://local/C:/path/to/file)`. The
+machine prefix is part of the path, not an extra argument. Parentheses in a path are
+counted as a group; an unbalanced path is refused rather than printed as a broken
+reference.
+
+## What is accepted
+
+The bytes decide, never the extension:
+
+- images: PNG, JPEG, GIF, WebP and BMP, with the server's structural image checks;
+- video: MP4, QuickTime, WebM, Matroska and AVI containers;
+- audio: WAV, MP3, FLAC and Ogg containers.
+
+A missing, unreadable, empty or unrecognized file is reported on stderr and gets no
+reference. The server remains the authority on the whole file: a truncated image that
+passes this skill's header check is still refused when the message or tool result is
+expanded.
+
+## How the provider receives it
+
+| Provider face | Image | Audio | Video |
+| --- | --- | --- | --- |
+| OpenAI Responses | `input_image`, file id or inline | `input_audio` for WAV or MP3 | explicit text notice; this face has no video input part |
+| Chat Completions | `image_url` | `input_audio` for WAV or MP3 | `video_url` |
+| Anthropic Messages | `image` base64 | explicit text notice | explicit text notice |
+
+The roster's `modalities` decides whether the model accepts the file's modality. An
+explicit list without that modality refuses the attachment before it is copied; an
+omitted list means the roster has no opinion. A face that has no part for a modality
+keeps a sentence naming the file instead of sending a field the provider never
+promised to read.
+
+Files API upload is used where the provider face accepts a file id. If upload fails,
+the saved image bytes go inline. Audio and video use the inline shape their selected
+face defines. The transcript records the home's copy id, never a provider file id, so
+an expired provider upload can be created again without changing what the row says.
+
+## Verify delivery
+
+Printing a reference is not proof that the model received it. Ask a question about the
+image, a frame or the sound in the next turn. A capability refusal, unsupported
+provider-face projection or upload failure is reported by the harness rather than
+silently treated as successful delivery.

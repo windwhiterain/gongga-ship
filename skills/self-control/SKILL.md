@@ -87,7 +87,7 @@ are named by paths: `work/a` is under `work`, and `workab` is not. An empty path
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `message` | named (`--message`) | yes | the text, with `@file(...)`, `@image(...)`, `@skill(...)` resolved once before it is stored |
+| `message` | named (`--message`) | yes | the text, with `@file(...)`, `@multimodal(...)`, `@skill(...)` resolved once before it is stored |
 | `session` | named (`--session`), kind `session` | yes | the target; there is no implicit default, not even the caller |
 
 A free session starts a turn now (`message accepted by <name>`). A session already

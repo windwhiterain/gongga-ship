@@ -5,11 +5,11 @@
       "properties": {
         "paths": {
           "type": "array",
-          "description": "the pictures to name, each stating its machine like every other path."
+          "description": "the media files to name, each stating its machine like every other path."
         },
         "check": {
           "type": "boolean",
-          "description": "say what each picture is instead of printing its reference."
+          "description": "say what each file is instead of printing its reference."
         },
         "cwd": {
           "type": "string",
