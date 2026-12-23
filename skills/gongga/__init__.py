@@ -18,12 +18,45 @@ functions: SKILL.md is the manual, and the commands themselves are called throug
 `gongga-cli` or the home's Python client.
 """
 
+import importlib.util as _importlib_util
 import os as _os
 import sys as _sys
 
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
-
 _sys.path.insert(0, _HERE)
+
+# The runtime is a sibling module, while this directory is also importable as the
+# `gongga` package. Load it under a private name so `import gongga` keeps working
+# from both a skill runner and PTC.
+_spec = _importlib_util.spec_from_file_location(
+    f"{__name__}._runtime", _os.path.join(_HERE, "gongga.py")
+)
+if _spec is None or _spec.loader is None:
+    raise ImportError(f"no loader for {_os.path.join(_HERE, 'gongga.py')}")
+_runtime = _importlib_util.module_from_spec(_spec)
+_spec.loader.exec_module(_runtime)
+
+
+def __getattr__(name):
+    """Delegate the Python client API without publishing it as skill functions."""
+    if name.startswith("_"):
+        raise AttributeError(name)
+    try:
+        return getattr(_runtime, name)
+    except AttributeError:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
+
+
+def __dir__():
+    return sorted(set(globals()) | set(dir(_runtime)))
+
+
+# Invariant
+#
+# `gongga_skill.functions` reads `vars(module)`, not `__getattr__`: only `ask` is a
+# public callable here, while `connect`, `Client`, `Reply` and the SPEC types stay
+# available to Python imports.
+
 try:
     import ask_session as _ask_session
 finally:

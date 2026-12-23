@@ -874,7 +874,9 @@ are imported by skill code, the command-line shim, the package runner, and PTC:
 
 A target skill with its own `pyproject.toml` runs in that skill's uv environment.
 The runner points `GONGGA_SKILL_LIB` here; a skill without a project uses this
-project as its fallback.
+project as its fallback. When the skills root is on `sys.path`, `import gongga`
+loads this package: `__init__.py` delegates the client attributes to `gongga.py`
+through `__getattr__`, while skill discovery still publishes only `ask`.
 
 ## The Python client inside a script
 
