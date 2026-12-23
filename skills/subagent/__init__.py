@@ -474,3 +474,7 @@ def new_subagent(config: dict, name: str = "worker"):
         print(f"new_subagent: {said}", file=sys.stderr)
         return child
     _die(f"gave up after {ATTEMPTS} names under {parent}/{segment}: nothing was created")
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'self_config': False}

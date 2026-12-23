@@ -15,7 +15,8 @@
           "type": "boolean",
           "description": "flatten each message to one line, which is what choosing a cut wants."
         }
-      }
+      },
+      "harness_control": false
     },
     "handoff": {
       "type": "object",
@@ -36,7 +37,8 @@
       "required": [
         "note",
         "continue"
-      ]
+      ],
+      "harness_control": true
     }
   }
 }

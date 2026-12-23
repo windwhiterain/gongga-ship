@@ -180,3 +180,7 @@ def dream() -> str:
         ensure_ascii=False,
         indent=2,
     )
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'mute_keep_alive': False, 'dream': False}

@@ -42,6 +42,9 @@ SUBSCRIPTIONS = "subscriptions"
 #: once per function so a schema reader knows without importing the package.
 ASYNC = "async"
 
+#: The member that marks a function's harness-control requirement.
+HARNESS_CONTROL = "harness_control"
+
 
 def document(directory):
     """What one package's functions take, keyed by function name.
@@ -55,6 +58,7 @@ def document(directory):
     """
     answer = gongga_skill.manifest(directory)
     asynchronous = answer.get(ASYNC) or {}
+    control = answer.get(HARNESS_CONTROL) or {}
     functions = {}
     for name, arguments in answer[FUNCTIONS].items():
         properties = {}
@@ -79,6 +83,7 @@ def document(directory):
             function["required"] = required
         if asynchronous.get(name):
             function[ASYNC] = True
+        function[HARNESS_CONTROL] = control.get(name, True)
         functions[name] = function
     document = {FUNCTIONS: functions}
     # What the package adds to a session's own config: the server reads this member

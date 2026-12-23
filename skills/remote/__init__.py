@@ -231,3 +231,7 @@ def remove(
         identity=identity,
         remotes=remotes,
     )
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'check': False, 'verify': False, 'list_remotes': False}

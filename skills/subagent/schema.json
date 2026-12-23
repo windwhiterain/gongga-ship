@@ -7,7 +7,8 @@
           "type": "string",
           "description": "the session whose row to read; omitted, this shell's own."
         }
-      }
+      },
+      "harness_control": false
     },
     "new_configured_subagent": {
       "type": "object",
@@ -20,7 +21,8 @@
           "type": "string",
           "description": "advisor, worker or explorer; a missing roles table uses config, or the model pool when config is absent."
         }
-      }
+      },
+      "harness_control": true
     },
     "new_subagent": {
       "type": "object",
@@ -36,7 +38,8 @@
       },
       "required": [
         "config"
-      ]
+      ],
+      "harness_control": true
     }
   },
   "session_config": {

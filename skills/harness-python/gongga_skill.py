@@ -248,6 +248,10 @@ SESSION_CONFIG = "SESSION_CONFIG"
 #: template naming the event, the function, and the config field that enables it.
 SUBSCRIPTIONS = "SUBSCRIPTIONS"
 
+#: The module-level name a package declares per-function harness-control requirements
+#: under: `HARNESS_CONTROL = {"read": False}`. Omitted functions require control.
+HARNESS_CONTROL = "HARNESS_CONTROL"
+
 
 def value_schema(annotation, defs, declared):
     """The JSON Schema one annotation names, named object types left as `$ref`.
@@ -469,6 +473,19 @@ def manifest(directory):
     if module is None:
         raise Refused(f"{directory} is not a Python package: no {PACKAGE}")
     published = functions(module)
+    declared = getattr(module, HARNESS_CONTROL, {})
+    if declared is None:
+        declared = {}
+    if not isinstance(declared, dict):
+        raise Refused(
+            f"{HARNESS_CONTROL} is a mapping of function name to bool, not "
+            f"{type(declared).__name__}"
+        )
+    for name, required in declared.items():
+        if name not in published:
+            raise Refused(f"{HARNESS_CONTROL} names unknown function {name!r}")
+        if not isinstance(required, bool):
+            raise Refused(f"{HARNESS_CONTROL}.{name} must be bool, not {type(required).__name__}")
     return {
         "functions": {
             name: parameters(entry) for name, entry in published.items()
@@ -477,6 +494,9 @@ def manifest(directory):
             name: True
             for name, entry in published.items()
             if inspect.iscoroutinefunction(entry)
+        },
+        "harness_control": {
+            name: declared.get(name, True) for name in published
         },
     }
 

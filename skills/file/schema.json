@@ -22,7 +22,8 @@
       },
       "required": [
         "path"
-      ]
+      ],
+      "harness_control": false
     },
     "write": {
       "type": "object",
@@ -39,7 +40,8 @@
       "required": [
         "path",
         "content"
-      ]
+      ],
+      "harness_control": true
     },
     "edit": {
       "type": "object",
@@ -63,7 +65,8 @@
       "required": [
         "path",
         "edits"
-      ]
+      ],
+      "harness_control": true
     }
   }
 }
