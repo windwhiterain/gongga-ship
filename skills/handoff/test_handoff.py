@@ -25,7 +25,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HARNESS = os.path.abspath(os.path.join(HERE, "..", "gongga"))
 sys.path.insert(0, HARNESS)
-from gongga_skill import python_command
+from gongga_skill import python_command  # noqa: E402
 
 #: The package contract: a skill is asked one JSON request on its stdin.
 CONTRACT = os.path.join(HERE, "..", "gongga", "gongga_skill.py")
@@ -273,7 +273,7 @@ def test_guards():
         p = run(h, "handoff", mentor="unknown/m", note="note", session="unknown", **{"continue": True})
         assert p.returncode != 0 and "no session named" in p.stderr, p.stderr
 
-        empty = h.session("empty")
+        h.session("empty")
         p = run(h, "handoff", mentor="empty/m", note="note", session="empty", **{"continue": True})
         assert p.returncode != 0 and "no trajectory" in p.stderr, p.stderr
 

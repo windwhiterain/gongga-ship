@@ -17,7 +17,7 @@ from pathlib import Path
 
 HARNESS = Path(__file__).resolve().parents[1] / "skills" / "gongga"
 sys.path.insert(0, str(HARNESS))
-from gongga_skill import python_command
+from gongga_skill import python_command  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 MIGRATOR = HERE / "14-to-15.py"

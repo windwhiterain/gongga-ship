@@ -64,6 +64,9 @@ import typing
 # skill reads are one shape.
 import gongga_types
 
+if typing.TYPE_CHECKING:
+    import gongga
+
 #: The one connection this run talks through, dialled on first use (`_connection`).
 _CONNECTION = None
 
