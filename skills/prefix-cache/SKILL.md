@@ -55,7 +55,7 @@ index，也不会追加新 prompt 行——index 里永远是第一句话那一�
 | `看下@file(plan.md)这个文件` | 认：`@` 不必在词首，值也不必停在空格上 |
 | `@file(docs/my plan.md)` | 认：值里有空格，中间不用加引号 |
 | `@file(notes/a (1) b.md)` | 认：括号成对计数 |
-| `@skill(self-control)` | 认 |
+| `@skill(gongga)` | 认 |
 | `@file` / `@file(plan.md` | **不认**：没有配对的 `(` 与 `)`，就只是一段文字 |
 | `@File(plan.md)` | **不认**：前缀大小写敏感 |
 

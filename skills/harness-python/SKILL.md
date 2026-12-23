@@ -7,7 +7,8 @@ description: Internal Python runtime shared by harness skills — the package co
 
 This skill owns the Python modules every package skill shares. It has no public
 functions: `gongga_skill.py` loads the target skill by path and calls the
-function named by the request.
+function named by the request. The agent-facing manual for these modules and
+the server commands they reach is `@skill(gongga)`.
 
 A skill with its own `pyproject.toml` runs in that skill's uv environment. The
 runner points `GONGGA_SKILL_LIB` here, so imports such as `gongga`,

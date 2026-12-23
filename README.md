@@ -41,7 +41,7 @@ safe to be a merge target at all.
 
 A harness skill speaks about *this server*: `handoff` hands the current trajectory to a
 mentor session and continues from a note, `image` uses the harness's own
-attachment channel, `self-control` governs the turn, `subagent` hands work to
+attachment channel, `gongga` is the agent-facing control interface, `subagent` hands work to
 another session. Those belong to a home, because a home is the thing they act
 on -- and because two harnesses of different versions on one machine should not
 be reading one copy.

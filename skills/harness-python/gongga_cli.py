@@ -5,11 +5,12 @@
 SPEC's `Cmd := {name: str, args: dict[str, any], skill: Skill = none}`: the rpc layer
 sends one server Cmd, checked under the server's schema, and prints what came back.
 `skill` names the skill whose function `name` is; omitted, the command is the server's
-own. There is no
-command-line flag parsing and no client command here: `set_sticky`, `set_render`,
-`connect_server`, `serve` are the client's own (SPEC `## Client Cmd`), not a server's
-answer. The server is the environment's (`GONGGA_HOME` / `GONGGA_SERVER` /
-`GONGGA_KEY`), or the global `--home` / `--server` / `--key` flags ahead of the JSON.
+own. There is no command-specific flag parsing and no client command here:
+`set_sticky`, `set_render`, `connect_server`, `serve` are the client's own (SPEC
+`## Client Cmd`), not a server's
+answer. The server is the environment's (`GONGGA_HOME` / `GONGGA_HTTP` /
+`GONGGA_KEY`), or the global `--home` / `--server` / `--key` flags ahead of the JSON;
+`--server` states the `host:port` endpoint as `GONGGA_HTTP`.
 
 A Cmd whose `skill` is set may name an `async def` function: the server refuses
 those -- a command answers now -- and names this door, because the channel whose
@@ -38,7 +39,7 @@ import gongga
 import gongga_skill
 
 
-GLOBALS = {"--home": "GONGGA_HOME", "--server": "GONGGA_SERVER", "--key": "GONGGA_KEY"}
+GLOBALS = {"--home": "GONGGA_HOME", "--server": "GONGGA_HTTP", "--key": "GONGGA_KEY"}
 
 
 def native(path):

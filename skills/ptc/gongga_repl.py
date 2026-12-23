@@ -40,7 +40,7 @@ def _import_package(directory, name):
     # Contract
 
     A skill's `__init__` may reach its siblings by absolute name -- the package
-    runner's convention (`gongga_skill.py::package`, and self-control's own
+    runner's convention (`gongga_skill.py::package`, and gongga's own
     docstring) -- so the directory joins `sys.path` before the package executes
     and stays there for imports a function makes later.
     """

@@ -352,7 +352,7 @@ def _continuation_message(session, mentor, continue_turn):
         "you continue wrote for you, and it carries the current objective, state, failed attempts, "
         "and next action. Everything before it remains readable in the mentor.\n"
         f"  read it:  gongga-cli '{_json.dumps({'name': 'get_trajectory', 'args': {'session': mentor, 'range': '1:'}})}'\n"
-        f"  ask it:   gongga-cli '{_json.dumps({'name': 'ask', 'skill': 'self-control', 'args': {'session': mentor, 'question': '<your question>'}})}'\n"
+        f"  ask it:   gongga-cli '{_json.dumps({'name': 'ask', 'skill': 'gongga', 'args': {'target': mentor, 'question': '<your question>'}})}'\n"
         "Ask before you redo. The mentor holds the earlier attempts, the failures and why they "
         "failed, so one question costs one turn where a repeated search costs the whole search "
         "again. The call does not wait: it delivers the question, arms a ping on the mentor's turn "

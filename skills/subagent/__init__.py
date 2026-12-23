@@ -96,7 +96,7 @@ def _library():
         os.environ.get("GONGGA_SKILL_LIB"),
         # The content's Python surface is the checkout's, in place: protocol 12 moved it
         # out of a home's `lib`, which an older build used to copy. Same lookup as
-        # `self-control/_client.py`, the one other reader of this directory.
+        # `gongga/_client.py`, the one other reader of this directory.
         os.path.join(os.environ.get("GONGGA_HOME") or "", "ship", "python"),
     ):
         if directory and os.path.isfile(os.path.join(directory, "gongga.py")):

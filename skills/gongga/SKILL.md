@@ -1,30 +1,83 @@
 ---
-name: self-control
-description: The server's command schemas as this build publishes them -- the twenty-nine commands a session drives itself with (send_message, new_session, set_session, del_session, ls_session, clone_session, interrupt_session, cancel, subscribe, ls_subscription, del_subscription, trigger_event, set_goal, ls_goal, del_goal, set_state, get_state, ls_state, del_state, new_channel, new_channel_id, input_channel, ls_channel, rename_channel, del_channel, get_trajectory, events, list_paths, sync_session), each with its exact arguments and a callable example, plus the one convenience this skill publishes, `ask`, which puts a question to another session and arms a subscription that brings its answer back. Read it when you are about to call one of these and need its argument names, which ones are required, and what the answer carries.
-compatibility: the command schemas need nothing but the server; `ask` needs Python 3, the client the server reads at <home>/ship/skills/harness-python/gongga.py, and the session it runs in (`$GONGGA_SESSION`, which a skill runner exports)
+name: gongga
+description: Gongga's agent-facing control interface -- native server commands with their exact arguments and callable examples, the `gongga_cli` / `gongga-cli` / Python doors, caller and mode boundaries, and the `ask` convenience that delivers a question to another session and brings its turn's answer back. Read it before driving a session, channel, subscription, trajectory, or the server itself.
+compatibility: the command schemas need nothing but the server; Python and `ask` need Python 3, the client at <home>/ship/skills/harness-python/gongga.py, and the session context the harness exports (`$GONGGA_SESSION`, which a skill runner sets)
 ---
 
-# Self control: the server's commands
+# Gongga: the agent's control interface
 
-This file is the schema reference for the commands a session uses to drive itself: its
-own turn and the turns of others, its sessions, its channels, its trajectory, and the
-event stream. Every command below is listed with the arguments the server actually
-publishes (`crates/server/src/commands.rs`, `server_catalog`), and each one has a
-`gongga-cli` call you can paste.
+This is the single reference for the doors an agent uses to control Gongga: its own
+turn and the turns of others, sessions, channels, trajectory, events, goals, state, and
+the server process. The command sections list the arguments the server publishes
+(`crates/server/src/commands.rs`, `server_catalog`) and a `gongga-cli` call for each.
 
 It is not a second copy of SPEC: naming, `config` shapes and the last word on meaning
-are SPEC's (`## Server Cmd`). It is also not about when to use the harness versus
-changing it: two sessions working in parallel is `@skill(subagent)`, replacing the
-server itself is `@skill(evolve)`. And `ls_skill` and a skill call's `skill` field are the `@skill(skill)`
-skill's business, so they are not repeated here.
+are SPEC's (`## Server Cmd`, `## Exec Permission`). Parallel work is
+`@skill(subagent)`, replacing the server is `@skill(evolve)`, and `ls_skill` plus a
+skill call's `skill` field are `@skill(skill)`'s subject.
+
+## Start here
+
+| what you need | door | where its contract is |
+|---|---|---|
+| run a native server command from a model | the `gongga_cli` tool, or a configured tool row named after the command | the command sections below |
+| run the same command from a shell | `gongga-cli '<json>'` | the same command sections |
+| call Gongga from Python | `import gongga`; `connect()`, `call(...)`, or a catalog method | "The Python client inside a script", below |
+| call a package skill function | `Cmd.skill` with the function name and keyword arguments | `@skill(skill)` |
+| ask another session and receive its turn's answer | this skill's `ask(target, question)` | "The one convenience: `ask`", below |
+
+Native server commands are command-layer operations, not entries in the tool list. A
+model reaches them through `gongga_cli` or a configured named tool. That tool call is
+still a tool call, so `chat` refuses it before lookup; the command's own semantics do not
+widen the session's mode.
+
+## Modes and permission boundaries
+
+- **`all`** runs programs as the server's user. The harness still refuses a command
+  shape that looks like a recursive delete of the home it runs in; that guard is a
+  shape match and can be wrong in either direction.
+- **`read`** is a write restriction, not a confidentiality boundary. On Windows its
+  programs run with a write-restricted Low-integrity token and write-shaped tools are
+  refused. Reads remain this user's reads, including SSH private keys and the home key;
+  sockets and process visibility are not confined. A platform without this launcher
+  refuses `read` instead of running unrestricted.
+- **`chat`** refuses every tool call before lookup or execution and leaves the stored
+  tool head unchanged. Native server commands are not tools, but any tool used to
+  reach one is still refused.
+- A session may only tighten its own mode (`all -> read -> chat`). Widening itself or
+  changing another session's mode is the operator's action.
+- A channel on a peer runs as that peer's connecting user; the Windows restricted-token
+  request does not cross the link.
+
+Every mode change appends one explanatory notice after the stored head; it never
+re-renders that head. SPEC `## Exec Permission` is the final contract.
+
+## The rest of the surface
+
+The command sections below are the detailed reference for the commands a session
+uses to drive itself. These neighboring doors own the rest of the native catalog;
+use their manuals rather than guessing a second shape here:
+
+| area | door |
+|---|---|
+| discover, import and remove skills | `@skill(skill)`; `ls_skill`, `import_skill`, `del_skill` |
+| parallel work and child sessions | `@skill(subagent)` |
+| context handoff | `@skill(handoff)` |
+| provider failures, roster and keys | `@skill(providers)`; `update_providers` |
+| remote workspaces | `@skill(remote)`; `update_remotes` |
+| shipped content, config, community content and catalogs | `update_ship`, `update_config`, `update_agents`, `update_skills` |
+| live compaction and memory masks | the `live_compact`, `memorize` and `recall` tools |
+| wall-clock jobs | `set_schedule`, `ls_schedule`, `del_schedule` in SPEC `## Server Cmd` |
+| keepalive and raw provider recording | `mute_keepalive`, `set_raw_sse` |
+| server replacement | `@skill(evolve)`; `request_evolve` |
 
 ## The commands, by subject
 
 | subject | commands |
 |---|---|
 | a turn | `send_message`, `interrupt_session`, `cancel` |
-| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session` |
-| channels | `new_channel`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
+| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session` |
+| channels | `new_channel`, `new_channel_id`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
 | reading | `get_trajectory`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
 | goals | `set_goal`, `ls_goal`, `del_goal` |
@@ -49,9 +102,9 @@ Four doors, one catalog:
    server routes the name to the command layer and runs it with your session as the
    asking one.
 3. **`gongga-cli '<json>'`** in a shell -- one JSON Cmd, `{"name": "<cmd>", "args":
-   {...}}`. It prints one event per line, the last being `cmd_result` (`ok`, `message`,
-   `data`). Exit: `0` ran, `1` the server refused, `2` the line itself was wrong, `3`
-   nothing answered.
+   {...}}`. It prints one JSON event envelope per line; the final envelope's `v.event`
+   is `cmd_result` (`ok`, `message`, `data`). Exit: `0` ran, `1` the server refused, `2`
+   the line itself was wrong, `3` nothing answered.
 4. **Python** -- `server.call("<cmd>", **arguments)`, one `Reply` per call. "The Python
    client", below.
 
@@ -263,6 +316,22 @@ turn is its own. Row count and the last `index` are in the answer.
 
 ```bash
 gongga-cli '{"name":"clone_session","args":{"id":"mentor","new_id":"work/mentor-copy"}}'
+```
+
+### `sync_session` -- re-publish a session after its rows were written directly
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `id` | named (`--id`), kind `session` | yes | the session whose state is re-sent |
+| `trajectory` | positional (`<trajectory>`) | no | closed row range such as `-5:`, `5:10`, or `5:`; omitted is the whole transcript |
+
+The rows are already durable. This republishes the session row, each requested row as
+the event it was originally published as, and finally the transcript's end stamp. A stamp
+that moved backwards is a cut: a window forgets what it drew and refills. A failed re-send
+is a report, not an undo.
+
+```bash
+gongga-cli '{"name":"sync_session","args":{"id":"work/child","trajectory":"-5:"}}'
 ```
 
 ### `interrupt_session` -- stop the turn one session is running
@@ -737,7 +806,7 @@ turn you were handed.
 import gongga_skill    # the home's `gongga_skill.py`, the contract a package is run through
 where = gongga_skill.run(SKILL_DIR, "ask", {"target": "mentor", "question": "how did I write the snapshot step?"})
 # asked mentor; its turn end sends you the answer (subscription `sub3`).
-# You can read it yourself any time: get_trajectory --session mentor --range 512:
+# You can read it yourself any time: gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"512:"}}'
 ```
 
 ```bash
@@ -750,7 +819,7 @@ JSON
 In a window, or in any shell the server started, the shorter form is one command:
 
 ```bash
-A() { gongga-cli "{\"name\":\"ask\",\"skill\":\"self-control\",\"args\":{\"target\":\"$1\",\"question\":\"$2\"}}"; }
+A() { gongga-cli "{\"name\":\"ask\",\"skill\":\"gongga\",\"args\":{\"target\":\"$1\",\"question\":\"$2\"}}"; }
 A mentor "how did I write the snapshot step?"
 ```
 
@@ -786,33 +855,53 @@ mentor ended a turn (event row 9173); the question was asked at row 9160:
 
 If the row is older than the question's, the mentor was mid-turn when you asked and that
 turn ended first: its answer may be in the turn that follows. Read the trajectory
-(`get_trajectory --session mentor --range <that row>:`) or ask again.
+(`gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"<that row>:"}}'`) or ask again.
 
 ## The Python client inside a script
 
-**The server writes a client into its home, and a script imports it:**
-`<home>/ship/skills/harness-python/gongga.py` (`docs/notes/server-pylib.md`). One method per command, one
-`Reply` per answer, an exception when something is refused. `_client.py` beside this file
-finds that module -- `GONGGA_SKILL_LIB` from a skill runner, `GONGGA_HOME` from a shell
-the server started -- and imports it:
+`gongga.py` is the Python form of the same command catalog. It is a library, not a
+model-callable skill function: `connect()` returns a stateful `Client`, and `call()`
+returns a `Reply`, neither of which is a JSON tool answer. A skill package or the PTC
+kernel imports it directly; an arbitrary shell should usually use `gongga-cli` instead
+of rebuilding a command line in Python.
 
 ```python
-import _client
-server = _client.connect()                      # or catch _client.Unusable
-reply = server.call("get_trajectory", session="mentor", range="-1:-1", replay="true")
-reply.ok, reply.message, reply.data, reply.events
-reply.raise_for_status()                        # a refusal becomes gongga.GonggaError
-gongga = _client.module()                       # the client module: exceptions, connect()
-server.close()                                  # or: with gongga.connect() as server:
+import gongga
+
+with gongga.connect() as server:
+    reply = server.call(
+        "get_trajectory", session="mentor", range="-1:-1", replay="true"
+    )
+    if not reply.ok:
+        raise gongga.GonggaError(reply.message, reply)
+    print(reply.message, reply.data)
+```
+
+The same call by catalog method raises on a refusal instead of returning a failed
+`Reply`:
+
+```python
+with gongga.connect() as server:
+    server.get_trajectory(session="mentor", range="-1:-1", replay="true")
+    server.call("show", skill="image", paths=["shot.png"]).raise_for_status()
 ```
 
 | what you get | what it is |
 |---|---|
-| `reply.ok` / `.message` / `.data` / `.events` | ran or refused, the server's own words, its structured answer, the events seen during the call |
-| `reply.raise_for_status()` | a refusal, raised as `gongga.GonggaError` carrying the server's sentence |
-| `server.<command>(**arguments)` | the same call by method name, for the names in the greeting's catalog |
-| `server.catalog` / `server.sessions` / `server.models` | the published commands, the session rows, the usable roster |
-| `gongga.Unreachable` | nothing answered at all (no server, wrong key), which is not a refusal |
+| `gongga.connect()` | a connected `Client`, from `GONGGA_HTTP` / `GONGGA_KEY` or the home's key |
+| `server.call(name, **arguments)` | one `Reply`, refused or not; `skill=` names a package function when the catalog row does not already carry it |
+| `server.<command>(**arguments)` | the same call by a name in the greeting's catalog; a refusal raises `GonggaError` |
+| `reply.ok` / `.message` / `.data` / `.events` | ran or refused, the server's own words, its structured answer, and the events seen during the call |
+| `reply.raise_for_status()` | raises `gongga.GonggaError` carrying the server's sentence |
+| `server.catalog` / `server.server` / `server.http` | the published commands and the greeting's server and HTTP metadata |
+| `gongga.Unreachable` | nothing answered at all, which is not a server refusal |
+| `gongga.SessionConfig` and the other re-exported types | SPEC's declared shapes, beside the commands that take them |
+
+`Client` takes its caller from `GONGGA_SESSION` unless a `session=` argument says whose
+command this is. Close it with `server.close()` or use it as a context manager. The
+runtime lives at `<home>/ship/skills/harness-python`; `GONGGA_SKILL_LIB` points a skill
+runner there. `_client.py` beside this file is the small loader used by `ask` when it
+must also run from a shell that has only `GONGGA_HOME`.
 
 **No `subprocess` plus `gongga-cli` inside a skill's script.** The command line is the
 shape a person reads; a script wants the return value, and `Reply` already separates

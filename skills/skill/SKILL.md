@@ -30,7 +30,7 @@ The session a skill call runs as is the one its shared `session` argument names,
 the caller's own session. That session is not a label: its directory **is** the
 `project` layer, and the machine it stands on decides whether that layer is read at all.
 `session` is reserved for the caller and is removed before the function binds; a
-function that needs another session names it `target`, as `self-control`'s `ask` does.
+function that needs another session names it `target`, as `gongga`'s `ask` does.
 
 ## The buckets, and the name a row carries
 
@@ -48,7 +48,7 @@ layer is the first one read. Every skill is a directory that holds a `SKILL.md`;
 
 A `skill` is that `name`, and nothing above it. Which layer a row came from is a **field of
 the row** (`bucket`), not part of the address: a caller holding a name should not have to
-know which layer answers to it. So `"skill": "self-control"` is the whole
+know which layer answers to it. So `"skill": "gongga"` is the whole
 spelling — `ls_skill` prints the name, the call takes it back unchanged. A name two
 layers both hold is two rows with one name; the call runs the nearer one, which is the
 same row `@skill(...)` reads, and `ls_skill <bucket>` shows both.
@@ -71,7 +71,7 @@ ls_skill(path?, session)      # server command
 | `session` | second | **yes** | whose skills: its directory is the `project` layer, and the machine it stands on decides whether that layer is read at all |
 
 `path` is matched **by component, not by string**: `a/b` is under `a`, `ab` is not, and an
-empty `path` is every path. So `harness` is the whole home layer, `self-control` is one
+empty `path` is every path. So `harness` is the whole home layer, `gongga` is one
 row, `harness/` works as well (a trailing slash is stripped), and `har` matches nothing.
 
 
@@ -145,7 +145,7 @@ themselves, so order does not matter and nothing is re-spelled as `--name value`
 - `{"name": "new_subagent", "skill": "subagent", "args": {"config": {...}, "role": "impl"}}`.
 
 From a shell it is one `gongga-cli` call, and the call is the same object:
-`gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'`.
+`gongga-cli '{"name":"ask","skill":"gongga","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'`.
 The shared `session` says whose shell this is; `target` is `ask`'s own parameter, the
 session it asks. Nothing on either path reads a flag back: the arguments are a function's
 parameters, not a program's flags.
@@ -228,7 +228,7 @@ own bound instead -- `CALL_TIMEOUT_MS`, 120 s by default), so nothing refuses a 
 skill; it just wastes a turn until that bound stops it. A skill that needs something to
 happen leaves it to the event stream: arm a subscription (`subscribe`) whose commands
 include a `send_message` back to you, and let the server put what happened into it --
-`{event.answer}`, `{event.outcome}`. That is `self-control`'s `ask`, and it starts no
+`{event.answer}`, `{event.outcome}`. That is `gongga`'s `ask`, and it starts no
 program at all. A channel (`new_channel`) is for a program that must run, not for waiting
 on a notification.
 
@@ -244,10 +244,10 @@ gongga-cli '{"name":"ls_skill","args":{"session":"<session>"}}'
 
 # the home layer only, then one row of it
 gongga-cli '{"name":"ls_skill","args":{"path":"harness","session":"<session>"}}'
-gongga-cli '{"name":"ls_skill","args":{"path":"self-control","session":"<session>"}}'
+gongga-cli '{"name":"ls_skill","args":{"path":"gongga","session":"<session>"}}'
 
 # a package skill, its own arguments by name and the session it runs as
-gongga-cli '{"name":"ask","skill":"self-control","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'
+gongga-cli '{"name":"ask","skill":"gongga","args":{"session":"<caller>","target":"<another session>","question":"<what to ask>"}}'
 
 # a function that takes nothing of its own; session selects the caller
 gongga-cli '{"name":"<function>","skill":"<name>","args":{"session":"<session>"}}'

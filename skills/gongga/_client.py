@@ -3,20 +3,22 @@
     server = connect()                  # a connected `gongga.Client`
     server.call("get_trajectory", session="x", range="-1:-1")
 
-`<home>/ship/skills/harness-python/gongga.py` is the client the server reads beside its home (see
-`docs/notes/server-pylib.md`): one method per command it publishes, a `Reply`
-for each, an exception when the server refuses. A skill's script imports that
-module instead of spawning `gongga-cli`: a command line is a shape for a person
+`<home>/ship/skills/harness-python/gongga.py` is the client the content installs beside
+this home (see `docs/notes/python-client.md`): one method per command it publishes, a
+`Reply` for each, and an exception when the server refuses. A skill's script imports
+that module instead of spawning `gongga-cli`: a command line is a shape for a person
 to read, and reading its printed lines back is a second copy of a contract that
-already has a Python form. SKILL.md §0b is the rule, this file is the import.
+already has a Python form. SKILL.md's Python client section is the rule; this file is
+the import.
 
 # Invariant
 
 The module beside *this* home, never an installed copy elsewhere: the client and
-the server it dials are one build, and the server is what wrote it. Two places
-name that directory, and a skill gets one of them from whatever started it --
-`GONGGA_SKILL_LIB` from a skill runner, and for a shell the server started (which has
-only `GONGGA_HOME`) the content checkout's own Python surface, `<home>/ship/skills/harness-python`.
+the content are installed together, and the server exports the connection facts it
+uses. Two places name that directory, and a skill gets one of them from whatever
+started it -- `GONGGA_SKILL_LIB` from a skill runner, and for a shell the server
+started (which has only `GONGGA_HOME`) the content checkout's own Python surface,
+`<home>/ship/skills/harness-python`.
 """
 
 import os

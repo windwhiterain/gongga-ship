@@ -34,6 +34,7 @@ function. SKILL.md "The one convenience: ask" is the prose this implements. A re
 line.
 """
 
+import json
 import os
 import re
 
@@ -164,7 +165,11 @@ def ask(session, question):
         raise
     finally:
         client.close()
+    read = json.dumps(
+        {"name": "get_trajectory", "args": {"session": session, "range": f"{first}:"}},
+        separators=(",", ":"),
+    )
     return (
         f"asked {session}; its turn end sends you the answer (subscription `{armed}`). "
-        f"You can read it yourself any time: get_trajectory --session {session} --range {first}:"
+        f"You can read it yourself any time: gongga-cli '{read}'"
     )
