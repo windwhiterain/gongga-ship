@@ -39,11 +39,11 @@ mode = "all"
 #
 #   [[provider.model]]
 #   id = "some-model"
-#   # What it takes in and gives back. A list without "image" makes
-#   # an attachment be refused by this entry's name instead of letting the
-#   # provider answer with an opaque 400. Omit the list and nothing is
-#   # refused: unstated is not a no.
-#   modalities = ["text", "image"]
+#   # Non-text input modalities; text is implicit and is not listed.
+#   # A list without "image", including [], makes an attachment be refused
+#   # by this entry's name instead of letting the provider answer with an
+#   # opaque 400. Omit the list and nothing is refused: unstated is not a no.
+#   modalities = ["image"]
 #   # Tools the provider runs on its own side, spelled the way that
 #   # provider spells them -- "web_search", "web_search_preview",
 #   # "web_fetch", ... Sent verbatim, so no mapping table is needed.
