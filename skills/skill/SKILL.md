@@ -159,9 +159,9 @@ skill without `$GONGGA_SESSION`. A `skill` the call states wins over the row's.
 
 A package is asked in one request, and that request is the contract: `name` is the
 function, `args` is an object of its named parameters, and the harness hands both to
-`<home>/ship/skills/gongga/gongga_skill.py` on stdin — `{"skill": "<the package's directory>", "function":
+`<home>/ship/skills/harness-python/gongga_skill.py` on stdin — `{"skill": "<the package's directory>", "function":
 "<name>", "args": {...}}`, with no command line at all. That file (this
-repository's `skills/gongga/gongga_skill.py`) is the contract both readers share, and it is worth
+repository's `skills/harness-python/gongga_skill.py`) is the contract both readers share, and it is worth
 reading once, because the binding rules are the part a caller otherwise guesses:
 
 - an argument arrives as the value it was written as: an object stays an object, a list a
@@ -276,7 +276,7 @@ server.call("show", skill="multimodal", paths=["shot.png"])          # or state 
   spelled, and what a `path` means" for the component rule.
 - `docs/notes/server-tools-skill.md`: the roots, the two shapes, and how a skill is
   started.
-- `<home>/ship/skills/gongga/gongga_skill.py` in the home (this repository's `skills/gongga/gongga_skill.py`): the
+- `<home>/ship/skills/harness-python/gongga_skill.py` in the home (this repository's `skills/harness-python/gongga_skill.py`): the
   publishing, binding and answer rules that both readers share.
 - `crates/server/src/skill_commands.rs`: the rows a package's functions publish, whose
   argument names and requirements this file's call shape copies.

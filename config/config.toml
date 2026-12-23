@@ -83,9 +83,9 @@ max_output_chars = 8000
 # change: every *.py here is asked for its manifest, and what it
 # declares appears in the catalog like any other command.
 # dir = "scripts"
-# Runner. Commented out: `uv run --project <home>/ship/skills/gongga python` is the default.
+# Runner. Commented out: `uv run --project <home>/ship/skills/harness-python python` is the default.
 # program = "/path/to/uv"
-# args = ["run", "--project", "/path/to/skills/gongga", "python"]
+# args = ["run", "--project", "/path/to/skills/harness-python", "python"]
 
 [agent]
 # No step limit: a turn runs until the work is done.

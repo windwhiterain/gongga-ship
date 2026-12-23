@@ -3,7 +3,7 @@
     server = connect()                  # a connected `gongga.Client`
     server.call("get_trajectory", session="x", range="-1:-1")
 
-`<home>/ship/skills/gongga/gongga.py` is the client the content installs beside
+`<home>/ship/skills/harness-python/gongga.py` is the client the content installs beside
 this home (see `docs/notes/python-client.md`): one method per command it publishes, a
 `Reply` for each, and an exception when the server refuses. A skill's script imports
 that module instead of spawning `gongga-cli`: a command line is a shape for a person
@@ -18,7 +18,7 @@ the content are installed together, and the server exports the connection facts 
 uses. Two places name that directory, and a skill gets one of them from whatever
 started it -- `GONGGA_SKILL_LIB` from a skill runner, and for a shell the server
 started (which has only `GONGGA_HOME`) the content checkout's own Python surface,
-`<home>/ship/skills/gongga`.
+`<home>/ship/skills/harness-python`.
 """
 
 import os
@@ -39,7 +39,7 @@ def lib():
         os.environ.get("GONGGA_SKILL_LIB"),
         # The content's Python surface is the checkout's, in place: protocol 12 moved it
         # out of a home's `lib`, which an older build used to copy.
-        os.path.join(os.environ.get("GONGGA_HOME") or "", "ship", "skills", "gongga"),
+        os.path.join(os.environ.get("GONGGA_HOME") or "", "ship", "skills", "harness-python"),
     ):
         if directory and os.path.isfile(os.path.join(directory, "gongga.py")):
             return directory

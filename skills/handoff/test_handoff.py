@@ -23,12 +23,12 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HARNESS = os.path.abspath(os.path.join(HERE, "..", "gongga"))
+HARNESS = os.path.abspath(os.path.join(HERE, "..", "harness-python"))
 sys.path.insert(0, HARNESS)
-from gongga_skill import python_command  # noqa: E402
+from gongga_skill import python_command
 
 #: The package contract: a skill is asked one JSON request on its stdin.
-CONTRACT = os.path.join(HERE, "..", "gongga", "gongga_skill.py")
+CONTRACT = os.path.join(HERE, "..", "harness-python", "gongga_skill.py")
 
 SCHEMA = """
 create table sessions (
@@ -207,7 +207,7 @@ def run(home, function, cli=True, session="main", **args):
     the shell it started, so a test says which shell by setting the same variable --
     and `session=None` is a shell that lost it, which must be refused.
 
-    A package skill is asked one request on stdin (`skills/gongga/gongga_skill.py`), so the
+    A package skill is asked one request on stdin (`skills/harness-python/gongga_skill.py`), so the
     call's arguments are the function's own keyword arguments: nothing here is
     spelled as a command line.
     """
@@ -273,7 +273,7 @@ def test_guards():
         p = run(h, "handoff", mentor="unknown/m", note="note", session="unknown", **{"continue": True})
         assert p.returncode != 0 and "no session named" in p.stderr, p.stderr
 
-        h.session("empty")
+        empty = h.session("empty")
         p = run(h, "handoff", mentor="empty/m", note="note", session="empty", **{"continue": True})
         assert p.returncode != 0 and "no trajectory" in p.stderr, p.stderr
 
@@ -464,8 +464,6 @@ def test_a_bad_copy_rolls_everything_back():
             """insert into sessions (name, session_key, status, model_name, model, cwd, created_at, updated_at)
                 values ('main/m1/2', 'key-main/m1/2', 'idle', 'm1', 'p/m1', 'C:/work', 0, 0)"""
         ).lastrowid
-        if target is None:
-            raise RuntimeError("the tampered session insert produced no id")
         h.c.commit()
         mid = target
         sid = h.c.execute("select id from sessions where name='main'").fetchone()["id"]

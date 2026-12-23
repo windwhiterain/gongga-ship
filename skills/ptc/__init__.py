@@ -2,7 +2,6 @@
 
 import json
 import os
-import typing
 
 import gongga
 
@@ -10,7 +9,7 @@ import gongga
 RESULT_UNESCAPE = {"run_code": "/output/output"}
 
 
-def run_code(code: str, id: typing.Optional[str] = None, wait: typing.Optional[int] = None):
+def run_code(code: str, id: str = None, wait: int = None):
     """Run one JSON-framed cell in the session's persistent PTC channel."""
     arguments = {
         "bin": "gongga-ptc.cmd",

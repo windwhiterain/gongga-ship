@@ -37,7 +37,6 @@ import subprocess
 import tempfile
 import tomllib
 import types
-import typing
 import uuid
 from pathlib import Path
 
@@ -76,7 +75,7 @@ def run(argv, *, stdin=None, timeout=60):
     it exits; only an explicit batch is passed through, every other child gets a
     closed stdin.
     """
-    fed: dict[str, typing.Any] = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
+    fed = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
     try:
         return subprocess.run(
             argv,
@@ -451,16 +450,6 @@ class _Connection:
             )
         except FileNotFoundError as bad:
             raise SpaceError(f"remote {self.label!r}: could not start the runner: {bad}") from None
-        stdin = self.process.stdin
-        stdout = self.process.stdout
-        stderr = self.process.stderr
-        if stdin is None or stdout is None or stderr is None:
-            self.process.kill()
-            self.process.communicate()
-            raise SpaceError(f"remote {self.label!r}: the runner pipes were not created")
-        self._stdin: typing.IO[bytes] = stdin
-        self._stdout: typing.IO[bytes] = stdout
-        self._stderr: typing.IO[bytes] = stderr
         self._id = 0
         self._events = []
         try:
@@ -476,9 +465,9 @@ class _Connection:
         return refused
 
     def _frame(self):
-        line = self._stdout.readline()
+        line = self.process.stdout.readline()
         if not line:
-            detail = text(self._stderr.read() or b"")
+            detail = text(self.process.stderr.read() or b"")
             raise SpaceError(f"the runner closed without answering{(': ' + detail) if detail else ''}")
         try:
             return json.loads(line)
@@ -487,8 +476,8 @@ class _Connection:
 
     def _send(self, obj):
         try:
-            self._stdin.write((json.dumps(obj) + "\n").encode())
-            self._stdin.flush()
+            self.process.stdin.write((json.dumps(obj) + "\n").encode())
+            self.process.stdin.flush()
         except OSError as bad:
             raise SpaceError(f"could not write to the runner: {bad}") from None
 
@@ -520,7 +509,7 @@ class _Connection:
 
     def close(self):
         try:
-            self._stdin.close()
+            self.process.stdin.close()
         except OSError:
             pass
         try:
@@ -681,7 +670,7 @@ class Space:
         return self._run_remote(cwd, program, args, stdin)
 
     def _run_local(self, cwd, program, args, stdin):
-        fed: dict[str, typing.Any] = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
+        fed = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
         try:
             result = subprocess.run(
                 [program, *args],

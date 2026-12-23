@@ -224,7 +224,7 @@ def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
     if isinstance(published, collections.abc.Mapping):
         for key, value in published.items():
             if key not in ("model_config", "workspace", "dream"):
-                typing.cast(dict[str, typing.Any], config)[key] = value
+                config[key] = value
     return config
 
 

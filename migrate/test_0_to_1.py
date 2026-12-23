@@ -14,9 +14,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parents[1] / "skills" / "gongga"
+HARNESS = Path(__file__).resolve().parents[1] / "skills" / "harness-python"
 sys.path.insert(0, str(HARNESS))
-from gongga_skill import python_command  # noqa: E402
+from gongga_skill import python_command
 
 HERE = Path(__file__).resolve().parent
 MIGRATOR = HERE / "0-to-1.py"

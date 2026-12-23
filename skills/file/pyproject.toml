@@ -4,13 +4,6 @@ version = "0.1.0"
 description = "File tools and source declaration readers"
 requires-python = ">=3.9"
 dependencies = [
-  "gongga",
   "tree-sitter>=0.23",
   "tree-sitter-rust>=0.23",
 ]
-
-[tool.uv.sources]
-gongga = { path = "../gongga", editable = true }
-
-[dependency-groups]
-dev = ["ty==0.0.56"]

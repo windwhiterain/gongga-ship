@@ -1,7 +1,7 @@
 ---
 name: gongga
 description: Gongga's agent-facing control interface -- native server commands with their exact arguments and callable examples, the `gongga_cli` / `gongga-cli` / Python doors, caller and mode boundaries, and the `ask` convenience that delivers a question to another session and brings its turn's answer back. Read it before driving a session, channel, subscription, trajectory, or the server itself.
-compatibility: the command schemas need nothing but the server; Python and `ask` need Python 3, the client at <home>/ship/skills/gongga/gongga.py, and the session context the harness exports (`$GONGGA_SESSION`, which a skill runner sets)
+compatibility: the command schemas need nothing but the server; Python and `ask` need Python 3, the client at <home>/ship/skills/harness-python/gongga.py, and the session context the harness exports (`$GONGGA_SESSION`, which a skill runner sets)
 ---
 
 # Gongga: the agent's control interface
@@ -811,7 +811,7 @@ where = gongga_skill.run(SKILL_DIR, "ask", {"target": "mentor", "question": "how
 
 ```bash
 # the same call as a process: one JSON request on the contract's stdin
-uv run --no-project python "$GONGGA_HOME/ship/skills/gongga/gongga_skill.py" <<'JSON'
+uv run --no-project python "$GONGGA_HOME/ship/skills/harness-python/gongga_skill.py" <<'JSON'
 {"skill": "<the directory this SKILL.md is in>", "function": "ask", "args": {"target": "mentor", "question": "how did I write the snapshot step?"}}
 JSON
 ```
@@ -857,27 +857,6 @@ If the row is older than the question's, the mentor was mid-turn when you asked 
 turn ended first: its answer may be in the turn that follows. Read the trajectory
 (`gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"<that row>:"}}'`) or ask again.
 
-## Runtime layout
-
-This directory is both the public `gongga` skill and the shared **uv project**
-behind every package skill. `__init__.py` publishes only `ask`; the other modules
-are imported by skill code, the command-line shim, the package runner, and PTC:
-
-| module | role |
-|---|---|
-| `gongga.py` | HTTP client and dynamic command catalog |
-| `gongga_cli.py` | one JSON `Cmd` per process |
-| `gongga_skill.py` | package discovery, argument binding, execution and rendering |
-| `gongga_types.py` | SPEC's declared Python shapes |
-| `gongga_space.py` | path and space operations shared by skills |
-| `schemas.py` | publisher for every skill's `schema.json` |
-
-A target skill with its own `pyproject.toml` runs in that skill's uv environment.
-The runner points `GONGGA_SKILL_LIB` here; a skill without a project uses this
-project as its fallback. When the skills root is on `sys.path`, `import gongga`
-loads this package: `__init__.py` delegates the client attributes to `gongga.py`
-through `__getattr__`, while skill discovery still publishes only `ask`.
-
 ## The Python client inside a script
 
 `gongga.py` is the Python form of the same command catalog. It is a library, not a
@@ -920,7 +899,7 @@ with gongga.connect() as server:
 
 `Client` takes its caller from `GONGGA_SESSION` unless a `session=` argument says whose
 command this is. Close it with `server.close()` or use it as a context manager. The
-runtime lives at `<home>/ship/skills/gongga`; `GONGGA_SKILL_LIB` points a skill
+runtime lives at `<home>/ship/skills/harness-python`; `GONGGA_SKILL_LIB` points a skill
 runner there. `_client.py` beside this file is the small loader used by `ask` when it
 must also run from a shell that has only `GONGGA_HOME`.
 

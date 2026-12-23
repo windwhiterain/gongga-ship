@@ -147,12 +147,12 @@ protocol = 42
 # Which path in this repository is the home's config.
 config = "config/config.toml"
 
-# The public `gongga` skill also owns the shared Python runtime. Its directory
-# is read in the checkout's `skills/gongga`: `gongga_skill.py` is the contract a
-# package skill runs through, `gongga.py` is the client a skill imports, and
-# `gongga_cli.py` is what this home's `bin/gongga-cli` starts. A target skill's own
-# `pyproject.toml` selects its environment; this project is the fallback.
-python = "skills/gongga"
+# The shared Python runtime is a skill of its own. Its directory is read in the
+# checkout's `skills/harness-python`: `gongga_skill.py` is the contract a package
+# skill runs through, `gongga.py` is the client a skill imports, and
+# `gongga_cli.py` is what this home's `bin/gongga-cli` starts. A target skill's
+# own `pyproject.toml` selects its environment; this project is the fallback.
+python = "skills/harness-python"
 
 # The uv project behind the persistent programmatic-tool-calling channel. Its shim
 # prepares a per-home environment containing this project and the package skills.
@@ -179,7 +179,7 @@ root = "machine"
 #
 # The arguments are not written here. They are that function's own signature, asked for
 # at start (`{"skill": "<dir>", "manifest": true}`) and answered by
-# `skills/gongga/gongga_skill.py`, so a command and the function behind it cannot disagree
+# `skills/harness-python/gongga_skill.py`, so a command and the function behind it cannot disagree
 # about what a call carries: an argument added to the function is an argument of the
 # command, and one removed stops being offered.
 #

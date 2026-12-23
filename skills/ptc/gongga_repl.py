@@ -4,7 +4,6 @@ import ast
 import asyncio
 from contextlib import redirect_stderr, redirect_stdout
 import importlib
-import importlib.util
 import inspect
 import io
 import json
