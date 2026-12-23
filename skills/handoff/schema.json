@@ -16,7 +16,8 @@
           "description": "flatten each message to one line, which is what choosing a cut wants."
         }
       },
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     },
     "handoff": {
       "type": "object",
@@ -38,7 +39,8 @@
         "note",
         "continue"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output/you"
     }
   }
 }

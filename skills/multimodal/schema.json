@@ -19,7 +19,8 @@
       "required": [
         "paths"
       ],
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     }
   }
 }

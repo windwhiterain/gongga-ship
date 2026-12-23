@@ -23,7 +23,8 @@
       "required": [
         "path"
       ],
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output/text"
     },
     "write": {
       "type": "object",
@@ -41,7 +42,8 @@
         "path",
         "content"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     },
     "edit": {
       "type": "object",
@@ -66,7 +68,8 @@
         "path",
         "edits"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     }
   }
 }

@@ -3,12 +3,14 @@
     "mute_keep_alive": {
       "type": "object",
       "properties": {},
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     },
     "dream": {
       "type": "object",
       "properties": {},
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output/you"
     }
   }
 }

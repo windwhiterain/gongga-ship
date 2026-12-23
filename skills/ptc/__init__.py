@@ -5,6 +5,9 @@ import os
 
 import gongga
 
+#: `run_code` returns exec's Result; the cell's JSON frame is that result's output.
+RESULT_UNESCAPE = {"run_code": "/output/output"}
+
 
 def run_code(code: str, id: str = None, wait: int = None):
     """Run one JSON-framed cell in the session's persistent PTC channel."""

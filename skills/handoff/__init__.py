@@ -43,6 +43,9 @@ import typing as _typing
 
 from gongga_skill import python_command as _python_command
 
+#: The continuation's opening instructions are the note a caller reads first.
+RESULT_UNESCAPE = {"handoff": "/output/you"}
+
 DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120
 # The first five indexes of a session are the head: instructions, the tool set,

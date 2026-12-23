@@ -16,7 +16,8 @@
         "target",
         "question"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     }
   }
 }

@@ -32,6 +32,9 @@ import tokenize
 
 import gongga_space
 
+#: `read` returns a page whose text is the payload the provider projection appends.
+RESULT_UNESCAPE = {"read": "/output/text"}
+
 
 def _load_source():
     spec = importlib.util.spec_from_file_location(

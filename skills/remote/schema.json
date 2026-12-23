@@ -51,7 +51,8 @@
       "required": [
         "host"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output/config"
     },
     "configure": {
       "type": "object",
@@ -96,7 +97,8 @@
       "required": [
         "remote"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     },
     "check": {
       "type": "object",
@@ -129,7 +131,8 @@
       "required": [
         "host"
       ],
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     },
     "verify": {
       "type": "object",
@@ -162,7 +165,8 @@
       "required": [
         "host"
       ],
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     },
     "list_remotes": {
       "type": "object",
@@ -176,7 +180,8 @@
           "description": "the remotes file to read; omitted, this machine's own."
         }
       },
-      "harness_control": false
+      "harness_control": false,
+      "unescape": "/output"
     },
     "remove": {
       "type": "object",
@@ -210,7 +215,8 @@
         "host",
         "distribution"
       ],
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     }
   }
 }

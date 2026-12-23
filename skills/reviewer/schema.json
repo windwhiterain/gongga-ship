@@ -8,7 +8,8 @@
           "description": "the turn's answer to review -- the auto watch passes `{event.answer}`; omitted, the reviewer reads this session's latest turn itself."
         }
       },
-      "harness_control": true
+      "harness_control": true,
+      "unescape": "/output"
     }
   },
   "session_config": {
