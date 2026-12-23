@@ -540,7 +540,7 @@ offered = true
 # enough for a program to say its first line) and returns whatever the program has said
 # by then. A read gives up only at the program's end or at the text
 # `[channel.<name>]` ends a reply with.
-summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. `exit: null` means the call stopped waiting before the program ended; any non-empty `output` is partial output already produced, so use it and poll the same `id` for more. Long output is capped, the whole of it kept in a file the answer names.'''
+summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after command exit or its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. `exit: null` means the call stopped waiting before the program ended; any non-empty `output` is partial output already produced, so use it and poll the same `id` for more. Long output is capped, the whole of it kept in a file the answer names.'''
 
 [[tool.exec.parameters]]
 name = "bin"
@@ -562,7 +562,7 @@ sentence = '''Text written to the program's stdin. It may contain newlines: star
 [[tool.exec.parameters]]
 name = "persistent"
 type = "bool"
-sentence = '''Read only when this call starts a channel. `true` keeps the channel after its first successful `until` match so later calls can write more `input`; without it the first match ends the channel. Timeout, cancellation and an arriving message never end it. An existing channel keeps the value it was started with.'''
+sentence = '''Read only when this call starts a channel. `true` keeps the channel after command exit or a successful `until` match so later calls can write more `input`; without it either event ends the channel. Timeout, cancellation and an arriving message never end it. An existing channel keeps the value it was started with.'''
 
 [[tool.exec.parameters]]
 name = "id"
