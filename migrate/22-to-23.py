@@ -28,21 +28,34 @@ def rewrite(value):
 
 
 def migrate(conn):
-    changed = 0
-    for table, key in (("messages", "display"), ("pending_tasks", "payload")):
-        rows = conn.execute(f"SELECT id, {key} FROM {table}").fetchall()
-        for row_id, raw in rows:
-            try:
-                value = json.loads(raw)
-            except json.JSONDecodeError as error:
-                raise RuntimeError(f"{table} row {row_id} has invalid JSON: {error}") from error
-            value, updated = rewrite(value)
-            if updated:
-                conn.execute(
-                    f"UPDATE {table} SET {key} = ? WHERE id = ?",
-                    (json.dumps(value, ensure_ascii=False, separators=(",", ":")), row_id),
-                )
-                changed += 1
+    # Invariant: messages stay append-only for every API. This one-time schema
+    # migration alone may rewrite their stored attachment shape, so it preserves
+    # the exact trigger definition, drops it only for the rewrite, and restores it
+    # before the transaction commits.
+    trigger = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'context_no_update'"
+    ).fetchone()
+    if trigger:
+        conn.execute("DROP TRIGGER context_no_update")
+    try:
+        changed = 0
+        for table, key in (("messages", "display"), ("pending_tasks", "payload")):
+            rows = conn.execute(f"SELECT id, {key} FROM {table}").fetchall()
+            for row_id, raw in rows:
+                try:
+                    value = json.loads(raw)
+                except json.JSONDecodeError as error:
+                    raise RuntimeError(f"{table} row {row_id} has invalid JSON: {error}") from error
+                value, updated = rewrite(value)
+                if updated:
+                    conn.execute(
+                        f"UPDATE {table} SET {key} = ? WHERE id = ?",
+                        (json.dumps(value, ensure_ascii=False, separators=(",", ":")), row_id),
+                    )
+                    changed += 1
+    finally:
+        if trigger and trigger[0]:
+            conn.execute(trigger[0])
     print(f"22-to-23: rewrote {changed} attachment row(s)")
 
 
