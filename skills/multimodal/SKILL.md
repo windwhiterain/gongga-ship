@@ -1,6 +1,6 @@
 ---
 name: multimodal
-description: Attach image, video or audio files to the model's turn. Call this skill's `show(paths, check=false)` to print `@multimodal(<path>)` references; the harness copies the bytes and projects them into the provider API the model uses. Use it when the model must inspect pixels, frames or sound, not when a text `read` is enough. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
+description: Attach new image, video or audio files with `show(paths, check=false)`, which prints `@multimodal(<path>)` references for the harness to project into the model input. If a user message already contains `@multimodal(...)`, the media is already in your input: inspect it directly and do not call `show` or `read` to open it again. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
 compatibility: Needs Python 3
 ---
 
@@ -9,6 +9,12 @@ compatibility: Needs Python 3
 The harness scans tool output for `@multimodal(<path>)`. It reads the file on the
 machine the path names, keeps an immutable copy in the home, and sends the copy in
 the modality and content-part shape the selected provider face supports.
+
+**An attachment already present in a user message is already model input.** Do not
+call `show`, `read`, or any other tool to open it again, and do not claim that you lack
+a visual view merely because a tool cannot decode the file. Inspect the supplied image,
+video or audio directly. Use `show` only to attach a new file that is not already in
+the conversation.
 
 **Write `@multimodal(<path>)`.** A bare `@C:\...\clip.mp4` is not a reference and is
 silently left as text. Do not paste base64 into a tool answer.
