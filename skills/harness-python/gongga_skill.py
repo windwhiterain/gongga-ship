@@ -551,14 +551,28 @@ def run(directory, function, args):
 
 
 def render(answer):
-    """What a caller sees of an answer: text, an exit code, or a structure."""
+    """What a caller sees of an answer: text, an exit code, or a structure.
+
+    # Invariant
+
+    A structure crosses into JSON whole or not at all. An answer holding a Python
+    object -- a stateful handle like a Browser or a Tab -- is refused by name with
+    the door that takes it: a command call carries JSON, and the object is used in
+    PTC (`run_code`), where a function's answer stays the object itself.
+    """
     if answer is None:
         return "", None
     if isinstance(answer, str):
         return answer, None
     if isinstance(answer, int) and not isinstance(answer, bool):
         return "", answer
-    return json.dumps(answer, ensure_ascii=False, sort_keys=True), None
+    try:
+        return json.dumps(answer, ensure_ascii=False, sort_keys=True), None
+    except TypeError as object_not_data:
+        raise ValueError(
+            f"the answer is a Python object, not JSON ({object_not_data}); a command call "
+            "carries JSON -- use this function in PTC (`run_code`) instead"
+        ) from None
 
 
 def parse(line):
