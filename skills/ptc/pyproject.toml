@@ -5,6 +5,9 @@ description = "Persistent interactive Python for programmatic tool calling"
 requires-python = ">=3.9"
 dependencies = ["gongga"]
 
+[dependency-groups]
+dev = ["ty==0.0.56"]
+
 [tool.uv.sources]
 gongga = { path = "../gongga", editable = true }
 
