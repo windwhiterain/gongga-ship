@@ -39,7 +39,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/chat/completions" \
 
 | 路径 | 是什么 | 注意 |
 | --- | --- | --- |
-| `~/.agents/gongga-agents/providers.toml` | **roster**：provider / 模型 / tier / 价格 / 缓存 / `quota_query` | 检出在 `local` 分支，上游是 `main`；改它 = 改这台机器的事实 |
+| `~/.agents/gongga-agents/providers.toml` | **roster**：provider / 模型 / tier / 价格 / 缓存 / `quota_query` | 检出在 `main` 分支；改它 = 改这台机器的事实 |
 | `~/.agents/keys.toml` | 密钥表，`[keys]` 是 provider id → key | **不在 git**，`~/.agents` 不是仓库；别抄进 roster |
 | `~/.agents/gongga-agents/providers/*.py` | 额度/价格脚本（reader） | 契约见 §4 |
 | `$GONGGA_HOME/server.log` | 服务端日志，一行一条带字段 | `model request: rejected` / `no answer` 就在这里 |
@@ -178,7 +178,7 @@ gongga-cli '{"name":"status","skill":"model_pool","args":{"provider":"<id>"}}'
 ## 6. 报告
 
 一条消息写完：**谁的锅**（以及你排除另外两层的证据）、**改了什么**（文件 + 一句话）、
-**证明**（上面三条的输出摘要）、**还没解决的部分**。改动落在 `~/.agents/gongga-agents` 的
-`local` 分支时，提交要单独一次，别和别的机器事实混在一起。
+**证明**（上面三条的输出摘要）、**还没解决的部分**。改动落在 `~/.agents/gongga-agents` 时，
+提交要单独一次，别和别的改动混在一起。
 
 不要做的：改这台机器的档位选择、动别的会话、删用户数据、把 key 写进任何会被提交的文件。

@@ -29,10 +29,9 @@ content. So an upstream wording fix lands in a home whose reader had also edited
 same file, and a real conflict is reported rather than overwritten. Nothing in here is
 force-pushed over a user's sentence.
 
-Each home keeps its copy as a clone of this repository (`<home>/ship`), with `main` as
-the official branch and `local` on top for the machine's own commits -- the same shape
-the community roster is kept in. Editing a skill on the machine is a commit on
-`local`; publishing is rebasing `local` onto `main` and pushing it (`scripts/ship.sh`).
+Each home keeps its copy as a clone of this repository (`<home>/ship`) on `main`,
+fast-forwarded on fetch -- the same shape the community roster is kept in. Editing a
+skill happens in the source checkout; publishing pushes to `main` (`scripts/ship.sh`).
 
 The connection key is deliberately absent: it lives in `<home>/server.key`, which
 no tool here ever reads or rewrites. That separation is what makes `config.toml`
