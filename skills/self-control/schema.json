@@ -15,7 +15,8 @@
       "required": [
         "target",
         "question"
-      ]
+      ],
+      "harness_control": true
     }
   }
 }

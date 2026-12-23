@@ -124,7 +124,8 @@ One JSON object, SPEC's `SessionConfig`:
     "cache_tier": "1h"
   },
   "workspace": {"cwd": "C:/resource/gongga"},
-  "dream": true
+  "dream": true,
+  "harness_control": true
 }
 ```
 
@@ -136,6 +137,7 @@ One JSON object, SPEC's `SessionConfig`:
 | `model_config.cache_tier` | a tier the model declares, or `none` | validated against the roster entry, so a tier from another provider is refused here |
 | `workspace.cwd` | a path | says both where the session works and which machine: `remote://<name>/<absolute path>` puts it on that peer, a bare or `remote://local/<path>` one on this machine — read on the machine it lands on, so moving to another machine does not carry the source's directory |
 | `dream` | `true` / `false` | SPEC's `dream`: send a message at the step boundary when the cache's life is nearly over. Ordinary sessions default to `false`; server-created monitors default to `true` |
+| `harness_control` | `true` / `false` | default `true`. When `false`, harness commands may only affect this session namespace and its descendants; other sessions, channels, goals, schedules, instance state and server-wide commands are refused. Skill functions marked `harness_control=true` are refused when they have no `session` parameter; functions marked `false` remain callable. A function with a `session` parameter uses namespace containment instead: targets inside the caller namespace are allowed, targets outside are refused. A restricted session cannot grant itself `true` |
 
 Every field is optional, at every level. For `new_session` an omitted field takes the
 configured default; for `set_session` (next) it keeps what the session already had.
@@ -171,6 +173,7 @@ completing from the catalog will never offer them:
 | `ctx_limit` | `config.model_config.ctx_limit` |
 | `cache_tier` | `config.model_config.cache_tier` |
 | `dream` | `config.dream` |
+| `harness_control` | `config.harness_control` |
 | `cwd` | `config.workspace.cwd` |
 
 Three rules that make the delta safe:

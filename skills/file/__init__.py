@@ -392,3 +392,7 @@ def _measured(index, tier, count, start, removed_len, removed_text=None):
     row["first_removed"] = gone[0].rstrip() if gone else ""
     row["last_removed"] = gone[-1].rstrip() if gone else ""
     return row
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'read': False}

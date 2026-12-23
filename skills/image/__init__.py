@@ -168,3 +168,7 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
     if not lines:
         _die("no picture was shown: every path was refused, and stderr says why")
     return "\n".join(lines)
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'show': False}

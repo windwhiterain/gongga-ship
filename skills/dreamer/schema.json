@@ -2,11 +2,13 @@
   "functions": {
     "mute_keep_alive": {
       "type": "object",
-      "properties": {}
+      "properties": {},
+      "harness_control": false
     },
     "dream": {
       "type": "object",
-      "properties": {}
+      "properties": {},
+      "harness_control": false
     }
   }
 }

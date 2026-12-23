@@ -50,7 +50,8 @@
       },
       "required": [
         "host"
-      ]
+      ],
+      "harness_control": true
     },
     "configure": {
       "type": "object",
@@ -94,7 +95,8 @@
       },
       "required": [
         "remote"
-      ]
+      ],
+      "harness_control": true
     },
     "check": {
       "type": "object",
@@ -126,7 +128,8 @@
       },
       "required": [
         "host"
-      ]
+      ],
+      "harness_control": false
     },
     "verify": {
       "type": "object",
@@ -158,7 +161,8 @@
       },
       "required": [
         "host"
-      ]
+      ],
+      "harness_control": false
     },
     "list_remotes": {
       "type": "object",
@@ -171,7 +175,8 @@
           "type": "string",
           "description": "the remotes file to read; omitted, this machine's own."
         }
-      }
+      },
+      "harness_control": false
     },
     "remove": {
       "type": "object",
@@ -204,7 +209,8 @@
       "required": [
         "host",
         "distribution"
-      ]
+      ],
+      "harness_control": true
     }
   }
 }

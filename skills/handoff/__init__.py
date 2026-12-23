@@ -716,3 +716,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool)
         ensure_ascii=False,
         indent=2,
     )
+
+
+# Per-function harness-control requirements; omitted functions default to true.
+HARNESS_CONTROL = {'read': False}
