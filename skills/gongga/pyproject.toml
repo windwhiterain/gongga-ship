@@ -5,6 +5,9 @@ description = "The Gongga client, skill contract, and shared Python runtime"
 requires-python = ">=3.9"
 dependencies = []
 
+[dependency-groups]
+dev = ["ty==0.0.56"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
