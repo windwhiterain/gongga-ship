@@ -52,21 +52,23 @@
           "type": "string",
           "description": "the file to change; a `remote://` prefix names the machine."
         },
-        "edits": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          },
-          "description": "one hunk or a list of them, each `{\"old\": \u2026, \"new\": \u2026}`; `old` is a list of segments that must occur in order."
+        "old": {
+          "type": "string",
+          "description": "the text to find, as the bytes it is; it must occur exactly once."
+        },
+        "new": {
+          "type": "string",
+          "description": "the text that replaces it, as the bytes it is; empty deletes the span."
         },
         "all": {
           "type": "boolean",
-          "description": "replace every occurrence of one segment instead of the one match."
+          "description": "replace every occurrence of `old` instead of insisting it occurs once."
         }
       },
       "required": [
         "path",
-        "edits"
+        "old",
+        "new"
       ],
       "harness_control": true,
       "unescape": "/output"

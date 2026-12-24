@@ -1,6 +1,6 @@
 ---
 name: file
-description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (Rust/Python declarations, TOML tables, Markdown headings, or a text page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the span between two anchors, with the middle elided and the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
+description: Read and change a file on this machine or the session's remote with JSON arguments instead of a command line — `read` (Rust/Python declarations, TOML tables, Markdown headings, or a text page, and how much was not shown), `write` (a whole file, atomically), `edit` (replace the one span `old` matches, `old` and `new` as direct text, the removal measured). Use it whenever you would otherwise build a heredoc, a quoted `printf`, or a Python string literal to put text into a file; also use `edit` instead of re-writing a whole file for a small change.
 ---
 
 # Files, called with JSON
@@ -47,25 +47,21 @@ with a BOM keeps it. Parent directories are created.
 
 ## `edit`
 
-`edits` is one hunk, or a list of them, each `{"old": ..., "new": ...}`:
+`old` and `new` are direct string arguments -- the text as the bytes it is, like
+`write`'s `content` -- so code is never wrapped in a JSON structure:
 
-- `old` is **a list of segments** that must occur in that order, each exactly once
-after the previous one ended. The span from the first segment's start to the last
-segment's end is replaced by `new` -- **both ends included**.
-- One segment is the ordinary exact match. Two segments let you elide a long middle:
-`["def big():\n", "    return a\n"]` names a six-line function without writing it
-out, which is the token saving, while the two ends still anchor the change.
+- `old` is the text to find and must occur **exactly once**; the span it matches is
+replaced by `new`. `new` may be empty, which deletes the span.
 - The matcher has two tiers: exact, then one that ignores leading whitespace on each
-line (the drift a model makes and a file never means). A hunk that matches nothing is
+line (the drift a model makes and a file never means). An `old` that matches nothing is
 refused with the closest line and its number; nothing is written.
-- A segment the file repeats is refused with how many times it occurs: add context, or
-add a segment that pins it.
-- **All hunks or none**: the whole batch is applied to a copy and the file is written
-once. A failure in the third hunk leaves the first two unwritten.
-- `all=true` replaces every occurrence of a **single** segment; with more than one
-segment it is refused, because an elided span has no repeat to speak of.
+- An `old` the file repeats is refused with how many times it occurs: add surrounding
+lines to pin it, or pass `all=true`.
+- The change is applied to a copy and the file is written once, so a refused call leaves
+the disk alone.
+- `all=true` replaces every occurrence of `old` instead of insisting it occurs once.
 
-The answer says what was destroyed: per hunk, `tier`, `occurrences`, `removed_lines`,
+The answer says what was destroyed: `tier`, `occurrences`, `removed_lines`,
 `first_removed`, `last_removed`, `bytes_removed`. Read those numbers -- a span that
 swallowed three hundred lines looks exactly like one that swallowed three, until they
 are printed.
@@ -94,12 +90,12 @@ there -- and never the bare machine. Spell it the way that machine does: `/home/
 or `C:/Users/you/x`, which for a peer means the two slashes.
 
 The bytes travel through the peer's runner; the matching, the BOM and the
-all-or-nothing batch are the same code on either machine.
+single atomic write are the same code on either machine.
 
 ## Calling it
 
 ```bash
-gongga-cli '{"name":"edit","skill":"file","args":{"path":"src/main.rs","edits":[{"old":["fn big() {\n","}\n"],"new":"fn big() {\n    todo!()\n}\n"}]}}'
+gongga-cli '{"name":"edit","skill":"file","args":{"path":"src/main.rs","old":"fn big() {\n    todo!()\n}","new":"fn big() {\n    unimplemented!()\n}"}}'
 ```
 
 Line endings and the BOM are the file's, not the caller's: CRLF stays CRLF, and a
