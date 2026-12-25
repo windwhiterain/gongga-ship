@@ -29,9 +29,11 @@ from gongga_types import (
     Path,
     Pattern,
     Range,
+    Schedule,
     Session,
     SessionConfig,
     SessionPath,
+    Skill,
     Subscription,
 )
 
@@ -428,7 +430,7 @@ def subscribe(
     )
 
 
-def ls_subscription(path: SessionPath = None, session: Session = None):
+def ls_subscription(path: Subscription = None, session: Session = None):
     """List a session's armed subscriptions: the name each is dropped by, its pattern, and the command a match runs.
 
     Args:
@@ -438,7 +440,7 @@ def ls_subscription(path: SessionPath = None, session: Session = None):
     return _run("ls_subscription", path=path, session=session)
 
 
-def del_subscription(path: SessionPath, session: Session = None):
+def del_subscription(path: Subscription, session: Session = None):
     """Drop one named subscription: the caller's own, unless the call says whose.
 
     Args:
@@ -449,7 +451,7 @@ def del_subscription(path: SessionPath, session: Session = None):
 
 
 def set_schedule(
-    id: SessionPath,
+    id: Schedule,
     time: typing.Annotated[int, "ms"],
     days: typing.Annotated[int, "days"],
     cmds: typing.Annotated[list[Cmd], "cmds"],
@@ -474,7 +476,7 @@ def set_schedule(
     )
 
 
-def ls_schedule(path: SessionPath = None):
+def ls_schedule(path: Schedule = None):
     """List the scheduled jobs whose own id is below a path: each job's id, its session, when it next fires, its period, and the commands it runs.
 
     Args:
@@ -483,7 +485,7 @@ def ls_schedule(path: SessionPath = None):
     return _run("ls_schedule", path=path)
 
 
-def del_schedule(id: SessionPath):
+def del_schedule(id: Schedule):
     """Stop the one scheduled job *at* an id: no job below it goes with it, and a fire already running is not undone, only a later one.
 
     Args:
@@ -660,7 +662,7 @@ def input_channel(
     )
 
 
-def ls_channel(path: SessionPath = None, session: Session = None):
+def ls_channel(path: Channel = None, session: Session = None):
     """List a session's channels: the name each one is called, what it runs, and how much of what it said nobody has read.
 
     Args:
@@ -745,7 +747,7 @@ def list_skills(session: Session = None):
     return _run("list_skills", session=session)
 
 
-def ls_skill(path: SessionPath = None, session: Session = None):
+def ls_skill(path: Skill = None, session: Session = None):
     """List the skills a session can open, one row per skill, under `path`. A row's `id` is the skill's own name, and `bucket` says which layer it came from: `session` for the session's own imports, `project` for the checkout's own, `harness` for the home's, `general` for the machine's. A path is either a skill's name or a bucket's word, so `ls_skill harness` is every skill the home installed and no path is every skill there is.
 
     Args:

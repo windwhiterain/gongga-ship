@@ -39,14 +39,14 @@ class SessionPath(str):
     """SPEC `SessionPath := path # sticky`."""
 
 
-#: SPEC `Skill := path # abstract naming space`.
+#: SPEC `Skill := path # sticky`: abstract naming space.
 class Skill(str):
-    """SPEC `Skill := path # abstract naming space`."""
+    """SPEC `Skill := path # sticky`: abstract naming space."""
 
 
-#: SPEC `Channel := path`.
+#: SPEC `Channel := path # sticky`: a channel name in one session, or a prefix.
 class Channel(str):
-    """SPEC `Channel := path`."""
+    """SPEC `Channel := path # sticky`."""
 
 
 #: SPEC `path`: a file, a directory, or a name-space path, spelled as its machine spells it.
@@ -68,9 +68,14 @@ class Range(str):
     """SPEC `Range`: `begin:end` over row indexes."""
 
 
-#: SPEC `Subscription := path`, the name a subscription is armed and dropped by.
+#: SPEC `Subscription := path # sticky`, the name a subscription is armed and dropped by.
 class Subscription(str):
-    """SPEC `Subscription := path`."""
+    """SPEC `Subscription := path # sticky`."""
+
+
+#: SPEC `Schedule := path # sticky`: a scheduled job's own id.
+class Schedule(str):
+    """SPEC `Schedule := path # sticky`."""
 
 
 #: SPEC `Pattern`: a regular expression over event names.

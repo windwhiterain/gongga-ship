@@ -624,7 +624,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Subscription",
           "description": "The subscriptions whose name starts this way. Omitted is every one the session has."
         },
         "session": {
@@ -642,7 +642,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Subscription",
           "description": "The name it was armed by, or the path whose subscriptions all go."
         },
         "session": {
@@ -663,7 +663,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Schedule",
           "description": "The job's own name: a path, so `/wake/1` and `wake/1/` are one job. It is the id `ls_schedule` lists and `del_schedule` stops by."
         },
         "time": {
@@ -709,7 +709,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Schedule",
           "description": "The jobs whose id starts this way -- what is *below* the path, so `/wake` names `/wake/1`. Omitted is every job."
         }
       },
@@ -722,7 +722,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Schedule",
           "description": "The job's id, as `set_schedule` and `ls_schedule` report it."
         }
       },
@@ -992,7 +992,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Channel",
           "description": "The channels whose name starts this way. Omitted is every channel the session has."
         },
         "session": {
@@ -1142,7 +1142,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "SessionPath",
+          "x-type": "Skill",
           "description": "Where to look: a skill's name, or a bucket's word (`session`, `harness`, `general`, `project`), or nothing for all of them. Matched by component, so `har` matches nothing."
         },
         "session": {
