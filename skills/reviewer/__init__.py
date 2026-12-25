@@ -5,9 +5,10 @@
 
 The reviewer is a subagent named `<caller>/@reviewer`, created once and reused. Its
 first message carries `@skill(reviewer)` so this prose rides its prompt; every review
-sends the turn's answer (or a request to read the latest turn) to it. Its verdict
-returns to the caller as context, not as a new turn, so reviewing never spawns a chain
-of reviews of reviews.
+sends the turn's answer (or a request to read the latest turn) to it. Its passing
+verdict returns to the caller as context, not as a new turn, so a pass starts nothing;
+its failing verdict is a `send_message` to the caller with `continue = true`, which
+starts the caller's turn to fix the work -- that turn's end is reviewed again.
 
 A session opts in through `reviewer_config` in its `SessionConfig`:
 
@@ -20,8 +21,10 @@ child starts with; what it omits, the child takes from the caller's own settings
 # Invariant
 
 The reviewer reports; it does not edit. The child never inherits `reviewer_config`, so a
-review is never itself reviewed, and the verdict watch builds context only
-(`continue = false`) rather than starting a turn that would be reviewed again.
+review is never itself reviewed. The verdict watch builds context only
+(`continue = false`): a passing verdict starts no turn, so a pass cannot loop. A failing
+verdict is not this watch's: the reviewer itself sends the caller `send_message` with
+`continue = true` (SKILL.md), which starts the caller's turn to fix the work.
 """
 
 import os
@@ -109,9 +112,11 @@ def _arm_verdict(caller, child):
     # Invariant
 
     `continue = false` builds the verdict into the caller's context without starting a
-    turn: a verdict that started one would end and be reviewed again, forever. The name
-    is the child's, so this replaces the watch `new_subagent` armed with the same shape
-    but `continue = true`.
+    turn: a passing verdict must not start one, because that turn would end and be
+    reviewed again, forever. The name is the child's, so this replaces the watch
+    `new_subagent` armed with the same shape but `continue = true`. A failing verdict
+    starts the caller's turn deliberately, through the reviewer's own `send_message`
+    with `continue = true` (SKILL.md), never through this watch.
     """
     pattern = f"^turn_end:{re.escape(child)}$"
     action = {
@@ -149,7 +154,9 @@ def review(answer: typing.Optional[str] = None) -> str:
 
     `answer` is the turn's answer -- the auto watch passes `{event.answer}`. Omitted, the
     reviewer is asked to read this session's latest turn itself. The reviewer is created
-    on the first review and reused after; its verdict returns to this session as context.
+    on the first review and reused after; its passing verdict returns to this session as
+    context, and its failing verdict starts a turn here through the `send_message` it
+    sends this session.
     """
     caller = subagent._caller()
     child_config = _child_config(caller)
