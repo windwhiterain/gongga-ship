@@ -5,7 +5,7 @@ not take it: it measures the context and says so (`Context notice`), and these
 functions are how the agent hands off once its materials are in order.
 
     read(after=None, limit=40, preview=False)   # the messages that are actually sent
-    handoff(note, mentor=None, *, continue_)    # archive, verify, cut; continue explicitly
+    handoff(note, mentor=None, *, resume)       # archive, verify, cut; resume explicitly
 
 Both read the caller's own session from `GONGGA_SESSION`, which the server exports
 to every shell it starts. There is no `session` parameter: a caller that may name
@@ -16,7 +16,7 @@ the name is as strong as not having the parameter.
 mentor session, verifying the copy, injecting the mentor's answer-only role, and
 cutting every row of the original (context only has append/cut). Nothing is kept,
 not even the call this handover runs: its answer is cut with it, so the note is the
-whole of the continuation's new context. `continue_` is required: true starts that
+whole of the continuation's new context. `resume` is required: true starts that
 continuation's turn; false leaves the note as context without opening a turn. A
 mentor is already an archive and cannot hand off again.
 
@@ -280,7 +280,7 @@ def _command_result(stdout):
     return None
 
 
-def _send_note(session, note, continue_turn):
+def _send_note(session, note, resume_turn):
     """Puts the handoff note in the session as an ordinary message.
 
     # Invariant
@@ -313,7 +313,7 @@ def _send_note(session, note, continue_turn):
                 "args": {
                     "session": session,
                     "message": note,
-                    "continue": continue_turn,
+                    "continue": resume_turn,
                 },
             }),
         )
@@ -341,9 +341,9 @@ def _send_note(session, note, continue_turn):
     )
 
 
-def _continuation_message(session, mentor, continue_turn):
+def _continuation_message(session, mentor, resume_turn):
     """What the continuation reads before its own note, in the same message."""
-    if not continue_turn:
+    if not resume_turn:
         return (
             f"You archived `{session}` into `{mentor}` and wrote the handoff note into this "
             "session's context without opening a turn. The agent loop ends here; the turn "
@@ -442,13 +442,13 @@ def _ensure_mentor(conn, name, source):
     )
 
 
-def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool):
+def handoff(note: str, mentor: _typing.Optional[str] = None, *, resume: bool):
     """Archive this session's trajectory in `mentor`, verify it, empty this one.
 
     Args:
         note: what the continuation should know; `@file(...)` references stay.
         mentor: the child the archive goes to; omitted, `<session>/mentor`.
-        continue_: required; true only when work remains and the continuation should
+        resume: required; true only when work remains and the continuation should
             run now, false when the task is complete, paused, or only being archived.
 
     `mentor` is where the archive goes, and it is always a child of this session:
@@ -457,13 +457,13 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool)
     added under it -- so one archive never becomes two.
 
     Answers what the handover did as JSON text, including `you`: the instructions the
-    continuation reads as this call's result. `continue_` must be explicit: true only
+    continuation reads as this call's result. `resume` must be explicit: true only
     when work remains and the continuation should run now; false when the task is
     complete, paused, or only being archived.
     """
-    if not isinstance(continue_, bool):
-        _die("continue must be a boolean: true starts the continuation's turn")
-    continue_turn = continue_
+    if not isinstance(resume, bool):
+        _die("resume must be a boolean: true starts the continuation's turn")
+    resume_turn = resume
     session = _caller()
     # A segment, not a prefix: the archive hangs under the session it came from,
     # where the session list already draws it as a child.
@@ -699,8 +699,8 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, continue_: bool)
     # emptied under a running turn takes it as one -- written now, not queued behind
     # what the cut trajectory left waiting. The opening instructions travel inside it,
     # because the call they used to answer went with the trajectory.
-    opening = _continuation_message(session, mentor, continue_turn)
-    delivery = _send_note(session, f"{opening}\n\n{note}", continue_turn)
+    opening = _continuation_message(session, mentor, resume_turn)
+    delivery = _send_note(session, f"{opening}\n\n{note}", resume_turn)
 
     return _json.dumps(
         {

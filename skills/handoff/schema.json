@@ -36,15 +36,16 @@
           "x-type": "str",
           "description": "the child the archive goes to; omitted, `<session>/mentor`."
         },
-        "continue": {
+        "resume": {
           "type": "boolean",
-          "x-type": "bool"
+          "x-type": "bool",
+          "description": "required; true only when work remains and the continuation should run now, false when the task is complete, paused, or only being archived."
         }
       },
       "description": "Archive this session's trajectory in `mentor`, verify it, empty this one.",
       "required": [
         "note",
-        "continue"
+        "resume"
       ],
       "harness_control": true,
       "unescape": "/output/you"
