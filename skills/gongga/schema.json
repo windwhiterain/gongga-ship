@@ -12,7 +12,8 @@
           "description": "The message text."
         },
         "continue": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "False writes the row into the session's context without starting a turn."
         }
       },
       "description": "Send a message to a session; `continue=false` writes context only.",
@@ -981,7 +982,8 @@
           "description": "The tasks still to do, stored as a user turn after the checkpoint and cut at the next one. Omit when nothing is open."
         },
         "continue": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "False writes the checkpoint without starting another request; omitted is true."
         },
         "session": {
           "type": "string",

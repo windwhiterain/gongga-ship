@@ -32,8 +32,7 @@
           "description": "the child the archive goes to; omitted, `<session>/mentor`."
         },
         "continue": {
-          "type": "boolean",
-          "description": "required; true only when work remains and the continuation should run now, false when the task is complete, paused, or only being archived."
+          "type": "boolean"
         }
       },
       "description": "Archive this session's trajectory in `mentor`, verify it, empty this one.",

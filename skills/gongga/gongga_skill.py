@@ -483,16 +483,18 @@ def parameters(entry):
         ):
             continue
         annotation = hints.get(parameter.name, parameter.annotation)
+        spelled = public_name(parameter)
         row = {
-            "name": public_name(parameter),
+            "name": spelled,
             "required": parameter.default is inspect.Parameter.empty,
             "type": type_of(annotation),
         }
         elements = items_of(annotation)
         if elements:
             row["items"] = elements
-        if docs.get(parameter.name):
-            row["description"] = docs[parameter.name]
+        # The docstring names the argument a caller spells, not the freed keyword.
+        if docs.get(spelled):
+            row["description"] = docs[spelled]
         rows.append(row)
     return rows
 
