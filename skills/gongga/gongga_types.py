@@ -31,7 +31,12 @@ import typing
 #: name off the annotation, and the server derives a sticky kind, a completion and a
 #: hint from the SPEC type alone. An alias would arrive as `str` and lose all three.
 class Session(str):
-    """SPEC `Session := path # sticky`."""
+    """SPEC `Session := path # sticky`: one session's own name."""
+
+
+#: SPEC `SessionPath := path # sticky`: a session's name or a prefix of one.
+class SessionPath(str):
+    """SPEC `SessionPath := path # sticky`."""
 
 
 #: SPEC `Skill := path # abstract naming space`.

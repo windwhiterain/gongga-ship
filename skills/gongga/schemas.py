@@ -63,6 +63,9 @@ SPEC_TYPE = "x-type"
 #: JSON Schema's closed set: the values a literal type names, which is its type.
 ENUM = "enum"
 
+#: The keyword that carries the value placeholder an `Annotated` annotation states.
+HINT = "x-hint"
+
 
 def describe(entry):
     """The docstring's first paragraph, whitespace folded: what the function does.
@@ -108,7 +111,13 @@ def document(directory):
             if argument.get("items"):
                 property["items"] = {"type": argument["items"]}
             if argument.get("enum"):
-                property[ENUM] = list(argument["enum"])
+                # A list's values are its elements': JSON Schema puts the set on `items`.
+                if kinds[:1] == ["array"]:
+                    property.setdefault("items", {})[ENUM] = list(argument["enum"])
+                else:
+                    property[ENUM] = list(argument["enum"])
+            if argument.get("hint"):
+                property[HINT] = argument["hint"]
             if argument.get("spec"):
                 property[SPEC_TYPE] = argument["spec"]
             if argument.get("description"):

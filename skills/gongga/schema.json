@@ -10,6 +10,7 @@
         },
         "message": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "The message text."
         },
@@ -71,6 +72,7 @@
         },
         "config": {
           "type": "object",
+          "x-hint": "json",
           "x-type": "SessionConfig",
           "description": "The session's settings as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a new session takes the configured defaults. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it."
         },
@@ -103,6 +105,7 @@
         },
         "config": {
           "type": "object",
+          "x-hint": "json",
           "x-type": "SessionConfig",
           "description": "The session's settings to change, as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a set_session delta keeps what it does not name. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it."
         },
@@ -152,6 +155,7 @@
         },
         "offset": {
           "type": "integer",
+          "x-hint": "int",
           "x-type": "int",
           "description": "Byte offset to read from; omitted reads from the beginning."
         }
@@ -168,7 +172,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "Session to delete, or the directory whose sessions all go."
         }
       },
@@ -184,7 +188,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The sessions whose name starts this way. Omitted is every one."
         }
       },
@@ -213,6 +217,7 @@
       "properties": {
         "prompt": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "The standing instruction to keep answering -- what to do, not how to start. It is stated once: the turns after the first one carry the goal notice, which asks where the goal stands and what is left of it."
         },
@@ -236,7 +241,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "Only goals of sessions named under this path, e.g. `work/` for every one of that subtree. Omitted lists every goal this home holds."
         }
       },
@@ -262,15 +267,18 @@
       "properties": {
         "namespace": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The owner's space: `skill/<name>` for a skill's own state."
         },
         "key": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The row's name inside the namespace, as `/`-separated segments: `tabs/1` is a row of its own."
         },
         "value": {
+          "x-hint": "json",
           "x-type": "any",
           "description": "The document to keep, as any JSON value: an object, an array, a string, a number, a boolean or null."
         },
@@ -286,6 +294,7 @@
         },
         "rev": {
           "type": "integer",
+          "x-hint": "n",
           "x-type": "int",
           "description": "Compare-and-swap: write only while the row is at this rev. `0` writes only while the key is not there yet."
         }
@@ -304,11 +313,13 @@
       "properties": {
         "namespace": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The space to read from."
         },
         "key": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The row to read."
         },
@@ -336,11 +347,13 @@
       "properties": {
         "namespace": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The space to list."
         },
         "prefix": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "Only keys at or under this path; omitted lists every key of the scope."
         },
@@ -367,11 +380,13 @@
       "properties": {
         "namespace": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The space to drop from."
         },
         "key": {
           "type": "string",
+          "x-hint": "path",
           "x-type": "str",
           "description": "The key, or the path whose keys all go; omitted drops every key of the namespace in that scope."
         },
@@ -398,21 +413,25 @@
       "properties": {
         "model": {
           "type": "string",
+          "x-hint": "provider/model",
           "x-type": "str",
           "description": "The model the habit belongs to, `provider/model` as the session row spells it."
         },
         "tool": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The tool whose parameter is aliased."
         },
         "parameter": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The parameter the tool declares."
         },
         "alias": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The habitual name to accept for it; must not be a parameter the tool already declares."
         }
@@ -432,16 +451,19 @@
       "properties": {
         "tool": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The tool whose parameter is aliased."
         },
         "parameter": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The parameter the tool declares."
         },
         "alias": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The habitual name to accept for it; must not be a parameter the tool already declares."
         },
@@ -465,6 +487,7 @@
       "properties": {
         "model": {
           "type": "string",
+          "x-hint": "provider/model",
           "x-type": "str",
           "description": "The model whose aliases to list; omitted lists every model's."
         }
@@ -478,16 +501,19 @@
       "properties": {
         "model": {
           "type": "string",
+          "x-hint": "provider/model",
           "x-type": "str",
           "description": "The model the alias belongs to, `provider/model`."
         },
         "tool": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The tool whose parameter's alias goes."
         },
         "parameter": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The parameter whose alias goes."
         }
@@ -519,11 +545,13 @@
       "properties": {
         "since": {
           "type": "integer",
+          "x-hint": "id",
           "x-type": "int",
           "description": "Return rows after this log id, exclusive. Omit for the whole log; pass the `last_id` of the previous answer to continue where it stopped."
         },
         "kind": {
           "type": "string",
+          "x-hint": "kind",
           "x-type": "str",
           "description": "Only this kind of row, e.g. `turn_end`, `turn_failed`, `turn_interrupted`, `tool_result`, `step_timing`."
         },
@@ -534,6 +562,7 @@
         },
         "limit": {
           "type": "integer",
+          "x-hint": "n",
           "x-type": "int",
           "description": "At most this many rows, oldest first. The default is 200."
         }
@@ -547,6 +576,7 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "x-hint": "pattern",
           "x-type": "Pattern",
           "description": "A regex, matched against an event's name -- a log row's `kind` (`turn_end`, `turn_failed`, `turn_interrupted`, `tool_result`, `context_notice`) or another event's own (`status`, `usage`, `sessions`, `log`, `cmd_result`) -- and against `name:session` when the event is about a session, so `turn_end:child` is one session's successful turn. Unanchored, so write `^turn_end$` for exactly one name."
         },
@@ -555,6 +585,7 @@
           "items": {
             "type": "object"
           },
+          "x-hint": "cmds",
           "x-type": "list[Cmd]",
           "description": "What a match runs, in order: one command, or a list of them. Each is a command's name, or the whole call as an object, `{\"name\": \"send_message\", \"args\": {\"message\": \"hi\"}}`. A string argument may name a field of the event that matched -- `{event.answer}`, `{event.session}` -- which is put there before the command runs; the first refusal stops the rest."
         },
@@ -575,6 +606,7 @@
         },
         "when": {
           "type": "object",
+          "x-hint": "object",
           "x-type": "dict",
           "description": "Extra conditions on the matched event, an object of event field to the value it must equal -- `{\"outcome\": \"done\", \"mode\": \"all\"}` fires only for a turn that ended done in all mode. Every stated field must match; a field the event does not have fails the match."
         }
@@ -592,7 +624,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The subscriptions whose name starts this way. Omitted is every one the session has."
         },
         "session": {
@@ -610,7 +642,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The name it was armed by, or the path whose subscriptions all go."
         },
         "session": {
@@ -631,16 +663,18 @@
       "properties": {
         "id": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The job's own name: a path, so `/wake/1` and `wake/1/` are one job. It is the id `ls_schedule` lists and `del_schedule` stops by."
         },
         "time": {
           "type": "integer",
+          "x-hint": "ms",
           "x-type": "int",
           "description": "Milliseconds from this call until the first fire. The job stores the instant it names, so a restart waits only what is left of it."
         },
         "days": {
           "type": "integer",
+          "x-hint": "days",
           "x-type": "int",
           "description": "The period in whole days. `0` fires once and the job is done."
         },
@@ -649,11 +683,13 @@
           "items": {
             "type": "object"
           },
+          "x-hint": "cmds",
           "x-type": "list[Cmd]",
           "description": "What a fire runs, in order: one command, or a list of them, each a command's name or the whole call as an object. The commands run in the caller's session, and an argument of sticky kind `session` one leaves out is stated as that session; the first refusal stops the rest -- the same rule `subscribe` gives its own list."
         },
         "window": {
           "type": "integer",
+          "x-hint": "ms",
           "x-type": "int",
           "description": "Milliseconds past the instant a fire is still owed: the fire's interval is `[fire, fire + window]`, and waking outside it drops that fire -- nothing runs, and a repeating job's next fire keeps its own instant. Omitted is no bound, so the fire runs however late the machine wakes."
         }
@@ -673,7 +709,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The jobs whose id starts this way -- what is *below* the path, so `/wake` names `/wake/1`. Omitted is every job."
         }
       },
@@ -686,7 +722,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The job's id, as `set_schedule` and `ls_schedule` report it."
         }
       },
@@ -702,6 +738,7 @@
       "properties": {
         "event": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The name the event is published under; a subscription's pattern is matched against it."
         }
@@ -729,16 +766,26 @@
         },
         "stamp": {
           "type": "string",
+          "x-hint": "stamp",
           "x-type": "str",
           "description": "The stage to swap, as `stage` reports it. Only the newest stage may take the home."
         },
         "parts": {
-          "type": "string",
-          "x-type": "str",
-          "description": "Comma-separated selection: server,client,ui. ui includes client. Omitted is server."
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "server",
+              "client",
+              "ui"
+            ]
+          },
+          "x-type": "list[\"server\" | \"client\" | \"ui\"]",
+          "description": "The parts to replace, as a list: server, client, ui. ui includes client. Omitted is server."
         },
         "owner": {
           "type": "string",
+          "x-hint": "pid",
           "x-type": "str",
           "description": "The Windows pid of the TUI that owns the client to replace; omitted is this server's own --parent."
         },
@@ -765,16 +812,19 @@
       "properties": {
         "owner": {
           "type": "string",
+          "x-hint": "pid",
           "x-type": "str",
           "description": "The Windows pid of the TUI that owns the client to replace."
         },
         "parts": {
           "type": "string",
+          "x-hint": "server,client,ui",
           "x-type": "str",
           "description": "Comma-separated selection: server,client,ui. ui includes client."
         },
         "build": {
           "type": "string",
+          "x-hint": "build",
           "x-type": "str",
           "description": "The build every staged binary reports from --version."
         },
@@ -847,6 +897,7 @@
       "properties": {
         "name": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The program, as a `[channel.<name>]` row names it."
         },
@@ -906,6 +957,7 @@
         },
         "input": {
           "type": "string",
+          "x-hint": "input",
           "x-type": "str",
           "description": "The words to write. A `[channel.<name>]` row decides the framing."
         },
@@ -916,11 +968,13 @@
         },
         "wait": {
           "type": "integer",
+          "x-hint": "ms",
           "x-type": "int",
           "description": "How long to wait for the answer, in milliseconds. A limit on waiting, not on the program: what has not arrived stays unread for the next call. Defaults to 30000."
         },
         "until": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "A marker to stop at. The window ends before it, and `matched` says whether it was there."
         }
@@ -938,7 +992,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "The channels whose name starts this way. Omitted is every channel the session has."
         },
         "session": {
@@ -1001,6 +1055,7 @@
       "properties": {
         "range": {
           "type": "string",
+          "x-hint": "begin:end",
           "x-type": "Range",
           "description": "Which rows, as a closed range of row indexes: `-1` the newest row, `-5:` the newest five, `5:10` rows 5 through 10, `:10` the first ten, `5:` from 5 on. A negative number counts from the end; both ends inclusive, a missing end means the newest, and a range past the end is just the rows that exist. Omitted is the whole transcript."
         },
@@ -1029,6 +1084,7 @@
         },
         "new_id": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The name the copy takes. It must be free: a copy that joined an existing transcript would be two conversations under one name."
         },
@@ -1056,6 +1112,7 @@
         },
         "trajectory": {
           "type": "string",
+          "x-hint": "begin:end",
           "x-type": "Range",
           "description": "Which rows to re-send, as a closed range of row indexes: `-5:` the newest five, `5:10` rows 5 through 10, `5:` from 5 on. A negative number counts from the end; both ends inclusive. Omitted is the whole transcript."
         }
@@ -1085,7 +1142,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "x-type": "path",
+          "x-type": "SessionPath",
           "description": "Where to look: a skill's name, or a bucket's word (`session`, `harness`, `general`, `project`), or nothing for all of them. Matched by component, so `har` matches nothing."
         },
         "session": {
@@ -1108,6 +1165,7 @@
         },
         "name": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The address the import answers to. Omitted is the name the header declares, else the directory's own."
         },
@@ -1129,6 +1187,7 @@
       "properties": {
         "name": {
           "type": "string",
+          "x-hint": "name",
           "x-type": "str",
           "description": "The import's own address, as `ls_skill session` spells it."
         },
@@ -1150,11 +1209,13 @@
       "properties": {
         "settled": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "The closed record of what a later turn cannot recover: decisions, paths, identifiers, facts. Accumulates across checkpoints; keep it short."
         },
         "next": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "The tasks still to do, stored as a user turn after the checkpoint and cut at the next one. Omit when nothing is open."
         },
@@ -1181,6 +1242,7 @@
       "properties": {
         "summary": {
           "type": "string",
+          "x-hint": "text",
           "x-type": "str",
           "description": "A short summary of the segment: decisions, paths, identifiers, facts. The original span stays on the tape but becomes masked after the commit."
         },
@@ -1205,6 +1267,7 @@
           "items": {
             "type": "string"
           },
+          "x-hint": "id",
           "x-type": "list[str]",
           "description": "Memory ids returned by memorize, in the order they take effect."
         },

@@ -154,7 +154,7 @@ BY_NAME = {kind.__name__: schema for kind, schema in SCHEMA_TYPES.items()}
 def hints_of(entry):
     """The annotations `entry` states, resolved: a file may spell them as strings."""
     try:
-        return typing.get_type_hints(entry)
+        return typing.get_type_hints(entry, include_extras=True)
     except Exception:
         return {}
 
@@ -251,7 +251,8 @@ def literal_values(annotation):
 
     One reader for both spellings Python has: `typing.Literal["a", "b"]` and an
     `enum.Enum` class. `Optional[X]` is `X`'s set, because a value that may be null
-    still takes only those; a union of two literals is none, and states no set.
+    still takes only those; a `list[X]` is its elements' set, since a list is
+    written element by element. A union of two literals is none, and states no set.
     """
     origin = typing.get_origin(annotation)
     if origin is typing.Annotated:
@@ -262,6 +263,9 @@ def literal_values(annotation):
         return literal_values(named[0]) if len(named) == 1 else None
     if origin is typing.Literal:
         return [str(value) for value in typing.get_args(annotation)] or None
+    if origin in (list, collections.abc.Sequence):
+        arguments = typing.get_args(annotation)
+        return literal_values(arguments[0]) if arguments else None
     if isinstance(annotation, type) and issubclass(annotation, enum.Enum):
         return [str(member.value) for member in annotation] or None
     return None
@@ -288,12 +292,12 @@ def spec_type(annotation):
     if origin is typing.Union or origin is types.UnionType:
         named = [one for one in arguments if one is not type(None)]
         return spec_type(named[0]) if len(named) == 1 else "any"
-    values = literal_values(annotation)
-    if values is not None:
-        return " | ".join(f'"{value}"' for value in values)
     if origin in (list, collections.abc.Sequence):
         item = spec_type(arguments[0]) if arguments else None
         return f"list[{item}]" if item else None
+    values = literal_values(annotation)
+    if values is not None:
+        return " | ".join(f'"{value}"' for value in values)
     if origin in (dict, collections.abc.Mapping):
         return "dict"
     if isinstance(annotation, str):
@@ -304,6 +308,27 @@ def spec_type(annotation):
         return SPEC_NAMES.get(annotation) or getattr(
             annotation, "SPEC", annotation.__name__
         )
+    return None
+
+
+def hint_of(annotation):
+    """The value placeholder an annotation names, when it states one.
+
+    # Invariant
+
+    It is the `Annotated` metadata that is a word: `Annotated[str, "provider/model"]`
+    states the placeholder a form shows, and the type it annotates is the argument's own.
+    """
+    origin = typing.get_origin(annotation)
+    arguments = typing.get_args(annotation)
+    if origin is typing.Annotated:
+        for metadata in arguments[1:]:
+            if isinstance(metadata, str) and metadata.strip():
+                return metadata
+        return hint_of(arguments[0]) if arguments else None
+    if origin is typing.Union or origin is types.UnionType:
+        named = [one for one in arguments if one is not type(None)]
+        return hint_of(named[0]) if len(named) == 1 else None
     return None
 
 
@@ -562,6 +587,9 @@ def parameters(entry):
         values = literal_values(annotation)
         if values:
             row["enum"] = values
+        hint = hint_of(annotation)
+        if hint:
+            row["hint"] = hint
         elements = items_of(annotation)
         if elements:
             row["items"] = elements
