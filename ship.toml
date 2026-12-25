@@ -142,7 +142,10 @@
 # does not honor it, so it must keep the last content that speaks 40.
 # 42: a non-persistent channel ends on command exit as well as an `until` match.
 # Content 41 teaches the older match-only lifetime, so a protocol-41 build must keep 41.
-protocol = 43
+# 44: the gongga skill publishes `set_session_alias`, a session's model read off the
+# caller's session. A protocol-43 build dispatches no such command, so it must keep
+# the last content that speaks 43.
+protocol = 44
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

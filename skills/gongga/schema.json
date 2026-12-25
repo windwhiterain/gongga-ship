@@ -364,6 +364,35 @@
       "harness_control": true,
       "unescape": "/output"
     },
+    "set_session_alias": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool whose parameter is aliased."
+        },
+        "parameter": {
+          "type": "string",
+          "description": "The parameter the tool declares."
+        },
+        "alias": {
+          "type": "string",
+          "description": "The habitual name to accept for it; must not be a parameter the tool already declares."
+        },
+        "session": {
+          "type": "string",
+          "description": "The session whose model the alias belongs to. Omitted is the caller's own session."
+        }
+      },
+      "description": "Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
+      "required": [
+        "tool",
+        "parameter",
+        "alias"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
     "ls_alias": {
       "type": "object",
       "properties": {

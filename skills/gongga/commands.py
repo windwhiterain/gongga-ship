@@ -284,6 +284,26 @@ def set_alias(model: str, tool: str, parameter: str, alias: str):
     )
 
 
+def set_session_alias(
+    tool: str, parameter: str, alias: str, session: Session = None
+):
+    """Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
+
+    Args:
+        tool: The tool whose parameter is aliased.
+        parameter: The parameter the tool declares.
+        alias: The habitual name to accept for it; must not be a parameter the tool already declares.
+        session: The session whose model the alias belongs to. Omitted is the caller's own session.
+    """
+    return _run(
+        "set_session_alias",
+        tool=tool,
+        parameter=parameter,
+        alias=alias,
+        session=session,
+    )
+
+
 def ls_alias(model: str = None):
     """List the argument aliases one model holds, or every alias this home holds when no model is named.
 
