@@ -20,6 +20,7 @@
           "description": "`auto`, `symbols` or `text` -- the declaration view, or the original text."
         }
       },
+      "description": "A source file's declarations, or a page of its original text.",
       "required": [
         "path"
       ],
@@ -38,6 +39,7 @@
           "description": "the whole new file, as the bytes it is."
         }
       },
+      "description": "Replace a whole file with `content`, creating its directory if it is new.",
       "required": [
         "path",
         "content"
@@ -65,6 +67,7 @@
           "description": "replace every occurrence of `old` instead of insisting it occurs once."
         }
       },
+      "description": "Replace the one span `old` anchors, in one write, or change nothing.",
       "required": [
         "path",
         "old",

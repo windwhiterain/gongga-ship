@@ -3,12 +3,14 @@
     "mute_keep_alive": {
       "type": "object",
       "properties": {},
+      "description": "Mute this session's keepalive until a message arrives.",
       "harness_control": false,
       "unescape": "/output"
     },
     "dream": {
       "type": "object",
       "properties": {},
+      "description": "Clone this session into a dreamer, mute here, and start the dreamer's turn.",
       "harness_control": false,
       "unescape": "/output/you"
     }

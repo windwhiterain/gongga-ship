@@ -16,6 +16,7 @@ one thing the checkout carries, and a signature that moved without its file
 regenerated is caught by `--check` before it is published.
 """
 
+import inspect
 import json
 import os
 import sys
@@ -51,6 +52,23 @@ UNESCAPE = "unescape"
 #: The result path a generated function gets when its package names no narrower field.
 DEFAULT_UNESCAPE = "/output"
 
+#: The member that carries the function's own sentence: the docstring's first paragraph,
+#: which is the description a caller reads in place of the source.
+DESCRIPTION = "description"
+
+
+def describe(entry):
+    """The docstring's first paragraph, whitespace folded: what the function does.
+
+    # Invariant
+
+    One reading, the same one `gongga_skill.argument_docs` uses for the `Args:` block:
+    the paragraph before the first blank line. A function with no docstring has none,
+    and the member is left out rather than written empty.
+    """
+    body = inspect.getdoc(entry) or ""
+    return " ".join(body.split("\n\n", 1)[0].split())
+
 
 def document(directory):
     """What one package's functions take, keyed by function name.
@@ -64,6 +82,7 @@ def document(directory):
     """
     answer = gongga_skill.manifest(directory)
     module = gongga_skill.package(directory)
+    published = gongga_skill.functions(module)
     paths = gongga_skill.result_unescape_schema(module)
     asynchronous = answer.get(ASYNC) or {}
     control = answer.get(HARNESS_CONTROL) or {}
@@ -87,6 +106,9 @@ def document(directory):
             if argument["required"]:
                 required.append(argument["name"])
         function = {"type": "object", "properties": properties}
+        summary = describe(published[name])
+        if summary:
+            function[DESCRIPTION] = summary
         if required:
             function["required"] = required
         if asynchronous.get(name):

@@ -16,6 +16,7 @@
           "description": "flatten each message to one line, which is what choosing a cut wants."
         }
       },
+      "description": "The messages this session actually sends, newest `limit` of them, as JSON text.",
       "harness_control": false,
       "unescape": "/output"
     },
@@ -35,6 +36,7 @@
           "description": "required; true only when work remains and the continuation should run now, false when the task is complete, paused, or only being archived."
         }
       },
+      "description": "Archive this session's trajectory in `mentor`, verify it, empty this one.",
       "required": [
         "note",
         "continue"

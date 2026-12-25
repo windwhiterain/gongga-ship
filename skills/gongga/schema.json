@@ -4,15 +4,18 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Target session. Required: there is no implicit default."
         },
         "message": {
-          "type": "string"
+          "type": "string",
+          "description": "The message text."
         },
-        "continue_turn": {
+        "continue": {
           "type": "boolean"
         }
       },
+      "description": "Send a message to a session; `continue=false` writes context only.",
       "required": [
         "session",
         "message"
@@ -24,12 +27,15 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose timer is muted. Omitted means the caller's session."
         },
         "mute": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "False clears the mute; omitted or true mutes the timer."
         }
       },
+      "description": "Mute this session's keepalive timer until a message arrives.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -37,9 +43,11 @@
       "type": "object",
       "properties": {
         "enabled": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether raw SSE responses should be written under <home>/raw-sse."
         }
       },
+      "description": "Enable or disable raw SSE recording for subsequent model requests.",
       "required": [
         "enabled"
       ],
@@ -59,6 +67,7 @@
           "type": "string"
         }
       },
+      "description": "Create a session under a name nobody holds, and refuse the call when one already does: the verb a caller uses to start its own.",
       "required": [
         "id",
         "config"
@@ -82,6 +91,7 @@
           "type": "boolean"
         }
       },
+      "description": "Create the session if it does not exist, and apply the given settings to it. Settings omitted now are left as they are.",
       "required": [
         "id"
       ],
@@ -92,9 +102,11 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The directory to list: `remote://<name>/<path>` for a peer, bare or `remote://local/<path>` for this machine. Empty is where the target's shell starts."
         }
       },
+      "description": "List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -102,12 +114,15 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The absolute path to read, spelled as that machine spells it."
         },
         "offset": {
-          "type": "string"
+          "type": "string",
+          "description": "Byte offset to read from; omitted reads from the beginning."
         }
       },
+      "description": "Read one chunk of a regular file for a front-end opening a path. The path names its machine, as every path does. Never echoed into the command pane.",
       "required": [
         "path"
       ],
@@ -118,9 +133,11 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "Session to delete, or the directory whose sessions all go."
         }
       },
+      "description": "Delete a session and everything under that path: its shells, its channels and its transcript. A path that names a directory deletes every session below it.",
       "required": [
         "path"
       ],
@@ -131,9 +148,11 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The sessions whose name starts this way. Omitted is every one."
         }
       },
+      "description": "List sessions by the prefix of their name: what each runs, where it stands, and how full its context is.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -141,9 +160,11 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "Session whose turn should stop."
         }
       },
+      "description": "Stop the turn one session is running: a tool that is waiting is ended and its result handed back, the stream stops, and everything received is kept. Nothing is owed to a restart -- `cancel` is the verb that continues a turn, not this one. The session's dream timer is muted until its next message. Background jobs keep running.",
       "required": [
         "id"
       ],
@@ -154,15 +175,19 @@
       "type": "object",
       "properties": {
         "prompt": {
-          "type": "string"
+          "type": "string",
+          "description": "The standing instruction to keep answering -- what to do, not how to start. It is stated once: the turns after the first one carry the goal notice, which asks where the goal stands and what is left of it."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose goal this is. Omitted means the caller's session."
         },
         "paused": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the goal is paused. Omitted is `false`: the goal runs, and a paused one continues at once with a fresh turn. `true` keeps the prompt and starts no turn."
         }
       },
+      "description": "Give a session a standing instruction, or change the state of the one it holds. A running goal is a chain the server keeps going: every turn it ends starts the next one until somebody pauses it, deletes it, or its session's turn fails or is interrupted. SPEC's `## Goal`.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -170,9 +195,11 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "Only goals of sessions named under this path, e.g. `work/` for every one of that subtree. Omitted lists every goal this home holds."
         }
       },
+      "description": "List the goals whose session names sit under a path, as `{session, prompt, state, updated_at}`. A session with no goal is not a row.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -180,9 +207,11 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose goal to drop. Omitted means the caller's session."
         }
       },
+      "description": "Drop a session's goal and stop continuing it. The turns it already answered stay in the transcript.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -190,22 +219,30 @@
       "type": "object",
       "properties": {
         "namespace": {
-          "type": "string"
+          "type": "string",
+          "description": "The owner's space: `skill/<name>` for a skill's own state."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The row's name inside the namespace, as `/`-separated segments: `tabs/1` is a row of its own."
         },
-        "value": {},
+        "value": {
+          "description": "The document to keep, as any JSON value: an object, an array, a string, a number, a boolean or null."
+        },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session the row belongs to. Omitted is the caller's own session."
         },
         "instance": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` keeps the row on the instance rather than on a session; `session` must not be named with it."
         },
         "rev": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Compare-and-swap: write only while the row is at this rev. `0` writes only while the key is not there yet."
         }
       },
+      "description": "Keep one JSON document under a namespace and a key, for a skill or another owner that has its own state: on a session, or on the instance. A skill's namespace is `skill/<name>`. Every write bumps the row's rev, which `rev` can pin as a compare-and-swap.",
       "required": [
         "namespace",
         "key",
@@ -218,18 +255,23 @@
       "type": "object",
       "properties": {
         "namespace": {
-          "type": "string"
+          "type": "string",
+          "description": "The space to read from."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The row to read."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose row it is. Omitted is the caller's own session."
         },
         "instance": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` reads the instance's row instead of a session's."
         }
       },
+      "description": "Read one stored JSON document: the answer's `data` is `{namespace, session, key, value, rev, updated_at}`. A key that holds no row is refused, naming the scope.",
       "required": [
         "namespace",
         "key"
@@ -241,18 +283,23 @@
       "type": "object",
       "properties": {
         "namespace": {
-          "type": "string"
+          "type": "string",
+          "description": "The space to list."
         },
         "prefix": {
-          "type": "string"
+          "type": "string",
+          "description": "Only keys at or under this path; omitted lists every key of the scope."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose rows to list. Omitted is the caller's own session."
         },
         "instance": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` lists the instance's rows instead of a session's."
         }
       },
+      "description": "List the keys one namespace holds for a scope, in key order, as `{key, rev, updated_at}` -- the values are `get_state`'s.",
       "required": [
         "namespace"
       ],
@@ -263,18 +310,23 @@
       "type": "object",
       "properties": {
         "namespace": {
-          "type": "string"
+          "type": "string",
+          "description": "The space to drop from."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The key, or the path whose keys all go; omitted drops every key of the namespace in that scope."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session whose rows to drop. Omitted is the caller's own session."
         },
         "instance": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` drops the instance's rows instead of a session's."
         }
       },
+      "description": "Drop a key and everything under it, or the whole namespace for one scope when no key is named. Rows of a session go with the session too.",
       "required": [
         "namespace"
       ],
@@ -285,18 +337,23 @@
       "type": "object",
       "properties": {
         "model": {
-          "type": "string"
+          "type": "string",
+          "description": "The model the habit belongs to, `provider/model` as the session row spells it."
         },
         "tool": {
-          "type": "string"
+          "type": "string",
+          "description": "The tool whose parameter is aliased."
         },
         "parameter": {
-          "type": "string"
+          "type": "string",
+          "description": "The parameter the tool declares."
         },
         "alias": {
-          "type": "string"
+          "type": "string",
+          "description": "The habitual name to accept for it; must not be a parameter the tool already declares."
         }
       },
+      "description": "Register one model's habitual argument name for one tool's parameter: a call by that model stating the alias is read as the parameter. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
       "required": [
         "model",
         "tool",
@@ -310,9 +367,11 @@
       "type": "object",
       "properties": {
         "model": {
-          "type": "string"
+          "type": "string",
+          "description": "The model whose aliases to list; omitted lists every model's."
         }
       },
+      "description": "List the argument aliases one model holds, or every alias this home holds when no model is named.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -320,15 +379,19 @@
       "type": "object",
       "properties": {
         "model": {
-          "type": "string"
+          "type": "string",
+          "description": "The model the alias belongs to, `provider/model`."
         },
         "tool": {
-          "type": "string"
+          "type": "string",
+          "description": "The tool whose parameter's alias goes."
         },
         "parameter": {
-          "type": "string"
+          "type": "string",
+          "description": "The parameter whose alias goes."
         }
       },
+      "description": "Drop one model's alias for one tool's parameter. Later calls must state the parameter's own name again.",
       "required": [
         "model",
         "tool",
@@ -341,9 +404,11 @@
       "type": "object",
       "properties": {
         "keep_alive": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` leaves every channel's program running so the next start adopts it; a channel that is not kept ends with this server."
         }
       },
+      "description": "Interrupt every running turn and shut the server down at once. SPEC: every running session that is not waiting is flagged, and the next start continues it. This is the only stop that lets background jobs go: they are processes of their own, outlive this server and are adopted on the next start. Any other stop -- a signal, a killed process -- ends every job it started with it. Channels are ended too unless `keep_alive` asks for them: their programs are processes of their own, and one left running is adopted by the next start instead of the session losing the shell it was using.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -351,18 +416,23 @@
       "type": "object",
       "properties": {
         "since": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Return rows after this log id, exclusive. Omit for the whole log; pass the `last_id` of the previous answer to continue where it stopped."
         },
         "kind": {
-          "type": "string"
+          "type": "string",
+          "description": "Only this kind of row, e.g. `turn_end`, `turn_failed`, `turn_interrupted`, `tool_result`, `step_timing`."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Only rows about this session. Rows that belong to no session (a start, a migration, an evolve request) are left out when a session is named explicitly; the caller's own session, applied when none is named, still shows them."
         },
         "limit": {
-          "type": "integer"
+          "type": "integer",
+          "description": "At most this many rows, oldest first. The default is 200."
         }
       },
+      "description": "Read the server's event log: one row per thing that happened, oldest first, as `{id, kind, payload}`. A cursor, not a transcript -- keep the last id and ask again from there.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -370,27 +440,34 @@
       "type": "object",
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "A regex, matched against an event's name -- a log row's `kind` (`turn_end`, `turn_failed`, `turn_interrupted`, `tool_result`, `context_notice`) or another event's own (`status`, `usage`, `sessions`, `log`, `cmd_result`) -- and against `name:session` when the event is about a session, so `turn_end:child` is one session's successful turn. Unanchored, so write `^turn_end$` for exactly one name."
         },
         "cmds": {
           "type": "array",
           "items": {
             "type": "object"
-          }
+          },
+          "description": "What a match runs, in order: one command, or a list of them. Each is a command's name, or the whole call as an object, `{\"name\": \"send_message\", \"args\": {\"message\": \"hi\"}}`. A string argument may name a field of the event that matched -- `{event.answer}`, `{event.session}` -- which is put there before the command runs; the first refusal stops the rest."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session a match runs in. A tool call leaves it to the caller, which is the session it is arm ing from."
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The name it is armed and dropped by. Arming a name again replaces what it held. Omit it to be given one, which `ls_subscription` reports."
         },
         "persistant": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` keeps the subscription armed after it fires, so every later match is news too. Without it one match is the whole subscription."
         },
         "when": {
-          "type": "object"
+          "type": "object",
+          "description": "Extra conditions on the matched event, an object of event field to the value it must equal -- `{\"outcome\": \"done\", \"mode\": \"all\"}` fires only for a turn that ended done in all mode. Every stated field must match; a field the event does not have fails the match."
         }
       },
+      "description": "Name a subscription over the event stream and ask for it to be armed. It answers at once -- it does not wait for a match. A match runs `cmds` in `session`: one command or several, in order, the same door the `gongga_cli` tool uses.",
       "required": [
         "pattern",
         "cmds"
@@ -402,12 +479,15 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The subscriptions whose name starts this way. Omitted is every one the session has."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session whose subscriptions to list. Omitted is the caller's own session."
         }
       },
+      "description": "List a session's armed subscriptions: the name each is dropped by, its pattern, and the command a match runs.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -415,12 +495,15 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The name it was armed by, or the path whose subscriptions all go."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session that armed it. The caller's own when the call says nothing."
         }
       },
+      "description": "Drop one named subscription: the caller's own, unless the call says whose.",
       "required": [
         "path"
       ],
@@ -431,24 +514,30 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The job's own name: a path, so `/wake/1` and `wake/1/` are one job. It is the id `ls_schedule` lists and `del_schedule` stops by."
         },
         "time": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Milliseconds from this call until the first fire. The job stores the instant it names, so a restart waits only what is left of it."
         },
         "days": {
-          "type": "integer"
+          "type": "integer",
+          "description": "The period in whole days. `0` fires once and the job is done."
         },
         "cmds": {
           "type": "array",
           "items": {
             "type": "object"
-          }
+          },
+          "description": "What a fire runs, in order: one command, or a list of them, each a command's name or the whole call as an object. The commands run in the caller's session, and an argument of sticky kind `session` one leaves out is stated as that session; the first refusal stops the rest -- the same rule `subscribe` gives its own list."
         },
         "window": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Milliseconds past the instant a fire is still owed: the fire's interval is `[fire, fire + window]`, and waking outside it drops that fire -- nothing runs, and a repeating job's next fire keeps its own instant. Omitted is no bound, so the fire runs however late the machine wakes."
         }
       },
+      "description": "State a job that runs commands at a wall-clock instant, and again every `days`. The id is the job: calling this again with the same id states that job again rather than adding a second one. `window` says how long past that instant the fire may still run. The job outlives this call, a restart and a `cancel`, until `del_schedule` stops it. SPEC's `## Server Cmd`.",
       "required": [
         "id",
         "time",
@@ -462,9 +551,11 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The jobs whose id starts this way -- what is *below* the path, so `/wake` names `/wake/1`. Omitted is every job."
         }
       },
+      "description": "List the scheduled jobs whose own id is below a path: each job's id, its session, when it next fires, its period, and the commands it runs.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -472,9 +563,11 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The job's id, as `set_schedule` and `ls_schedule` report it."
         }
       },
+      "description": "Stop the one scheduled job *at* an id: no job below it goes with it, and a fire already running is not undone, only a later one.",
       "required": [
         "id"
       ],
@@ -485,9 +578,11 @@
       "type": "object",
       "properties": {
         "event": {
-          "type": "string"
+          "type": "string",
+          "description": "The name the event is published under; a subscription's pattern is matched against it."
         }
       },
+      "description": "Publish one event under a chosen name, so the subscriptions whose pattern matches it fire. The row lands in the event log like any other, which is how a matcher sees it.",
       "required": [
         "event"
       ],
@@ -498,24 +593,31 @@
       "type": "object",
       "properties": {
         "verb": {
-          "type": "string"
+          "type": "string",
+          "description": "stage: build and stage a handover; swap: apply a staged handover; status: report what is staged and who is waiting; clean: end abandoned successors."
         },
         "stamp": {
-          "type": "string"
+          "type": "string",
+          "description": "The stage to swap, as `stage` reports it. Only the newest stage may take the home."
         },
         "parts": {
-          "type": "string"
+          "type": "string",
+          "description": "Comma-separated selection: server,client,ui. ui includes client. Omitted is server."
         },
         "owner": {
-          "type": "string"
+          "type": "string",
+          "description": "The Windows pid of the TUI that owns the client to replace; omitted is this server's own --parent."
         },
         "clean": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "stage: the successor runs `mbx clean` after the old server is gone, before it binds."
         },
         "artifacts": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "clean: also delete the staged files of every stamp but the current one."
         }
       },
+      "description": "Replace the running server, client, or TUI with a build of this checkout, without reopening the window. `stage` builds and copies the binaries aside; `swap` (with `stamp`) proves the successor on a snapshot of the home, starts it outside this server, then cancels -- the turn is preserved and the successor resumes it. `status` reports what is staged and who is waiting; `clean` ends superseded successors. ui includes client; client/UI needs an owner TUI pid.",
       "required": [
         "verb"
       ],
@@ -526,21 +628,27 @@
       "type": "object",
       "properties": {
         "owner": {
-          "type": "string"
+          "type": "string",
+          "description": "The Windows pid of the TUI that owns the client to replace."
         },
         "parts": {
-          "type": "string"
+          "type": "string",
+          "description": "Comma-separated selection: server,client,ui. ui includes client."
         },
         "build": {
-          "type": "string"
+          "type": "string",
+          "description": "The build every staged binary reports from --version."
         },
         "client": {
-          "type": "string"
+          "type": "string",
+          "description": "Absolute path to the staged gongga-client binary."
         },
         "tui": {
-          "type": "string"
+          "type": "string",
+          "description": "Absolute path to the staged gongga-tui binary beside the client."
         }
       },
+      "description": "Ask one local UI to replace the selected client/UI processes from a staged build. The request is an event-log record, so the wire protocol does not change.",
       "required": [
         "owner",
         "parts",
@@ -554,36 +662,42 @@
     "update_providers": {
       "type": "object",
       "properties": {},
+      "description": "Re-read providers.toml and keys.toml, then republish the model table and command catalog. Call it after editing either file.",
       "harness_control": true,
       "unescape": "/output"
     },
     "update_skills": {
       "type": "object",
       "properties": {},
+      "description": "Re-read the skill declarations and republish the command catalog. Call it after editing a skill; the harness calls it after it writes them.",
       "harness_control": true,
       "unescape": "/output"
     },
     "update_config": {
       "type": "object",
       "properties": {},
+      "description": "Re-read config.toml and refresh the tool registry and prompt templates derived from it. Republish the command catalog only when it changed. Call it after editing the config.",
       "harness_control": true,
       "unescape": "/output"
     },
     "update_remotes": {
       "type": "object",
       "properties": {},
+      "description": "Re-read this machine's remotes file and publish any changed names. Call it after editing a remote; the file is never watched.",
       "harness_control": true,
       "unescape": "/output"
     },
     "update_ship": {
       "type": "object",
       "properties": {},
+      "description": "Fetch and settle the shipped content, then re-read the skills it installed and republish the catalog.",
       "harness_control": true,
       "unescape": "/output"
     },
     "update_agents": {
       "type": "object",
       "properties": {},
+      "description": "Sync the community checkout, link its skills and republish the command catalog. Call it after changing community files.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -591,21 +705,27 @@
       "type": "object",
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The program, as a `[channel.<name>]` row names it."
         },
         "cwd": {
-          "type": "string"
+          "type": "string",
+          "description": "Where its program runs, and so which machine: a `remote://<name>/<path>` there, a bare or omitted one the session's own directory. A relative directory is read from the session's directory."
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The name it is called by: a path in this session's namespace."
         },
         "persistent": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel. Timeout and interruption never end it. Read only at startup; later calls inherit it."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session that owns it. Omitted is the caller's own session."
         }
       },
+      "description": "Start a program under this session and give it a name: the command layer's own door to what the `exec` tool does.",
       "required": [
         "name"
       ],
@@ -616,12 +736,15 @@
       "type": "object",
       "properties": {
         "prefix": {
-          "type": "string"
+          "type": "string",
+          "description": "The namespace to mint in: the id is `<prefix>/<n>` for the smallest free n. Omitted is `/channel`."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session whose channels decide what is taken. Omitted is the caller's."
         }
       },
+      "description": "A channel name nobody holds: the first `<prefix>/<n>` in this session that is free. Ask here before `new_channel`, which refuses a name already in use.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -629,21 +752,27 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The channel to write into."
         },
         "input": {
-          "type": "string"
+          "type": "string",
+          "description": "The words to write. A `[channel.<name>]` row decides the framing."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session that owns it. Omitted is the caller's own session."
         },
         "wait": {
-          "type": "integer"
+          "type": "integer",
+          "description": "How long to wait for the answer, in milliseconds. A limit on waiting, not on the program: what has not arrived stays unread for the next call. Defaults to 30000."
         },
         "until": {
-          "type": "string"
+          "type": "string",
+          "description": "A marker to stop at. The window ends before it, and `matched` says whether it was there."
         }
       },
+      "description": "Write a line into a channel and answer with the part of what it said that nobody had read. A non-persistent channel ends after command exit or a successful `until` match; timeout and interruption leave it running.",
       "required": [
         "id",
         "input"
@@ -655,12 +784,15 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The channels whose name starts this way. Omitted is every channel the session has."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session whose channels to list. Omitted is the caller's own session."
         }
       },
+      "description": "List a session's channels: the name each one is called, what it runs, and how much of what it said nobody has read.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -668,12 +800,15 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "Channel to end, or the path whose channels all go."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session that owns it. Omitted is the caller's own session."
         }
       },
+      "description": "End a channel's program and forget the name, and do the same for every channel under that path. A channel that had already ended is only forgotten.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -681,15 +816,19 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The name it has now."
         },
         "new_id": {
-          "type": "string"
+          "type": "string",
+          "description": "The name it takes."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session that owns it. Omitted is the caller's own session."
         }
       },
+      "description": "Give a channel another name. Nothing on disk moves: the name is this server's, not a path.",
       "required": [
         "id",
         "new_id"
@@ -701,15 +840,19 @@
       "type": "object",
       "properties": {
         "range": {
-          "type": "string"
+          "type": "string",
+          "description": "Which rows, as a closed range of row indexes: `-1` the newest row, `-5:` the newest five, `5:10` rows 5 through 10, `:10` the first ten, `5:` from 5 on. A negative number counts from the end; both ends inclusive, a missing end means the newest, and a range past the end is just the rows that exist. Omitted is the whole transcript."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Session to read. Omitted is the caller's own session."
         },
         "replay": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true` sends the transcript as a window draws it, and says which point of the stream the answer is a picture of: the rows a window shows, the operator's own messages as their own lines, and the answer still being written. A window that reconnected asks this way; a person reading asks without it."
         }
       },
+      "description": "Read the transcript: a range of row indexes, oldest first. Each row arrives as the event it was published as, before the result.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -717,15 +860,19 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The session to copy. It keeps its own rows: a clone reads the source, it does not take anything away."
         },
         "new_id": {
-          "type": "string"
+          "type": "string",
+          "description": "The name the copy takes. It must be free: a copy that joined an existing transcript would be two conversations under one name."
         },
         "dream_of": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True marks the copy as a dreamer: its true turn end discards it, so it must never delete itself mid-turn."
         }
       },
+      "description": "Copy a session's transcript into a name that is free, row for row, at the same `index`. The copy reads exactly as the source does; a turn it runs later is its own.",
       "required": [
         "id",
         "new_id"
@@ -737,12 +884,15 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "The session to re-sync. Its rows are already written; this only tells every window what changed."
         },
         "trajectory": {
-          "type": "string"
+          "type": "string",
+          "description": "Which rows to re-send, as a closed range of row indexes: `-5:` the newest five, `5:10` rows 5 through 10, `5:` from 5 on. A negative number counts from the end; both ends inclusive. Omitted is the whole transcript."
         }
       },
+      "description": "Re-send a session's state as deltas after its rows were written directly: the session row, then each row in the range as the event it was published as, then where the transcript ends. A stamp that moved backwards is a cut, which a window answers by forgetting and refilling.",
       "required": [
         "id"
       ],
@@ -753,9 +903,11 @@
       "type": "object",
       "properties": {
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Whose skills: its directory is the `project` layer, and the machine it stands on decides whether that layer is read at all. Omitted is the caller's own session."
         }
       },
+      "description": "Every skill a session can open, for a front-end's completion: `name` is what a skill call's `skill` and `@skill(...)` take, `path` is the `SKILL.md` it names, and `bucket` says which root it came from.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -763,12 +915,15 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "Where to look: a skill's name, or a bucket's word (`session`, `harness`, `general`, `project`), or nothing for all of them. Matched by component, so `har` matches nothing."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Whose skills: its directory is the `project` layer, and the machine it stands on decides whether that layer is read at all. Omitted is the caller's own session."
         }
       },
+      "description": "List the skills a session can open, one row per skill, under `path`. A row's `id` is the skill's own name, and `bucket` says which layer it came from: `session` for the session's own imports, `project` for the checkout's own, `harness` for the home's, `general` for the machine's. A path is either a skill's name or a bucket's word, so `ls_skill harness` is every skill the home installed and no path is every skill there is.",
       "harness_control": true,
       "unescape": "/output"
     },
@@ -776,15 +931,19 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The directory holding SKILL.md, in any path spelling: a bare path is read where the session stands, `remote://<name>/<abs>` on that machine."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The address the import answers to. Omitted is the name the header declares, else the directory's own."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Whose namespace the import enters. Omitted is the caller's own session."
         }
       },
+      "description": "Import a skill at any path into this session's own namespace: the directory must hold a readable SKILL.md. The import is a row of this session only -- it shadows an installed name here and nowhere else, and `del_skill` takes it back. A second import of the same name states it again with the new path.",
       "required": [
         "path"
       ],
@@ -795,12 +954,15 @@
       "type": "object",
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The import's own address, as `ls_skill session` spells it."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "Whose namespace the import leaves. Omitted is the caller's own session."
         }
       },
+      "description": "Remove one import from this session's namespace. Installed layers are untouched: a name the import shadowed resolves to the installed skill again. `ls_skill session` lists what can be removed.",
       "required": [
         "name"
       ],
@@ -811,18 +973,22 @@
       "type": "object",
       "properties": {
         "settled": {
-          "type": "string"
+          "type": "string",
+          "description": "The closed record of what a later turn cannot recover: decisions, paths, identifiers, facts. Accumulates across checkpoints; keep it short."
         },
         "next": {
-          "type": "string"
+          "type": "string",
+          "description": "The tasks still to do, stored as a user turn after the checkpoint and cut at the next one. Omit when nothing is open."
         },
-        "continue_turn": {
+        "continue": {
           "type": "boolean"
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session it runs as; omitted is the caller's own."
         }
       },
+      "description": "Fold the transcript at this call in cut mode: `settled` accumulates, `next` is the open work cut at the next checkpoint. A tool call is one invocation surface; the model reaches it through gongga_cli.",
       "required": [
         "settled"
       ],
@@ -833,12 +999,15 @@
       "type": "object",
       "properties": {
         "summary": {
-          "type": "string"
+          "type": "string",
+          "description": "A short summary of the segment: decisions, paths, identifiers, facts. The original span stays on the tape but becomes masked after the commit."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session it runs as; omitted is the caller's own."
         }
       },
+      "description": "Commit a mask checkpoint: summarize the segment since the previous checkpoint without cutting the canonical tape. Reached through gongga_cli.",
       "required": [
         "summary"
       ],
@@ -852,12 +1021,15 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Memory ids returned by memorize, in the order they take effect."
         },
         "session": {
-          "type": "string"
+          "type": "string",
+          "description": "The session it runs as; omitted is the caller's own."
         }
       },
+      "description": "Unmask the original spans of memory blocks in mask mode, by id. The harness bounds the unmasked set and reports automatic displacement. Reached through gongga_cli.",
       "required": [
         "ids"
       ],
@@ -876,6 +1048,7 @@
           "description": "what to ask it, sent as that session's message."
         }
       },
+      "description": "Ask another session a question; its turn end sends the answer to this session.",
       "required": [
         "target",
         "question"
