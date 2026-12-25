@@ -14,6 +14,10 @@
         "wait": {
           "type": "integer",
           "x-type": "int"
+        },
+        "cwd": {
+          "type": "string",
+          "x-type": "path"
         }
       },
       "description": "Run one JSON-framed cell in the session's persistent PTC channel.",

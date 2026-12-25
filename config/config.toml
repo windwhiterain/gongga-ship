@@ -588,7 +588,7 @@ sentence = '''Where the program starts, and which machine it runs on: a `remote:
 [tool.ptc]
 cmd = "run_code"
 writes = true
-summary = '''Run one Python cell in the session's persistent PTC kernel — programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving. Omit id to use the session's default PTC channel. wait is only how long this call listens: if it ends before the cell does, the cell keeps running — read its progress with exec(id=<this ptc channel>, wait=...), which returns the output new since the last read; the cell is done when the sentinel matches (matched=true, exit set), and a notice arrives on completion.'''
+summary = '''Run one Python cell in the session's persistent PTC kernel — programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving. Omit id to use the session's default PTC channel. cwd picks the machine and directory the kernel starts in, as a channel's cwd does. wait is only how long this call listens: if it ends before the cell does, the cell keeps running — read its progress with exec(id=<this ptc channel>, wait=...), which returns the output new since the last read; the cell is done when the sentinel matches (matched=true, exit set), and a notice arrives on completion.'''
 
 [[tool.ptc.parameters]]
 name = "code"
@@ -604,6 +604,12 @@ sentence = '''The persistent channel name in this session. Omitted uses the sess
 name = "wait"
 type = "optional[time]"
 sentence = '''How long to listen for this cell. A wait that ends early leaves the cell running.'''
+
+[[tool.ptc.parameters]]
+name = "cwd"
+type = "optional[path]"
+hint = "path"
+sentence = '''Where the kernel starts, and which machine it runs on: a `remote://<machine>/<absolute path>` runs it there, a bare one here -- or on the session's own machine when it has a remote, in the session's directory. Omitted is the session's own directory and machine. A kernel keeps the machine it was started on; this decides it once.'''
 
 [tool.wait]
 cmd = "wait"

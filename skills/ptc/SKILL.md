@@ -1,4 +1,3 @@
----
 name: ptc
 description: Implementation reference for the persistent Python PTC kernel — the uv environment, the sentinel-framed REPL driver, and how run_code drives the ptc channel through exec. Usage lives in the ptc tool's summary.
 ---
@@ -13,7 +12,9 @@ summary; this file is the machinery behind it.
 `ptc` tool → `run_code` command → `exec` on the `ptc` channel. `run_code`
 (`__init__.py`) is a thin wrapper: it calls
 `gongga.connect().call("exec", bin="gongga-ptc.cmd", input=json({"code": code}),
-persistent=True, id=..., wait=..., session=...)`. So a cell is one JSON-framed
+persistent=True, id=..., wait=..., cwd=..., session=...)`; `cwd` is passed only when
+the call gave one, and it picks the kernel's machine and directory exactly as a
+channel's `cwd` does. So a cell is one JSON-framed
 write to the channel, and reading/polling is the ordinary `exec(id=...)` — there is no
 second read verb.
 
@@ -36,19 +37,27 @@ sentinel matching `until` is what ends a read; `exit_from_marker` reads the stat
 
 The `gongga-ptc` / `gongga-ptc.cmd` shims (written into the home's `bin` beside
 `gongga-cli`, `shell_command.rs`) run `uv run --project <home ptc skill> python -m
-gongga_repl`. The manifest (`ship.toml`) names the `ptc` project path. The shipped
-config is copied as-is, so the shim — not an absolute path in the config — is what
-gives the channel a program name on the child's PATH.
+gongga_repl`, for a shell that starts the kernel by hand. A `ptc` tool call does not
+name the shim: the server builds the session's skill set and its uv environment on the
+machine the channel's `cwd` picks — this server or a peer — and starts that
+generation's interpreter as `-u -m gongga_repl`. The channel's environment carries
+`GONGGA_PTC_SKILLS` naming the set root, so the kernel imports every skill the session
+can reach from there.
 
 ## The environment
 
-`gongga_ptc_env.py` builds a per-home uv environment beside the ptc skill. Package
-skills with a `pyproject.toml` are editable-installed into it; bare packages are
-path-injected from the skills directory. A skill that cannot import is reported in the
-result's `unavailable` object (name → reason), never silently skipped. A changed
-environment is rebuilt as a new generation beside the live one, which is never deleted
-while a kernel runs. `gongga` is installed in the same environment; `gongga.connect()`
-reads `GONGGA_HTTP` and calls commands over the HTTP cmd door as this session.
+`gongga_ptc_env.py` builds a uv environment under the device's root (`GONGGA_HOME`: the
+home here, `<peer home>/.gongga` on a peer), seeded with the session's skill set: the
+runtime's `gongga`/`ptc` copies and a copy of every package skill. Package skills with a
+`pyproject.toml` are editable-installed into it; bare packages are path-injected from
+the set root. A skill that cannot import is reported in the result's `unavailable`
+object (name → reason), never silently skipped. `GONGGA_UV` names the uv to run — the
+harness resolved it, because a peer's uv lives beside the home's `bin` where uv does
+not put itself on a child's PATH. A changed environment is rebuilt as a new generation
+beside the live one, which is never deleted while a kernel runs; a fingerprint that
+already has a generation reuses it. `gongga` is installed in the same environment;
+`gongga.connect()` reads `GONGGA_HTTP` and calls commands over the HTTP cmd door as
+this session.
 
 ## The driver
 

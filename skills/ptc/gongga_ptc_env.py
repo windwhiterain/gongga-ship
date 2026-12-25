@@ -14,6 +14,10 @@ import subprocess
 import sys
 import uuid
 
+#: The uv to run: the harness names the one it resolved, so a machine that has uv only
+#: where the harness put it uses that copy rather than whatever its own PATH holds.
+UV = os.environ.get("GONGGA_UV") or "uv"
+
 
 def run(arguments):
     """Run uv without capturing its diagnostics into the protocol stream."""
@@ -70,14 +74,14 @@ def python(environment):
 def install(environment, projects):
     """Install the base and then the union of the other skill projects."""
     interpreter = str(python(environment))
-    if run(["uv", "venv", str(environment)]) != 0:
+    if run([UV, "venv", str(environment)]) != 0:
         raise RuntimeError(f"uv could not create {environment}")
-    if run(["uv", "pip", "install", "--python", interpreter, "-e", str(projects[0][0])]) != 0:
+    if run([UV, "pip", "install", "--python", interpreter, "-e", str(projects[0][0])]) != 0:
         raise RuntimeError(f"uv could not install the PTC project {projects[0][0]}")
     others = projects[1:]
     if not others:
         return {}
-    command = ["uv", "pip", "install", "--python", interpreter]
+    command = [UV, "pip", "install", "--python", interpreter]
     for directory, _digest in others:
         command.extend(["-e", str(directory)])
     if run(command) == 0:
@@ -107,10 +111,18 @@ def prepare(project, skills):
         environment = Path(saved.get("environment", ""))
         if saved.get("fingerprint") == fingerprint and python(environment).is_file():
             return environment
-    environment = generations / f"{fingerprint}-{uuid.uuid4().hex}"
-    failures = install(environment, records)
-    unavailable = environment / "gongga-ptc-unavailable.json"
-    unavailable.write_text(json.dumps(failures, sort_keys=True), encoding="utf-8")
+    # A generation already built for this fingerprint is the same environment, so a
+    # second session that flips the shared selection back reuses it instead of building
+    # another copy beside it.
+    environment = next(
+        (candidate for candidate in sorted(generations.glob(f"{fingerprint}-*")) if python(candidate).is_file()),
+        None,
+    )
+    if environment is None:
+        environment = generations / f"{fingerprint}-{uuid.uuid4().hex}"
+        failures = install(environment, records)
+        unavailable = environment / "gongga-ptc-unavailable.json"
+        unavailable.write_text(json.dumps(failures, sort_keys=True), encoding="utf-8")
     temporary = selection.with_name(f".{selection.name}.{os.getpid()}")
     temporary.write_text(
         json.dumps({"fingerprint": fingerprint, "environment": str(environment)}, sort_keys=True),
