@@ -5,14 +5,17 @@
       "properties": {
         "paths": {
           "type": "array",
+          "x-type": "list",
           "description": "the media files to name, each stating its machine like every other path."
         },
         "check": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "say what each file is instead of printing its reference."
         },
         "cwd": {
           "type": "string",
+          "x-type": "str",
           "description": "the directory a relative name stands in, and the machine it names."
         }
       },

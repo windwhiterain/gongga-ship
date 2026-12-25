@@ -5,46 +5,57 @@
       "properties": {
         "host": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer, as SSH spells it."
         },
         "user": {
           "type": "string",
+          "x-type": "str",
           "description": "the SSH login; omitted, the SSH configuration's own."
         },
         "port": {
           "type": "integer",
+          "x-type": "int",
           "description": "the SSH port; 22 by default."
         },
         "identity": {
           "type": "string",
+          "x-type": "str",
           "description": "the private key to log on with; omitted, the SSH configuration's own."
         },
         "runner": {
           "type": "string",
+          "x-type": "str",
           "description": "the command that starts the peer's runner; only for the printed table."
         },
         "remote": {
           "type": "string",
+          "x-type": "str",
           "description": "the name `write` records this peer under in the remotes file."
         },
         "build_from": {
           "type": "string",
+          "x-type": "str",
           "description": "the Gongga checkout to build a distribution from."
         },
         "artifact": {
           "type": "string",
+          "x-type": "str",
           "description": "a built bundle to upload instead of building one."
         },
         "release": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "build the release profile."
         },
         "write": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "record the runner in the remotes file; the server reads it at its start."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read or write; omitted, this machine's own."
         }
       },
@@ -60,38 +71,47 @@
       "properties": {
         "remote": {
           "type": "string",
+          "x-type": "str",
           "description": "the `[remotes.<name>]` table to print or update."
         },
         "host": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer the table names."
         },
         "user": {
           "type": "string",
+          "x-type": "str",
           "description": "the SSH login; omitted, the SSH configuration's own."
         },
         "port": {
           "type": "integer",
+          "x-type": "int",
           "description": "the SSH port; 22 by default."
         },
         "identity": {
           "type": "string",
+          "x-type": "str",
           "description": "the private key to log on with; omitted, the SSH configuration's own."
         },
         "runner": {
           "type": "string",
+          "x-type": "str",
           "description": "the command that starts the peer's runner."
         },
         "write": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "write the table; without it nothing is touched."
         },
         "remove": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "take the table out, and needs `write`."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read or write; omitted, this machine's own."
         }
       },
@@ -107,26 +127,32 @@
       "properties": {
         "host": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer, as SSH spells it."
         },
         "user": {
           "type": "string",
+          "x-type": "str",
           "description": "the SSH login; omitted, the SSH configuration's own."
         },
         "port": {
           "type": "integer",
+          "x-type": "int",
           "description": "the SSH port; 22 by default."
         },
         "identity": {
           "type": "string",
+          "x-type": "str",
           "description": "the private key to log on with; omitted, the SSH configuration's own."
         },
         "runner": {
           "type": "string",
+          "x-type": "str",
           "description": "the command that starts the peer's runner."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read; omitted, this machine's own."
         }
       },
@@ -142,26 +168,32 @@
       "properties": {
         "host": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer, as SSH spells it."
         },
         "user": {
           "type": "string",
+          "x-type": "str",
           "description": "the SSH login; omitted, the SSH configuration's own."
         },
         "port": {
           "type": "integer",
+          "x-type": "int",
           "description": "the SSH port; 22 by default."
         },
         "identity": {
           "type": "string",
+          "x-type": "str",
           "description": "the private key to log on with; omitted, the SSH configuration's own."
         },
         "runner": {
           "type": "string",
+          "x-type": "str",
           "description": "the command that starts the peer's runner."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read; omitted, this machine's own."
         }
       },
@@ -177,10 +209,12 @@
       "properties": {
         "check": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "greet each remote's runner as well."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read; omitted, this machine's own."
         }
       },
@@ -193,26 +227,32 @@
       "properties": {
         "host": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer, as SSH spells it."
         },
         "distribution": {
           "type": "string",
+          "x-type": "str",
           "description": "the peer's `~/.gongga/bin/gongga-<hash>` path to delete."
         },
         "user": {
           "type": "string",
+          "x-type": "str",
           "description": "the SSH login; omitted, the SSH configuration's own."
         },
         "port": {
           "type": "integer",
+          "x-type": "int",
           "description": "the SSH port; 22 by default."
         },
         "identity": {
           "type": "string",
+          "x-type": "str",
           "description": "the private key to log on with; omitted, the SSH configuration's own."
         },
         "remotes": {
           "type": "string",
+          "x-type": "str",
           "description": "the remotes file to read; omitted, this machine's own."
         }
       },

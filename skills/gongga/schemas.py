@@ -56,6 +56,13 @@ DEFAULT_UNESCAPE = "/output"
 #: which is the description a caller reads in place of the source.
 DESCRIPTION = "description"
 
+#: The keyword beside JSON Schema's `type` that carries SPEC's own spelling of it:
+#: `Session`, `path`, `list[Cmd]`, `"all" | "read" | "chat"`.
+SPEC_TYPE = "x-type"
+
+#: JSON Schema's closed set: the values a literal type names, which is its type.
+ENUM = "enum"
+
 
 def describe(entry):
     """The docstring's first paragraph, whitespace folded: what the function does.
@@ -100,6 +107,10 @@ def document(directory):
             property = {"type": kinds[0]} if len(kinds) == 1 else {}
             if argument.get("items"):
                 property["items"] = {"type": argument["items"]}
+            if argument.get("enum"):
+                property[ENUM] = list(argument["enum"])
+            if argument.get("spec"):
+                property[SPEC_TYPE] = argument["spec"]
             if argument.get("description"):
                 property["description"] = argument["description"]
             properties[argument["name"]] = property

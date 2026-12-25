@@ -240,6 +240,73 @@ def items_of(annotation):
     return type_of(arguments[0]) if arguments else None
 
 
+#: The SPEC name each primitive type is spelled with, where it differs from its `__name__`.
+SPEC_NAMES = {float: "number", list: "list", dict: "dict", tuple: "tuple", set: "set"}
+
+
+def literal_values(annotation):
+    """The closed set a literal type names, or None when the annotation is no literal.
+
+    # Invariant
+
+    One reader for both spellings Python has: `typing.Literal["a", "b"]` and an
+    `enum.Enum` class. `Optional[X]` is `X`'s set, because a value that may be null
+    still takes only those; a union of two literals is none, and states no set.
+    """
+    origin = typing.get_origin(annotation)
+    if origin is typing.Annotated:
+        arguments = typing.get_args(annotation)
+        return literal_values(arguments[0]) if arguments else None
+    if origin is typing.Union or origin is types.UnionType:
+        named = [one for one in typing.get_args(annotation) if one is not type(None)]
+        return literal_values(named[0]) if len(named) == 1 else None
+    if origin is typing.Literal:
+        return [str(value) for value in typing.get_args(annotation)] or None
+    if isinstance(annotation, type) and issubclass(annotation, enum.Enum):
+        return [str(member.value) for member in annotation] or None
+    return None
+
+
+def spec_type(annotation):
+    """SPEC's spelling of the type an annotation names, or None when it names none.
+
+    # Invariant
+
+    One table, and it is the annotation's own: a class this file does not know is its
+    own `__name__`, unless the class states a `SPEC` name (`gongga_types.Path` is
+    `path`). A literal type is its values, as SPEC writes a literal union
+    (`"cut" | "mask"`), and a union of more than one type is SPEC's `any`.
+    """
+    if annotation is inspect.Parameter.empty or annotation is typing.Any:
+        return None
+    if annotation is None or annotation is type(None):
+        return None
+    origin = typing.get_origin(annotation)
+    arguments = typing.get_args(annotation)
+    if origin is typing.Annotated:
+        return spec_type(arguments[0]) if arguments else None
+    if origin is typing.Union or origin is types.UnionType:
+        named = [one for one in arguments if one is not type(None)]
+        return spec_type(named[0]) if len(named) == 1 else "any"
+    values = literal_values(annotation)
+    if values is not None:
+        return " | ".join(f'"{value}"' for value in values)
+    if origin in (list, collections.abc.Sequence):
+        item = spec_type(arguments[0]) if arguments else None
+        return f"list[{item}]" if item else None
+    if origin in (dict, collections.abc.Mapping):
+        return "dict"
+    if isinstance(annotation, str):
+        return annotation.strip() or None
+    if isinstance(annotation, type):
+        if typing.is_typeddict(annotation):
+            return annotation.__name__
+        return SPEC_NAMES.get(annotation) or getattr(
+            annotation, "SPEC", annotation.__name__
+        )
+    return None
+
+
 #: The module-level name a package declares the fields it adds to `SessionConfig` under:
 #: one field name to the type that types it.
 SESSION_CONFIG = "SESSION_CONFIG"
@@ -489,6 +556,12 @@ def parameters(entry):
             "required": parameter.default is inspect.Parameter.empty,
             "type": type_of(annotation),
         }
+        spec = spec_type(annotation)
+        if spec:
+            row["spec"] = spec
+        values = literal_values(annotation)
+        if values:
+            row["enum"] = values
         elements = items_of(annotation)
         if elements:
             row["items"] = elements

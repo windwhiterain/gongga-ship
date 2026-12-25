@@ -26,29 +26,56 @@ import collections.abc
 import typing
 
 #: SPEC `Session := path # sticky`.
-Session = str
+#:
+#: Each of these is a class, not an alias of `str`: `gongga_skill.spec_type` reads the
+#: name off the annotation, and the server derives a sticky kind, a completion and a
+#: hint from the SPEC type alone. An alias would arrive as `str` and lose all three.
+class Session(str):
+    """SPEC `Session := path # sticky`."""
+
 
 #: SPEC `Skill := path # abstract naming space`.
-Skill = str
+class Skill(str):
+    """SPEC `Skill := path # abstract naming space`."""
+
 
 #: SPEC `Channel := path`.
-Channel = str
+class Channel(str):
+    """SPEC `Channel := path`."""
+
+
+#: SPEC `path`: a file, a directory, or a name-space path, spelled as its machine spells it.
+class Path(str):
+    """SPEC `path`."""
+
+    #: SPEC spells this type's name in lower case, unlike every class name here.
+    SPEC = "path"
+
 
 #: SPEC `Thinking = provider_default()`: a level the model declares, in the roster's
 #: spelling. A closed set per model, so a plain string here rather than an enum.
-Thinking = str
+class Thinking(str):
+    """SPEC `Thinking = provider_default()`."""
+
 
 #: SPEC `Range`: `begin:end` over row indexes, as `get_trajectory` reads it.
-Range = str
+class Range(str):
+    """SPEC `Range`: `begin:end` over row indexes."""
+
 
 #: SPEC `Subscription := path`, the name a subscription is armed and dropped by.
-Subscription = str
+class Subscription(str):
+    """SPEC `Subscription := path`."""
+
 
 #: SPEC `Pattern`: a regular expression over event names.
-Pattern = str
+class Pattern(str):
+    """SPEC `Pattern`: a regular expression over event names."""
+
 
 #: SPEC `Cmd := {name, args, skill}`: one command call, as `subscribe`'s `cmds` holds it.
-Cmd = dict
+class Cmd(dict):
+    """SPEC `Cmd := {name, args, skill}`."""
 
 #: The prefix SPEC gives a stated machine (`crates/server/src/space.rs::PREFIX`).
 REMOTE_PREFIX = "remote://"
@@ -73,8 +100,7 @@ class LiveCompact(typing.TypedDict, total=False):
 
     enabled: bool
     interval_tokens: int
-    #: `cut` or `mask`.
-    mode: str
+    mode: typing.Literal["cut", "mask"]
 
 
 class ModelConfig(typing.TypedDict, total=False):
@@ -202,7 +228,7 @@ def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
             stated["interval_tokens"] = int(live["interval_tokens"])
         mode = str(live.get("mode") or "").strip()
         if mode:
-            stated["mode"] = mode
+            stated["mode"] = typing.cast(typing.Literal["cut", "mask"], mode)
         if stated:
             model_config["live_compact"] = stated
 

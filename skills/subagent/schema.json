@@ -5,6 +5,7 @@
       "properties": {
         "target": {
           "type": "string",
+          "x-type": "str",
           "description": "the session whose row to read; omitted, this shell's own."
         }
       },
@@ -17,10 +18,12 @@
       "properties": {
         "name": {
           "type": "string",
+          "x-type": "str",
           "description": "the segment the child's session name is built from."
         },
         "role": {
           "type": "string",
+          "x-type": "str",
           "description": "advisor, worker or explorer; a missing roles table uses config, or the model pool when config is absent."
         }
       },
@@ -33,10 +36,12 @@
       "properties": {
         "config": {
           "type": "object",
+          "x-type": "dict",
           "description": "SPEC's `SessionConfig` as one dict -- `self_config()` with this child's own settings set on it."
         },
         "name": {
           "type": "string",
+          "x-type": "str",
           "description": "the segment the child's session name is built from."
         }
       },
@@ -137,7 +142,10 @@
           "type": "integer"
         },
         "mode": {
-          "type": "string"
+          "enum": [
+            "cut",
+            "mask"
+          ]
         }
       },
       "additionalProperties": false

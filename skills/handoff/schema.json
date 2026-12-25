@@ -5,14 +5,17 @@
       "properties": {
         "after": {
           "type": "integer",
+          "x-type": "int",
           "description": "a row index; only rows past it are read, and nothing is the start."
         },
         "limit": {
           "type": "integer",
+          "x-type": "int",
           "description": "how many newest messages; 0 or None is every row."
         },
         "preview": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "flatten each message to one line, which is what choosing a cut wants."
         }
       },
@@ -25,14 +28,17 @@
       "properties": {
         "note": {
           "type": "string",
+          "x-type": "str",
           "description": "what the continuation should know; `@file(...)` references stay."
         },
         "mentor": {
           "type": "string",
+          "x-type": "str",
           "description": "the child the archive goes to; omitted, `<session>/mentor`."
         },
         "continue": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-type": "bool"
         }
       },
       "description": "Archive this session's trajectory in `mentor`, verify it, empty this one.",

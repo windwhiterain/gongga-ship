@@ -5,6 +5,7 @@
       "properties": {
         "answer": {
           "type": "string",
+          "x-type": "str",
           "description": "the turn's answer to review -- the auto watch passes `{event.answer}`; omitted, the reviewer reads this session's latest turn itself."
         }
       },
@@ -102,7 +103,10 @@
           "type": "integer"
         },
         "mode": {
-          "type": "string"
+          "enum": [
+            "cut",
+            "mask"
+          ]
         }
       },
       "additionalProperties": false

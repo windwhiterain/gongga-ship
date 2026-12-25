@@ -23,7 +23,16 @@ a `RuntimeError` carrying the server's own words.
 import typing
 
 import _client
-from gongga_types import Channel, Cmd, Pattern, Range, Session, Subscription
+from gongga_types import (
+    Channel,
+    Cmd,
+    Path,
+    Pattern,
+    Range,
+    Session,
+    SessionConfig,
+    Subscription,
+)
 
 #: The JSON type of a value a command keeps as it was given: SPEC's `any`.
 Value = str | int | float | bool | list | dict
@@ -84,18 +93,34 @@ def set_raw_sse(enabled: bool):
     return _run("set_raw_sse", enabled=enabled)
 
 
-def new_session(id: Session, config: dict, mode: str = None):
+def new_session(
+    id: Session,
+    config: SessionConfig,
+    mode: typing.Literal["all", "read", "chat"] = None,
+):
     """Create a session under a name nobody holds, and refuse the call when one already does: the verb a caller uses to start its own.
 
+    Args:
+        id: Session to create.
+        config: The session's settings as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a new session takes the configured defaults. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it.
+        mode: What this session may call. all (the default) runs tools as this server, with every right this user has; the one shape the harness refuses is a command that looks like a recursive delete of the home it runs in. read runs programs with a Windows write-restricted Low-integrity token: the relay alone writes channel state, the write-shaped tools are refused outright, and a program that writes anyway is still reported. Reads remain this user's reads, including SSH private keys and the home key; network and process visibility are not confined. chat refuses every tool call before it runs and keeps the request's tool head unchanged. A session may only tighten its own mode (all -> read -> chat): widening it, or changing another session's, is the operator's.
     """
     return _run("new_session", id=id, config=config, mode=mode)
 
 
 def set_session(
-    id: Session, config: dict = None, mode: str = None, must_create: bool = None
+    id: Session,
+    config: SessionConfig = None,
+    mode: typing.Literal["all", "read", "chat"] = None,
+    must_create: bool = None,
 ):
     """Create the session if it does not exist, and apply the given settings to it. Settings omitted now are left as they are.
 
+    Args:
+        id: Session to create or reconfigure.
+        config: The session's settings to change, as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a set_session delta keeps what it does not name. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it.
+        mode: What this session may call. all (the default) runs tools as this server, with every right this user has; the one shape the harness refuses is a command that looks like a recursive delete of the home it runs in. read runs programs with a Windows write-restricted Low-integrity token: the relay alone writes channel state, the write-shaped tools are refused outright, and a program that writes anyway is still reported. Reads remain this user's reads, including SSH private keys and the home key; network and process visibility are not confined. chat refuses every tool call before it runs and keeps the request's tool head unchanged. A session may only tighten its own mode (all -> read -> chat): widening it, or changing another session's, is the operator's.
+        must_create: true refuses the command unless the session does not exist yet, so a caller that means to start its own session cannot join another one's transcript by picking a name that was already taken.
     """
     return _run(
         "set_session",
@@ -106,7 +131,7 @@ def set_session(
     )
 
 
-def list_paths(path: str = None):
+def list_paths(path: Path = None):
     """List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.
 
     Args:
@@ -115,7 +140,7 @@ def list_paths(path: str = None):
     return _run("list_paths", path=path)
 
 
-def read_path(path: str, offset: str = None):
+def read_path(path: Path, offset: int = None):
     """Read one chunk of a regular file for a front-end opening a path. The path names its machine, as every path does. Never echoed into the command pane.
 
     Args:
@@ -125,7 +150,7 @@ def read_path(path: str, offset: str = None):
     return _run("read_path", path=path, offset=offset)
 
 
-def del_session(path: str):
+def del_session(path: Path):
     """Delete a session and everything under that path: its shells, its channels and its transcript. A path that names a directory deletes every session below it.
 
     Args:
@@ -134,7 +159,7 @@ def del_session(path: str):
     return _run("del_session", path=path)
 
 
-def ls_session(path: str = None):
+def ls_session(path: Path = None):
     """List sessions by the prefix of their name: what each runs, where it stands, and how full its context is.
 
     Args:
@@ -163,7 +188,7 @@ def set_goal(prompt: str = None, session: Session = None, paused: bool = False):
     return _run("set_goal", prompt=prompt, session=session, paused=paused)
 
 
-def ls_goal(path: str = None):
+def ls_goal(path: Path = None):
     """List the goals whose session names sit under a path, as `{session, prompt, state, updated_at}`. A session with no goal is not a row.
 
     Args:
@@ -376,7 +401,7 @@ def subscribe(
     )
 
 
-def ls_subscription(path: str = None, session: Session = None):
+def ls_subscription(path: Path = None, session: Session = None):
     """List a session's armed subscriptions: the name each is dropped by, its pattern, and the command a match runs.
 
     Args:
@@ -386,7 +411,7 @@ def ls_subscription(path: str = None, session: Session = None):
     return _run("ls_subscription", path=path, session=session)
 
 
-def del_subscription(path: str, session: Session = None):
+def del_subscription(path: Path, session: Session = None):
     """Drop one named subscription: the caller's own, unless the call says whose.
 
     Args:
@@ -397,7 +422,7 @@ def del_subscription(path: str, session: Session = None):
 
 
 def set_schedule(
-    id: str, time: int, days: int, cmds: list[Cmd], window: int = None
+    id: Path, time: int, days: int, cmds: list[Cmd], window: int = None
 ):
     """State a job that runs commands at a wall-clock instant, and again every `days`. The id is the job: calling this again with the same id states that job again rather than adding a second one. `window` says how long past that instant the fire may still run. The job outlives this call, a restart and a `cancel`, until `del_schedule` stops it. SPEC's `## Server Cmd`.
 
@@ -418,7 +443,7 @@ def set_schedule(
     )
 
 
-def ls_schedule(path: str = None):
+def ls_schedule(path: Path = None):
     """List the scheduled jobs whose own id is below a path: each job's id, its session, when it next fires, its period, and the commands it runs.
 
     Args:
@@ -427,7 +452,7 @@ def ls_schedule(path: str = None):
     return _run("ls_schedule", path=path)
 
 
-def del_schedule(id: str):
+def del_schedule(id: Path):
     """Stop the one scheduled job *at* an id: no job below it goes with it, and a fire already running is not undone, only a later one.
 
     Args:
@@ -446,7 +471,7 @@ def trigger_event(event: str):
 
 
 def evolve(
-    verb: str,
+    verb: typing.Literal["stage", "swap", "status", "clean"],
     stamp: str = None,
     parts: str = None,
     owner: str = None,
@@ -474,7 +499,9 @@ def evolve(
     )
 
 
-def request_evolve(owner: str, parts: str, build: str, client: str, tui: str):
+def request_evolve(
+    owner: str, parts: str, build: str, client: Path, tui: Path
+):
     """Ask one local UI to replace the selected client/UI processes from a staged build. The request is an event-log record, so the wire protocol does not change.
 
     Args:
@@ -538,7 +565,7 @@ def update_agents():
 
 def new_channel(
     name: str,
-    cwd: str = None,
+    cwd: Path = None,
     id: Channel = None,
     persistent: bool = False,
     session: Session = None,
@@ -562,7 +589,7 @@ def new_channel(
     )
 
 
-def new_channel_id(prefix: str = None, session: Session = None):
+def new_channel_id(prefix: Path = None, session: Session = None):
     """A channel name nobody holds: the first `<prefix>/<n>` in this session that is free. Ask here before `new_channel`, which refuses a name already in use.
 
     Args:
@@ -598,7 +625,7 @@ def input_channel(
     )
 
 
-def ls_channel(path: str = None, session: Session = None):
+def ls_channel(path: Path = None, session: Session = None):
     """List a session's channels: the name each one is called, what it runs, and how much of what it said nobody has read.
 
     Args:
@@ -644,7 +671,7 @@ def get_trajectory(
     )
 
 
-def clone_session(id: Channel, new_id: str, dream_of: bool = False):
+def clone_session(id: Session, new_id: str, dream_of: bool = False):
     """Copy a session's transcript into a name that is free, row for row, at the same `index`. The copy reads exactly as the source does; a turn it runs later is its own.
 
     Args:
@@ -674,7 +701,7 @@ def list_skills(session: Session = None):
     return _run("list_skills", session=session)
 
 
-def ls_skill(path: str = None, session: Session = None):
+def ls_skill(path: Path = None, session: Session = None):
     """List the skills a session can open, one row per skill, under `path`. A row's `id` is the skill's own name, and `bucket` says which layer it came from: `session` for the session's own imports, `project` for the checkout's own, `harness` for the home's, `general` for the machine's. A path is either a skill's name or a bucket's word, so `ls_skill harness` is every skill the home installed and no path is every skill there is.
 
     Args:
@@ -684,7 +711,7 @@ def ls_skill(path: str = None, session: Session = None):
     return _run("ls_skill", path=path, session=session)
 
 
-def import_skill(path: str, name: str = None, session: Session = None):
+def import_skill(path: Path, name: str = None, session: Session = None):
     """Import a skill at any path into this session's own namespace: the directory must hold a readable SKILL.md. The import is a row of this session only -- it shadows an installed name here and nowhere else, and `del_skill` takes it back. A second import of the same name states it again with the new path.
 
     Args:

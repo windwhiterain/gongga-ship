@@ -5,18 +5,22 @@
       "properties": {
         "path": {
           "type": "string",
+          "x-type": "str",
           "description": "the file to read, or a directory to list; a `remote://` prefix names the machine."
         },
         "offset": {
           "type": "integer",
+          "x-type": "int",
           "description": "the first line of the page, zero-based; a nonzero value always asks for text."
         },
         "limit": {
           "type": "integer",
+          "x-type": "int",
           "description": "how many lines of the page; 0 is to the end of the file."
         },
         "view": {
           "type": "string",
+          "x-type": "str",
           "description": "`auto`, `symbols` or `text` -- the declaration view, or the original text."
         }
       },
@@ -32,10 +36,12 @@
       "properties": {
         "path": {
           "type": "string",
+          "x-type": "str",
           "description": "the file to replace; a `remote://` prefix names the machine."
         },
         "content": {
           "type": "string",
+          "x-type": "str",
           "description": "the whole new file, as the bytes it is."
         }
       },
@@ -52,18 +58,22 @@
       "properties": {
         "path": {
           "type": "string",
+          "x-type": "str",
           "description": "the file to change; a `remote://` prefix names the machine."
         },
         "old": {
           "type": "string",
+          "x-type": "str",
           "description": "the text to find, as the bytes it is; it must occur exactly once."
         },
         "new": {
           "type": "string",
+          "x-type": "str",
           "description": "the text that replaces it, as the bytes it is; empty deletes the span."
         },
         "all": {
           "type": "boolean",
+          "x-type": "bool",
           "description": "replace every occurrence of `old` instead of insisting it occurs once."
         }
       },

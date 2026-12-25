@@ -4,13 +4,16 @@
       "type": "object",
       "properties": {
         "code": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "wait": {
-          "type": "integer"
+          "type": "integer",
+          "x-type": "int"
         }
       },
       "description": "Run one JSON-framed cell in the session's persistent PTC channel.",
