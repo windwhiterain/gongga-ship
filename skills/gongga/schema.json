@@ -1,5 +1,869 @@
 {
   "functions": {
+    "send_message": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "continue_turn": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "session",
+        "message"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "mute_keepalive": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "mute": {
+          "type": "boolean"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_raw_sse": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "new_session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "config"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "must_create": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "list_paths": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "read_path": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_session": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_session": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "interrupt_session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_goal": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "paused": {
+          "type": "boolean"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_goal": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_goal": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_state": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "value": {},
+        "session": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "boolean"
+        },
+        "rev": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "namespace",
+        "key",
+        "value"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "get_state": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "namespace",
+        "key"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_state": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "namespace"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_state": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "namespace"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_alias": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "parameter": {
+          "type": "string"
+        },
+        "alias": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "tool",
+        "parameter",
+        "alias"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_alias": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_alias": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "parameter": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "tool",
+        "parameter"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "cancel": {
+      "type": "object",
+      "properties": {
+        "keep_alive": {
+          "type": "boolean"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "events": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "subscribe": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "cmds": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "session": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "persistant": {
+          "type": "boolean"
+        },
+        "when": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "pattern",
+        "cmds"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_subscription": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_subscription": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "set_schedule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "time": {
+          "type": "integer"
+        },
+        "days": {
+          "type": "integer"
+        },
+        "cmds": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "window": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "time",
+        "days",
+        "cmds"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_schedule": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_schedule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "trigger_event": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "evolve": {
+      "type": "object",
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "stamp": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "clean": {
+          "type": "boolean"
+        },
+        "artifacts": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "verb"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "request_evolve": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "tui": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "parts",
+        "build",
+        "client",
+        "tui"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_providers": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_skills": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_config": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_remotes": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_ship": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "update_agents": {
+      "type": "object",
+      "properties": {},
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "new_channel": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "persistent": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "new_channel_id": {
+      "type": "object",
+      "properties": {
+        "prefix": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "input_channel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "wait": {
+          "type": "integer"
+        },
+        "until": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "input"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_channel": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_channel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "rename_channel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "new_id": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "new_id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "get_trajectory": {
+      "type": "object",
+      "properties": {
+        "range": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "replay": {
+          "type": "boolean"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "clone_session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "new_id": {
+          "type": "string"
+        },
+        "dream_of": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "new_id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "sync_session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "trajectory": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "list_skills": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "ls_skill": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "import_skill": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "del_skill": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "live_compact": {
+      "type": "object",
+      "properties": {
+        "settled": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "continue_turn": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "settled"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "memorize": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
+    "recall": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "harness_control": true,
+      "unescape": "/output"
+    },
     "ask": {
       "type": "object",
       "properties": {

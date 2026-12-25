@@ -41,6 +41,15 @@ Thinking = str
 #: SPEC `Range`: `begin:end` over row indexes, as `get_trajectory` reads it.
 Range = str
 
+#: SPEC `Subscription := path`, the name a subscription is armed and dropped by.
+Subscription = str
+
+#: SPEC `Pattern`: a regular expression over event names.
+Pattern = str
+
+#: SPEC `Cmd := {name, args, skill}`: one command call, as `subscribe`'s `cmds` holds it.
+Cmd = dict
+
 #: The prefix SPEC gives a stated machine (`crates/server/src/space.rs::PREFIX`).
 REMOTE_PREFIX = "remote://"
 

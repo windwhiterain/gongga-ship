@@ -59,6 +59,10 @@ def __dir__():
 
 try:
     import ask_session as _ask_session
+    # The server's commands, one function each: the Python API this skill publishes so
+    # `schemas.py` writes their signatures into `schema.json` -- the declaration the
+    # harness reads the commands' argument types from.
+    from commands import *  # noqa: F403  (every command is the package's own function)
 finally:
     _sys.path.remove(_HERE)
 
