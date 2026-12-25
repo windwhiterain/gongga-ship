@@ -219,7 +219,7 @@ def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
 
     thinking = str(row.get("thinking_effort") or "").strip()
     if thinking:
-        model_config["thinking"] = thinking
+        model_config["thinking"] = Thinking(thinking)
 
     percent = _percent(row.get("context_limit"))
     if percent:

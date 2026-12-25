@@ -227,13 +227,23 @@ def type_of(annotation):
 
 
 def items_of(annotation):
-    """The type an array's elements are, when the annotation names one."""
+    """The type an array's elements are, when the annotation names one.
+
+    # Invariant
+
+    `Optional[X]` is `X`'s element type, because a value that may be null is still
+    that list, and an `Annotated` is its type's, because the metadata names no shape.
+    The element type is read off the list itself, never off the union's first member.
+    """
     if annotation is inspect.Parameter.empty or annotation is None:
         return None
     origin = typing.get_origin(annotation)
     if origin is typing.Annotated:
         arguments = typing.get_args(annotation)
         return items_of(arguments[0]) if arguments else None
+    if origin is typing.Union or origin is types.UnionType:
+        named = [one for one in typing.get_args(annotation) if one is not type(None)]
+        return items_of(named[0]) if len(named) == 1 else None
     if type_of(annotation) != "array":
         return None
     arguments = typing.get_args(annotation)

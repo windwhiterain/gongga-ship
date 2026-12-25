@@ -41,21 +41,23 @@ from gongga_types import (
 Value = str | int | float | bool | list | dict
 
 
-def _run(name: str, **arguments):
+def _run(command: str, /, **arguments):
     """One command through this home's client; a refusal is a `RuntimeError`.
 
     # Invariant
 
-    A parameter left at `None` is left out of the call: stating `null` and stating
-    nothing are different instructions to the server (`Given::Null` against
-    `Given::Nothing`), and Python has one word for the default.
+    The command name is positional-only: a command whose own arguments name a `name`
+    (`import_skill`, `del_skill`) passes it through `arguments` instead of colliding
+    with this function's parameter. A parameter left at `None` is left out of the
+    call: stating `null` and stating nothing are different instructions to the server
+    (`Given::Null` against `Given::Nothing`), and Python has one word for the default.
     """
     try:
         server = _client.connect()
     except _client.Unusable as unusable:
         raise RuntimeError(str(unusable)) from None
     stated = {key: value for key, value in arguments.items() if value is not None}
-    reply = server.call(name, **stated)
+    reply = server.call(command, **stated)
     if not reply.ok:
         raise RuntimeError(reply.message)
     return reply.data if reply.data is not None else reply.message
@@ -79,7 +81,7 @@ def send_message(
     )
 
 
-def mute_keepalive(session: Session = None, mute: bool = True):
+def mute_keepalive(session: typing.Optional[Session] = None, mute: bool = True):
     """Mute this session's keepalive timer until a message arrives.
 
     Args:
@@ -101,7 +103,7 @@ def set_raw_sse(enabled: bool):
 def new_session(
     id: Session,
     config: typing.Annotated[SessionConfig, "json"],
-    mode: typing.Literal["all", "read", "chat"] = None,
+    mode: typing.Optional[typing.Literal["all", "read", "chat"]] = None,
 ):
     """Create a session under a name nobody holds, and refuse the call when one already does: the verb a caller uses to start its own.
 
@@ -115,9 +117,9 @@ def new_session(
 
 def set_session(
     id: Session,
-    config: typing.Annotated[SessionConfig, "json"] = None,
-    mode: typing.Literal["all", "read", "chat"] = None,
-    must_create: bool = None,
+    config: typing.Optional[typing.Annotated[SessionConfig, "json"]] = None,
+    mode: typing.Optional[typing.Literal["all", "read", "chat"]] = None,
+    must_create: typing.Optional[bool] = None,
 ):
     """Create the session if it does not exist, and apply the given settings to it. Settings omitted now are left as they are.
 
@@ -136,7 +138,7 @@ def set_session(
     )
 
 
-def list_paths(path: Path = None):
+def list_paths(path: typing.Optional[Path] = None):
     """List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.
 
     Args:
@@ -145,7 +147,7 @@ def list_paths(path: Path = None):
     return _run("list_paths", path=path)
 
 
-def read_path(path: Path, offset: typing.Annotated[int, "int"] = None):
+def read_path(path: Path, offset: typing.Optional[typing.Annotated[int, "int"]] = None):
     """Read one chunk of a regular file for a front-end opening a path. The path names its machine, as every path does. Never echoed into the command pane.
 
     Args:
@@ -164,7 +166,7 @@ def del_session(path: SessionPath):
     return _run("del_session", path=path)
 
 
-def ls_session(path: SessionPath = None):
+def ls_session(path: typing.Optional[SessionPath] = None):
     """List sessions by the prefix of their name: what each runs, where it stands, and how full its context is.
 
     Args:
@@ -183,8 +185,8 @@ def interrupt_session(id: Session):
 
 
 def set_goal(
-    prompt: typing.Annotated[str, "text"] = None,
-    session: Session = None,
+    prompt: typing.Optional[typing.Annotated[str, "text"]] = None,
+    session: typing.Optional[Session] = None,
     paused: bool = False,
 ):
     """Give a session a standing instruction, or change the state of the one it holds. A running goal is a chain the server keeps going: every turn it ends starts the next one until somebody pauses it, deletes it, or its session's turn fails or is interrupted. SPEC's `## Goal`.
@@ -197,7 +199,7 @@ def set_goal(
     return _run("set_goal", prompt=prompt, session=session, paused=paused)
 
 
-def ls_goal(path: SessionPath = None):
+def ls_goal(path: typing.Optional[SessionPath] = None):
     """List the goals whose session names sit under a path, as `{session, prompt, state, updated_at}`. A session with no goal is not a row.
 
     Args:
@@ -206,7 +208,7 @@ def ls_goal(path: SessionPath = None):
     return _run("ls_goal", path=path)
 
 
-def del_goal(session: Session = None):
+def del_goal(session: typing.Optional[Session] = None):
     """Drop a session's goal and stop continuing it. The turns it already answered stay in the transcript.
 
     Args:
@@ -219,9 +221,9 @@ def set_state(
     namespace: typing.Annotated[str, "path"],
     key: typing.Annotated[str, "path"],
     value: typing.Annotated[Value, "json"],
-    session: Session = None,
-    instance: bool = None,
-    rev: typing.Annotated[int, "n"] = None,
+    session: typing.Optional[Session] = None,
+    instance: typing.Optional[bool] = None,
+    rev: typing.Optional[typing.Annotated[int, "n"]] = None,
 ):
     """Keep one JSON document under a namespace and a key, for a skill or another owner that has its own state: on a session, or on the instance. A skill's namespace is `skill/<name>`. Every write bumps the row's rev, which `rev` can pin as a compare-and-swap.
 
@@ -247,8 +249,8 @@ def set_state(
 def get_state(
     namespace: typing.Annotated[str, "path"],
     key: typing.Annotated[str, "path"],
-    session: Session = None,
-    instance: bool = None,
+    session: typing.Optional[Session] = None,
+    instance: typing.Optional[bool] = None,
 ):
     """Read one stored JSON document: the answer's `data` is `{namespace, session, key, value, rev, updated_at}`. A key that holds no row is refused, naming the scope.
 
@@ -265,9 +267,9 @@ def get_state(
 
 def ls_state(
     namespace: typing.Annotated[str, "path"],
-    prefix: typing.Annotated[str, "path"] = None,
-    session: Session = None,
-    instance: bool = None,
+    prefix: typing.Optional[typing.Annotated[str, "path"]] = None,
+    session: typing.Optional[Session] = None,
+    instance: typing.Optional[bool] = None,
 ):
     """List the keys one namespace holds for a scope, in key order, as `{key, rev, updated_at}` -- the values are `get_state`'s.
 
@@ -288,9 +290,9 @@ def ls_state(
 
 def del_state(
     namespace: typing.Annotated[str, "path"],
-    key: typing.Annotated[str, "path"] = None,
-    session: Session = None,
-    instance: bool = None,
+    key: typing.Optional[typing.Annotated[str, "path"]] = None,
+    session: typing.Optional[Session] = None,
+    instance: typing.Optional[bool] = None,
 ):
     """Drop a key and everything under it, or the whole namespace for one scope when no key is named. Rows of a session go with the session too.
 
@@ -332,7 +334,7 @@ def set_session_alias(
     tool: typing.Annotated[str, "name"],
     parameter: typing.Annotated[str, "name"],
     alias: typing.Annotated[str, "name"],
-    session: Session = None,
+    session: typing.Optional[Session] = None,
 ):
     """Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
 
@@ -351,7 +353,7 @@ def set_session_alias(
     )
 
 
-def ls_alias(model: typing.Annotated[str, "provider/model"] = None):
+def ls_alias(model: typing.Optional[typing.Annotated[str, "provider/model"]] = None):
     """List the argument aliases one model holds, or every alias this home holds when no model is named.
 
     Args:
@@ -385,10 +387,10 @@ def cancel(keep_alive: bool = False):
 
 
 def events(
-    since: typing.Annotated[int, "id"] = None,
-    kind: typing.Annotated[str, "kind"] = None,
-    session: Session = None,
-    limit: typing.Annotated[int, "n"] = None,
+    since: typing.Optional[typing.Annotated[int, "id"]] = None,
+    kind: typing.Optional[typing.Annotated[str, "kind"]] = None,
+    session: typing.Optional[Session] = None,
+    limit: typing.Optional[typing.Annotated[int, "n"]] = None,
 ):
     """Read the server's event log: one row per thing that happened, oldest first, as `{id, kind, payload}`. A cursor, not a transcript -- keep the last id and ask again from there.
 
@@ -404,10 +406,10 @@ def events(
 def subscribe(
     pattern: typing.Annotated[Pattern, "pattern"],
     cmds: typing.Annotated[list[Cmd], "cmds"],
-    session: Session = None,
-    id: Subscription = None,
+    session: typing.Optional[Session] = None,
+    id: typing.Optional[Subscription] = None,
     persistant: bool = False,
-    when: typing.Annotated[dict, "object"] = None,
+    when: typing.Optional[typing.Annotated[dict, "object"]] = None,
 ):
     """Name a subscription over the event stream and ask for it to be armed. It answers at once -- it does not wait for a match. A match runs `cmds` in `session`: one command or several, in order, the same door the `gongga_cli` tool uses.
 
@@ -430,7 +432,7 @@ def subscribe(
     )
 
 
-def ls_subscription(path: Subscription = None, session: Session = None):
+def ls_subscription(path: typing.Optional[Subscription] = None, session: typing.Optional[Session] = None):
     """List a session's armed subscriptions: the name each is dropped by, its pattern, and the command a match runs.
 
     Args:
@@ -440,7 +442,7 @@ def ls_subscription(path: Subscription = None, session: Session = None):
     return _run("ls_subscription", path=path, session=session)
 
 
-def del_subscription(path: Subscription, session: Session = None):
+def del_subscription(path: Subscription, session: typing.Optional[Session] = None):
     """Drop one named subscription: the caller's own, unless the call says whose.
 
     Args:
@@ -455,7 +457,7 @@ def set_schedule(
     time: typing.Annotated[int, "ms"],
     days: typing.Annotated[int, "days"],
     cmds: typing.Annotated[list[Cmd], "cmds"],
-    window: typing.Annotated[int, "ms"] = None,
+    window: typing.Optional[typing.Annotated[int, "ms"]] = None,
 ):
     """State a job that runs commands at a wall-clock instant, and again every `days`. The id is the job: calling this again with the same id states that job again rather than adding a second one. `window` says how long past that instant the fire may still run. The job outlives this call, a restart and a `cancel`, until `del_schedule` stops it. SPEC's `## Server Cmd`.
 
@@ -476,7 +478,7 @@ def set_schedule(
     )
 
 
-def ls_schedule(path: Schedule = None):
+def ls_schedule(path: typing.Optional[Schedule] = None):
     """List the scheduled jobs whose own id is below a path: each job's id, its session, when it next fires, its period, and the commands it runs.
 
     Args:
@@ -505,11 +507,11 @@ def trigger_event(event: typing.Annotated[str, "name"]):
 
 def evolve(
     verb: typing.Literal["stage", "swap", "status", "clean"],
-    stamp: typing.Annotated[str, "stamp"] = None,
-    parts: list[typing.Literal["server", "client", "ui"]] = None,
-    owner: typing.Annotated[str, "pid"] = None,
-    clean: bool = None,
-    artifacts: bool = None,
+    stamp: typing.Optional[typing.Annotated[str, "stamp"]] = None,
+    parts: typing.Optional[list[typing.Literal["server", "client", "ui"]]] = None,
+    owner: typing.Optional[typing.Annotated[str, "pid"]] = None,
+    clean: typing.Optional[bool] = None,
+    artifacts: typing.Optional[bool] = None,
 ):
     """Replace the running server, client, or TUI with a build of this checkout, without reopening the window. `stage` builds and copies the binaries aside; `swap` (with `stamp`) proves the successor on a snapshot of the home, starts it outside this server, then cancels -- the turn is preserved and the successor resumes it. `status` reports what is staged and who is waiting; `clean` ends superseded successors. ui includes client; client/UI needs an owner TUI pid.
 
@@ -602,10 +604,10 @@ def update_agents():
 
 def new_channel(
     name: typing.Annotated[str, "name"],
-    cwd: Path = None,
-    id: Channel = None,
+    cwd: typing.Optional[Path] = None,
+    id: typing.Optional[Channel] = None,
     persistent: bool = False,
-    session: Session = None,
+    session: typing.Optional[Session] = None,
 ):
     """Start a program under this session and give it a name: the command layer's own door to what the `exec` tool does.
 
@@ -626,7 +628,7 @@ def new_channel(
     )
 
 
-def new_channel_id(prefix: Path = None, session: Session = None):
+def new_channel_id(prefix: typing.Optional[Path] = None, session: typing.Optional[Session] = None):
     """A channel name nobody holds: the first `<prefix>/<n>` in this session that is free. Ask here before `new_channel`, which refuses a name already in use.
 
     Args:
@@ -639,9 +641,9 @@ def new_channel_id(prefix: Path = None, session: Session = None):
 def input_channel(
     id: Channel,
     input: typing.Annotated[str, "input"],
-    session: Session = None,
-    wait: typing.Annotated[int, "ms"] = None,
-    until: typing.Annotated[str, "text"] = None,
+    session: typing.Optional[Session] = None,
+    wait: typing.Optional[typing.Annotated[int, "ms"]] = None,
+    until: typing.Optional[typing.Annotated[str, "text"]] = None,
 ):
     """Write a line into a channel and answer with the part of what it said that nobody had read. A non-persistent channel ends after command exit or a successful `until` match; timeout and interruption leave it running.
 
@@ -662,7 +664,7 @@ def input_channel(
     )
 
 
-def ls_channel(path: Channel = None, session: Session = None):
+def ls_channel(path: typing.Optional[Channel] = None, session: typing.Optional[Session] = None):
     """List a session's channels: the name each one is called, what it runs, and how much of what it said nobody has read.
 
     Args:
@@ -672,7 +674,7 @@ def ls_channel(path: Channel = None, session: Session = None):
     return _run("ls_channel", path=path, session=session)
 
 
-def del_channel(id: Channel = None, session: Session = None):
+def del_channel(id: typing.Optional[Channel] = None, session: typing.Optional[Session] = None):
     """End a channel's program and forget the name, and do the same for every channel under that path. A channel that had already ended is only forgotten.
 
     Args:
@@ -682,7 +684,7 @@ def del_channel(id: Channel = None, session: Session = None):
     return _run("del_channel", id=id, session=session)
 
 
-def rename_channel(id: Channel, new_id: str, session: Session = None):
+def rename_channel(id: Channel, new_id: str, session: typing.Optional[Session] = None):
     """Give a channel another name. Nothing on disk moves: the name is this server's, not a path.
 
     Args:
@@ -694,8 +696,8 @@ def rename_channel(id: Channel, new_id: str, session: Session = None):
 
 
 def get_trajectory(
-    range: typing.Annotated[Range, "begin:end"] = None,
-    session: Session = None,
+    range: typing.Optional[typing.Annotated[Range, "begin:end"]] = None,
+    session: typing.Optional[Session] = None,
     replay: bool = False,
 ):
     """Read the transcript: a range of row indexes, oldest first. Each row arrives as the event it was published as, before the result.
@@ -727,7 +729,7 @@ def clone_session(
 
 def sync_session(
     id: Session,
-    trajectory: typing.Annotated[Range, "begin:end"] = None,
+    trajectory: typing.Optional[typing.Annotated[Range, "begin:end"]] = None,
 ):
     """Re-send a session's state as deltas after its rows were written directly: the session row, then each row in the range as the event it was published as, then where the transcript ends. A stamp that moved backwards is a cut, which a window answers by forgetting and refilling.
 
@@ -738,7 +740,7 @@ def sync_session(
     return _run("sync_session", id=id, trajectory=trajectory)
 
 
-def list_skills(session: Session = None):
+def list_skills(session: typing.Optional[Session] = None):
     """Every skill a session can open, for a front-end's completion: `name` is what a skill call's `skill` and `@skill(...)` take, `path` is the `SKILL.md` it names, and `bucket` says which root it came from.
 
     Args:
@@ -747,7 +749,7 @@ def list_skills(session: Session = None):
     return _run("list_skills", session=session)
 
 
-def ls_skill(path: Skill = None, session: Session = None):
+def ls_skill(path: typing.Optional[Skill] = None, session: typing.Optional[Session] = None):
     """List the skills a session can open, one row per skill, under `path`. A row's `id` is the skill's own name, and `bucket` says which layer it came from: `session` for the session's own imports, `project` for the checkout's own, `harness` for the home's, `general` for the machine's. A path is either a skill's name or a bucket's word, so `ls_skill harness` is every skill the home installed and no path is every skill there is.
 
     Args:
@@ -759,8 +761,8 @@ def ls_skill(path: Skill = None, session: Session = None):
 
 def import_skill(
     path: Path,
-    name: typing.Annotated[str, "name"] = None,
-    session: Session = None,
+    name: typing.Optional[typing.Annotated[str, "name"]] = None,
+    session: typing.Optional[Session] = None,
 ):
     """Import a skill at any path into this session's own namespace: the directory must hold a readable SKILL.md. The import is a row of this session only -- it shadows an installed name here and nowhere else, and `del_skill` takes it back. A second import of the same name states it again with the new path.
 
@@ -772,7 +774,7 @@ def import_skill(
     return _run("import_skill", path=path, name=name, session=session)
 
 
-def del_skill(name: typing.Annotated[str, "name"], session: Session = None):
+def del_skill(name: typing.Annotated[str, "name"], session: typing.Optional[Session] = None):
     """Remove one import from this session's namespace. Installed layers are untouched: a name the import shadowed resolves to the installed skill again. `ls_skill session` lists what can be removed.
 
     Args:
@@ -784,9 +786,9 @@ def del_skill(name: typing.Annotated[str, "name"], session: Session = None):
 
 def live_compact(
     settled: typing.Annotated[str, "text"],
-    next: typing.Annotated[str, "text"] = None,
+    next: typing.Optional[typing.Annotated[str, "text"]] = None,
     continue_: bool = True,
-    session: Session = None,
+    session: typing.Optional[Session] = None,
 ):
     """Fold the transcript at this call in cut mode: `settled` accumulates, `next` is the open work cut at the next checkpoint. A tool call is one invocation surface; the model reaches it through gongga_cli.
 
@@ -806,7 +808,7 @@ def live_compact(
 
 
 def memorize(
-    summary: typing.Annotated[str, "text"], session: Session = None
+    summary: typing.Annotated[str, "text"], session: typing.Optional[Session] = None
 ):
     """Commit a mask checkpoint: summarize the segment since the previous checkpoint without cutting the canonical tape. Reached through gongga_cli.
 
@@ -818,7 +820,7 @@ def memorize(
 
 
 def recall(
-    ids: typing.Annotated[list[str], "id"], session: Session = None
+    ids: typing.Annotated[list[str], "id"], session: typing.Optional[Session] = None
 ):
     """Unmask the original spans of memory blocks in mask mode, by id. The harness bounds the unmasked set and reports automatic displacement. Reached through gongga_cli.
 
