@@ -75,7 +75,7 @@ retry_base_ms = 1000
 # The longest answer one tool call returns, in characters: over it the answer is
 # the notice alone, the whole output lands in ~/.gongga/outputs/, and 0 disables
 # the cap. This is the default; a call's own `max_output` states its own for that
-# call.
+# call. `read` is not capped: it pages itself with `offset` and `limit`.
 max_output_chars = 8000
 
 [scripts]

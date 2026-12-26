@@ -176,7 +176,11 @@
 # the whole lines that fit with `next` as the offset that continues it; the generated
 # description carries the same. A protocol-50 build writes the notice alone and never
 # `next`, so it must keep content 50.
-protocol = 51
+# 52: `read` is not capped: the file skill says so, it pages by `offset` and `limit`,
+# and its schema offers no `max_output`; `[tools] max_output_chars` excludes it. A
+# protocol-51 build caps a page by `max_output` (cutting it to whole lines with `next`),
+# so it must keep content 51.
+protocol = 52
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

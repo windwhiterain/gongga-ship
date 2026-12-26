@@ -175,9 +175,8 @@ def read(
     limit: int = 0,
     view: str = "auto",
 ):
-    """A source file's declarations, or a page of its original text. A text page over
-    the call's cap is still a page: it is cut to the whole lines that fit, `whole` is
-    false, and `next` is the offset that continues it.
+    """A source file's declarations, or a page of its original text. A read is not
+    capped: the page is what `offset` and `limit` ask for.
 
     Args:
         path: the file to read, or a directory to list; a `remote://` prefix names the
