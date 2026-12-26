@@ -539,16 +539,14 @@ def evolve(
 def request_evolve(
     owner: typing.Annotated[str, "pid"],
     parts: typing.Annotated[str, "server,client,ui"],
-    build: typing.Annotated[str, "build"],
     client: Path,
     tui: Path,
 ):
-    """Ask one local UI to replace the selected client/UI processes from a staged build. The request is an event-log record, so the wire protocol does not change.
+    """Ask one local UI to replace the selected client/UI processes from a staged pair. The request is an event-log record, so the wire protocol does not change.
 
     Args:
         owner: The Windows pid of the TUI that owns the client to replace.
         parts: Comma-separated selection: server,client,ui. ui includes client.
-        build: The build every staged binary reports from --version.
         client: Absolute path to the staged gongga-client binary.
         tui: Absolute path to the staged gongga-tui binary beside the client.
     """
@@ -556,7 +554,6 @@ def request_evolve(
         "request_evolve",
         owner=owner,
         parts=parts,
-        build=build,
         client=client,
         tui=tui,
     )

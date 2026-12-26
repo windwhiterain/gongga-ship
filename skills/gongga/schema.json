@@ -800,12 +800,6 @@
           "x-type": "str",
           "description": "Comma-separated selection: server,client,ui. ui includes client."
         },
-        "build": {
-          "type": "string",
-          "x-hint": "build",
-          "x-type": "str",
-          "description": "The build every staged binary reports from --version."
-        },
         "client": {
           "type": "string",
           "x-type": "path",
@@ -817,11 +811,10 @@
           "description": "Absolute path to the staged gongga-tui binary beside the client."
         }
       },
-      "description": "Ask one local UI to replace the selected client/UI processes from a staged build. The request is an event-log record, so the wire protocol does not change.",
+      "description": "Ask one local UI to replace the selected client/UI processes from a staged pair. The request is an event-log record, so the wire protocol does not change.",
       "required": [
         "owner",
         "parts",
-        "build",
         "client",
         "tui"
       ],
