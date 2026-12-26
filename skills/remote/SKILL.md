@@ -131,9 +131,29 @@ number, so a server that moved on leaves the peer behind. Nothing in this script
 judges the number: it reads what the runner says and asks the server for the verdict,
 so the script and the server cannot disagree about it.
 
-The repair is a new distribution on the peer and a new `runner` line here. `install
---write` does both and reports that the server must be restarted, because the remotes
-file is read at startup.
+The repair is the whole remote-sync flow, not one command. When the server refuses
+with `the configured runner was refused first: ... speaks protocol N, and this server
+speaks protocol M; then this build could not place its payload: ...`, do:
+
+1. Confirm with `list_remotes(check=True)`: `server.usable` is false, `reason` is
+   `"protocol"`, with both `peer_protocol` and `server_protocol`.
+2. From the server's Gongga checkout build this build's pair for the peer's platform:
+   `bash scripts/build.sh --remote-only --targets <target-triple> --out target`.
+   The target triple comes from the peer's `uname -s -m` (Linux x86_64:
+   `x86_64-unknown-linux-musl`; Windows: `x86_64-pc-windows-gnu`). The pair lands in
+   `target/debug/` beside the server exe as `gongga-runner.<os>-<arch>.exe` and
+   `gongga-relay.<os>-<arch>.exe`.
+3. Make a remote call (e.g. `list_paths` on `remote://<name>//<home>`, or the call
+   that failed): `pick::runner` greets the configured runner, sees the protocol
+   mismatch, and `place()` writes `<peer home>/.gongga/payload/<protocol>/`.
+4. Point `[remotes.<name>].runner` at `<peer home>/.gongga/payload/<protocol>/gongga-runner
+   runner` (e.g. `configure(remote=..., runner=..., write=True)`), then call
+   `update_remotes`.
+5. Verify: `list_remotes(check=True)` → `server.usable: true`, `list_paths` exit 0,
+   then retry the operation that failed. Every step is idempotent; if it still refuses,
+   read the new error and repeat from the top.
+
+`install --write` is the path for a fresh distribution; it is not the protocol repair.
 
 ## Use the endpoint
 
