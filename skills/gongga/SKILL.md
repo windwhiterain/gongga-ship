@@ -524,12 +524,16 @@ directory and environment, and is named by a path in the session's namespace
 | `id` | positional (`<id>`) | yes | the name it is called by: a path in this session's namespace |
 | `name` | positional (`<name>`) | yes | the program: a path, or a name the config's `[channel.<name>]` rows know (that row supplies the spawn words) |
 | `cwd` | named (`--cwd`) | no | where its program runs, and so which machine: `remote://<name>/<absolute path>` there, a bare or `remote://local/<path>` one here or in the session's own directory |
+| `persistent` | named (`--persistent`) | no | `true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel |
+| `detached` | named (`--detached`) | no | `true` starts a channel no stop of this server ends; a later start adopts it, and `del_channel` or `del_session` still ends it |
 | `session` | named (`--session`), kind `session` | yes | the owner; the channel starts in that session's directory and environment |
 
 A name already in use is refused -- `exec` speaks to that one. The answer carries the
 pid. `cwd` is the call's whole statement about placement: a path that names a machine is
 that peer, and one that names none is the session's own machine. There is no second
-argument to disagree with it.
+argument to disagree with it. `persistent` and `detached` are read only at startup and
+stay for the channel's life: `detached = true` makes any stop of this server spare the
+channel, and the harness still lists, reads, writes, notices and ends it.
 
 ```bash
 gongga-cli '{"name":"new_channel","args":{"id":"/bash/default","name":"bash","session":"work/child"}}'

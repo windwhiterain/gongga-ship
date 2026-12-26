@@ -145,7 +145,10 @@
 # 44: the gongga skill publishes `set_session_alias`, a session's model read off the
 # caller's session. A protocol-43 build dispatches no such command, so it must keep
 # the last content that speaks 43.
-protocol = 44
+# 45: `exec` and `new_channel` publish startup-only `detached`, and `25-to-26.py`
+# renames the channel's `keep_alive` column while adding `detached`. A protocol-44
+# build accepts the argument but does not honor it, so it must keep content 44.
+protocol = 45
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

@@ -916,6 +916,11 @@
           "x-type": "bool",
           "description": "`true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel. Timeout and interruption never end it. Read only at startup; later calls inherit it."
         },
+        "detached": {
+          "type": "boolean",
+          "x-type": "bool",
+          "description": "`true` starts a channel no stop of this server ends (`cancel`, a signal, the server closing); a later start adopts it. The harness still lists, reads, writes, notices and ends it. Read only at startup; stays for the channel's life."
+        },
         "session": {
           "type": "string",
           "x-type": "Session",

@@ -607,6 +607,7 @@ def new_channel(
     cwd: typing.Optional[Path] = None,
     id: typing.Optional[Channel] = None,
     persistent: bool = False,
+    detached: bool = False,
     session: typing.Optional[Session] = None,
 ):
     """Start a program under this session and give it a name: the command layer's own door to what the `exec` tool does.
@@ -616,6 +617,7 @@ def new_channel(
         name: The program, as a `[channel.<name>]` row names it.
         cwd: Where its program runs, and so which machine: a `remote://<name>/<path>` there, a bare or omitted one the session's own directory. A relative directory is read from the session's directory.
         persistent: `true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel. Timeout and interruption never end it. Read only at startup; later calls inherit it.
+        detached: `true` starts a channel no stop of this server ends (`cancel`, a signal, the server closing); a later start adopts it. The harness still lists, reads, writes, notices and ends it. Read only at startup; stays for the channel's life.
         session: Session that owns it. Omitted is the caller's own session.
     """
     return _run(
@@ -624,6 +626,7 @@ def new_channel(
         cwd=cwd,
         id=id,
         persistent=persistent,
+        detached=detached,
         session=session,
     )
 
