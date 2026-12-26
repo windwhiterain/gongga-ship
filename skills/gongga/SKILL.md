@@ -44,8 +44,9 @@ widen the session's mode.
 - **`chat`** refuses every tool call before lookup or execution and leaves the stored
   tool head unchanged. Native server commands are not tools, but any tool used to
   reach one is still refused.
-- A session may only tighten its own mode (`all -> read -> chat`). Widening itself or
-  changing another session's mode is the operator's action.
+- A session's mode is its `SessionConfig.mode`. Any caller that can run the command may
+  set any session's mode: a mode is a tool permission, not a role, so a `read` or `chat`
+  orchestrator still configures sessions and the harness.
 - A channel on a peer runs as that peer's connecting user; the Windows restricted-token
   request does not cross the link.
 
@@ -127,8 +128,8 @@ was run from (`$GONGGA_SESSION`). A call that names a session acts on that one.
 
 **The server checks required arguments before it runs the command** and refuses with the
 missing names: `send_message is missing required argument(s): session`. An argument the
-catalog does not declare is *not* refused -- that is how `set_session` reads a few
-settings it does not advertise (see there).
+catalog does not declare is refused with the names it does take: a session setting
+outside `config` is named as not an argument, and `session settings belong in --config`.
 
 **A path takes what is under it, by components.** Sessions, channels and subscriptions
 are named by paths: `work/a` is under `work`, and `workab` is not. An empty path means
@@ -158,11 +159,10 @@ gongga-cli '{"name":"send_message","args":{"session":"work/child","message":"the
 |---|---|---|---|
 | `id` | named (`--id`), kind `session`, sticky | yes | the name; a path, rendered as a hierarchy |
 | `config` | named (`--config`) | no | SPEC's `SessionConfig` as one JSON object |
-| `mode` | named (`--mode`), kind `mode` | no | `all` (the default), `read`, or `chat`; a session may not create one looser than its own |
 
-SPEC's `new_session` is `set_session` that refuses a name already taken. That is why
-`must_create` is not published for this command: refusing a name in use is what the
-command means. The refusal is explicit -- it never joins the other session's trajectory.
+SPEC's `new_session` is `set_session` that refuses a name already taken: refusing a name
+in use is what the command means, and the refusal is explicit -- it never joins the other
+session's trajectory.
 
 #### The `config` object
 
@@ -190,6 +190,7 @@ One JSON object, SPEC's `SessionConfig`:
 | `model_config.cache_tier` | a tier the model declares, or `none` | validated against the roster entry, so a tier from another provider is refused here |
 | `workspace.cwd` | a path | says both where the session works and which machine: `remote://<name>/<absolute path>` puts it on that peer, a bare or `remote://local/<path>` one on this machine — read on the machine it lands on, so moving to another machine does not carry the source's directory |
 | `dream` | `true` / `false` | SPEC's `dream`: send a message at the step boundary when the cache's life is nearly over. Ordinary sessions default to `false`; server-created monitors default to `true` |
+| `mode` | `"all"`, `"read"` or `"chat"` | SPEC's `mode`: which tools the session may run. `all` (the default) runs them as this server; `read` starts programs write-restricted; `chat` refuses every tool call. Any caller may set any mode |
 | `harness_control` | `true` / `false` | default `true`. When `false`, harness commands may only affect this session namespace and its descendants; other sessions, channels, goals, schedules, instance state and server-wide commands are refused. Skill functions marked `harness_control=true` are refused when they have no `session` parameter; functions marked `false` remain callable. A function with a `session` parameter uses namespace containment instead: targets inside the caller namespace are allowed, targets outside are refused. A restricted session cannot grant itself `true` |
 
 Every field is optional, at every level. For `new_session` an omitted field takes the
@@ -202,7 +203,7 @@ gongga-cli '{"name":"new_session","args":{"id":"work/child","config":{"model_con
 
 ```bash
 # read only: the account's own refusals, plus the tools'
-gongga-cli '{"name":"new_session","args":{"id":"work/reader","mode":"read"}}'
+gongga-cli '{"name":"new_session","args":{"id":"work/reader","config":{"mode":"read"}}}'
 ```
 
 ### `set_session` -- create the session if it does not exist, and apply settings
@@ -211,23 +212,10 @@ gongga-cli '{"name":"new_session","args":{"id":"work/reader","mode":"read"}}'
 |---|---|---|---|
 | `id` | named (`--id`), kind `session`, sticky | yes | the session to create or re-tune |
 | `config` | named (`--config`) | no | SPEC's `SessionConfig`, as a **delta**: omitted fields are kept |
-| `mode` | named (`--mode`), kind `mode` | no | `all`, `read`, or `chat`; omitted keeps the session's mode |
-| `must_create` | named (`--must_create`) | no | `true` refuses the command when the name is already taken |
 
 What the command actually applies is a flat set of settings, and `config` is flattened
-into exactly those (`crates/server/src/session_config.rs`). They are therefore also
-readable as flat arguments, although the catalog does not advertise them, so a client
-completing from the catalog will never offer them:
-
-| flat argument | same as |
-|---|---|
-| `model` | `config.model_config.model`, spelled `provider/model` |
-| `thinking` | `config.model_config.thinking` |
-| `ctx_limit` | `config.model_config.ctx_limit` |
-| `cache_tier` | `config.model_config.cache_tier` |
-| `dream` | `config.dream` |
-| `harness_control` | `config.harness_control` |
-| `cwd` | `config.workspace.cwd` |
+into exactly those (`crates/server/src/session_config.rs`); the flat names are internal
+to that conversion, and a root argument other than `id` and `config` is refused.
 
 Three rules that make the delta safe:
 
@@ -244,10 +232,8 @@ asked for while a turn is running is queued and happens when that turn ends
 (`move_pending` in the answer says so). Every mode change injects one notice the agent reads at its next step boundary,
 and `read` -> `all` also opens the live-compact checkpoint SPEC asks for. The notice
 is appended after the stored head: `chat` leaves that head unchanged and refuses
-every tool call where it runs, with the refusal carrying the reason. A session may
-only tighten its own mode (`all` -> `read` -> `chat`): widening itself, changing
-another session's mode, or creating a session in a looser mode than its own is
-refused, and the operator does those.
+every tool call where it runs, with the refusal carrying the reason. Any caller may
+set any session's mode: a mode is a tool permission, not a role.
 
 The answer is a sentence and:
 
@@ -262,8 +248,8 @@ gongga-cli '{"name":"set_session","args":{"id":"work/child","config":{"model_con
 ```
 
 ```bash
-# the flat form still lands, for a caller that already knows the handler
-gongga-cli '{"name":"set_session","args":{"id":"work/child","ctx_limit":"40%"}}'
+# mode is a SessionConfig field like any other
+gongga-cli '{"name":"set_session","args":{"id":"work/child","config":{"mode":"read"}}}'
 ```
 
 ### `del_session` -- delete a session and everything under that path

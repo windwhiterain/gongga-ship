@@ -87,6 +87,13 @@
           "type": "boolean",
           "x-type": "bool"
         },
+        "mode": {
+          "enum": [
+            "all",
+            "read",
+            "chat"
+          ]
+        },
         "subagent_config": {
           "$ref": "#/$defs/SubagentConfig"
         }

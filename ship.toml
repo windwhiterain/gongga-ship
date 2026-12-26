@@ -164,7 +164,11 @@
 # nested named type is a `$ref` into `$defs`, and every leaf carries `x-type`. A
 # protocol-47 build reads `returns.properties` and finds none, so it links no result
 # path; it must keep content 47.
-protocol = 48
+# 49: `mode` is a `SessionConfig` field, `new_session` and `set_session` publish no
+# `mode` or `must_create` argument, and a `config.mode` key is refused by a build that
+# does not know it (`deny_unknown_fields`). A protocol-48 build reads the two arguments
+# this content no longer publishes and refuses `config.mode`, so it must keep content 48.
+protocol = 49
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

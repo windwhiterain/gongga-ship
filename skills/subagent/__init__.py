@@ -75,7 +75,7 @@ _CONNECTION = None
 ATTEMPTS = 1000
 # What the server says when it refuses a name that exists. Its answer is the only
 # signal that separates "name taken" from a real failure, so it is named once, here.
-TAKEN = "--must_create refuses"
+TAKEN = "refuses to join it"
 
 
 
@@ -204,7 +204,7 @@ def _published(name):
         row = conn.execute(
             "SELECT model, thinking_effort, context_limit, cache_tier, "
             "live_compact, live_compact_interval_tokens, live_compact_mode, "
-            "prefix_cache_plan, cwd, remote, cache_keepalive, extensions "
+            "prefix_cache_plan, cwd, remote, cache_keepalive, extensions, mode "
             "FROM sessions WHERE name = ?",
             (name,),
         ).fetchone()
@@ -213,7 +213,7 @@ def _published(name):
     if row is None:
         _die(f"the server publishes no session named {name}")
     (model, thinking, context_limit, cache_tier, lc_enabled, lc_interval, lc_mode,
-     plan, cwd, remote, keepalive, extensions) = row
+     plan, cwd, remote, keepalive, extensions, mode) = row
     published = {
         "model": model,
         "thinking_effort": thinking,
@@ -222,6 +222,7 @@ def _published(name):
         "cwd": cwd,
         "remote": remote,
         "dream": bool(keepalive),
+        "mode": mode,
     }
     if lc_enabled is not None:
         published["live_compact"] = {

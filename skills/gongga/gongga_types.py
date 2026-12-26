@@ -148,7 +148,7 @@ class Workspace(typing.TypedDict, total=False):
 
 
 class SessionConfig(typing.TypedDict, total=False):
-    """SPEC `SessionConfig := {model_config, workspace, dream} # sticky`.
+    """SPEC `SessionConfig := {model_config, workspace, dream, mode} # sticky`.
 
     # Invariant
 
@@ -160,6 +160,7 @@ class SessionConfig(typing.TypedDict, total=False):
     model_config: ModelConfig
     workspace: Workspace
     dream: bool
+    mode: typing.Literal["all", "read", "chat"]
 
 
 class ReviewerConfig(typing.TypedDict, total=False):
@@ -262,13 +263,16 @@ def config_of_session(row: collections.abc.Mapping) -> SessionConfig:
         config["workspace"] = workspace
 
     config["dream"] = bool(row.get("dream"))
+    mode = str(row.get("mode") or "").strip()
+    if mode:
+        config["mode"] = typing.cast(typing.Literal["all", "read", "chat"], mode)
     # The fields a skill declares for `SessionConfig` are part of the config the server
     # published, and belong to the session as much as the built-in ones do: this reader
     # passes them through and spells no skill's name.
     published = row.get("config")
     if isinstance(published, collections.abc.Mapping):
         for key, value in published.items():
-            if key not in ("model_config", "workspace", "dream"):
+            if key not in ("model_config", "workspace", "dream", "mode"):
                 typing.cast(dict[str, typing.Any], config)[key] = value
     return config
 

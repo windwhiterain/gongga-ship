@@ -49,6 +49,13 @@
           "type": "boolean",
           "x-type": "bool"
         },
+        "mode": {
+          "enum": [
+            "all",
+            "read",
+            "chat"
+          ]
+        },
         "reviewer_config": {
           "$ref": "#/$defs/ReviewerConfig"
         }

@@ -117,39 +117,27 @@ def set_raw_sse(enabled: bool):
 def new_session(
     id: Session,
     config: typing.Annotated[SessionConfig, "json"],
-    mode: typing.Optional[typing.Literal["all", "read", "chat"]] = None,
 ):
     """Create a session under a name nobody holds, and refuse the call when one already does: the verb a caller uses to start its own.
 
     Args:
         id: Session to create.
-        config: The session's settings as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a new session takes the configured defaults. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it.
-        mode: What this session may call. all (the default) runs tools as this server, with every right this user has; the one shape the harness refuses is a command that looks like a recursive delete of the home it runs in. read runs programs with a Windows write-restricted Low-integrity token: the relay alone writes channel state, the write-shaped tools are refused outright, and a program that writes anyway is still reported. Reads remain this user's reads, including SSH private keys and the home key; network and process visibility are not confined. chat refuses every tool call before it runs and keeps the request's tool head unchanged. A session may only tighten its own mode (all -> read -> chat): widening it, or changing another session's, is the operator's.
+        config: The session's settings as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, mode, harness_control. Every field is optional: a new session takes the configured defaults. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it. mode is what this session may call: all (the default) runs tools as this server, with every right this user has; read runs programs with a Windows write-restricted Low-integrity token, so the write-shaped tools are refused outright and a program that writes anyway is still reported (reads remain this user's reads, including SSH private keys and the home key); chat refuses every tool call before it runs and keeps the request's tool head unchanged.
     """
-    return _run("new_session", id=id, config=config, mode=mode)
+    return _run("new_session", id=id, config=config)
 
 
 def set_session(
     id: Session,
     config: typing.Optional[typing.Annotated[SessionConfig, "json"]] = None,
-    mode: typing.Optional[typing.Literal["all", "read", "chat"]] = None,
-    must_create: typing.Optional[bool] = None,
 ):
     """Create the session if it does not exist, and apply the given settings to it. Settings omitted now are left as they are.
 
     Args:
         id: Session to create or reconfigure.
-        config: The session's settings to change, as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, harness_control. Every field is optional: a set_session delta keeps what it does not name. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it.
-        mode: What this session may call. all (the default) runs tools as this server, with every right this user has; the one shape the harness refuses is a command that looks like a recursive delete of the home it runs in. read runs programs with a Windows write-restricted Low-integrity token: the relay alone writes channel state, the write-shaped tools are refused outright, and a program that writes anyway is still reported. Reads remain this user's reads, including SSH private keys and the home key; network and process visibility are not confined. chat refuses every tool call before it runs and keeps the request's tool head unchanged. A session may only tighten its own mode (all -> read -> chat): widening it, or changing another session's, is the operator's.
-        must_create: true refuses the command unless the session does not exist yet, so a caller that means to start its own session cannot join another one's transcript by picking a name that was already taken.
+        config: The session's settings to change, as SPEC's SessionConfig, one JSON object: model_config (model as {provider, model}, thinking, ctx_limit like 70%, cache_tier, and the live_compact and prefix_cache_plan that belong to a model), workspace (cwd, worktree), dream, mode, harness_control. Every field is optional: a set_session delta keeps what it does not name. cache_tier takes none to clear. `workspace.cwd` says both where the session works and which machine: `remote://<name>/<absolute path>` moves it to that peer. worktree is read when the session is created and never after: it makes a branch and a worktree of that name in the repository the cwd sits in, and the session works in it. mode is what this session may call: all (the default) runs tools as this server, with every right this user has; read runs programs with a Windows write-restricted Low-integrity token, so the write-shaped tools are refused outright and a program that writes anyway is still reported (reads remain this user's reads, including SSH private keys and the home key); chat refuses every tool call before it runs and keeps the request's tool head unchanged. A mode change appends one notice the agent reads at its next step boundary.
     """
-    return _run(
-        "set_session",
-        id=id,
-        config=config,
-        mode=mode,
-        must_create=must_create,
-    )
+    return _run("set_session", id=id, config=config)
 
 
 def list_paths(path: typing.Optional[Path] = None) -> ListPaths:
