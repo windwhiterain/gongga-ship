@@ -24,7 +24,7 @@
           "description": "`auto`, `symbols` or `text` -- the declaration view, or the original text."
         }
       },
-      "description": "A source file's declarations, or a page of its original text.",
+      "description": "A source file's declarations, or a page of its original text. A text page over the call's cap is still a page: it is cut to the whole lines that fit, `whole` is false, and `next` is the offset that continues it.",
       "required": [
         "path"
       ],

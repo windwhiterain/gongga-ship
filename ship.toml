@@ -172,7 +172,11 @@
 # `data`; SPEC's `Result` is a channel tool's answer. Every generated skill function's
 # projection pointer is `/message`, so a protocol-49 build reading `/output` would keep
 # the text escaped.
-protocol = 50
+# 51: the file skill's `read` says a text page over a call's cap is still a page, cut to
+# the whole lines that fit with `next` as the offset that continues it; the generated
+# description carries the same. A protocol-50 build writes the notice alone and never
+# `next`, so it must keep content 50.
+protocol = 51
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

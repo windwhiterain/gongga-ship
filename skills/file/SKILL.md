@@ -34,6 +34,11 @@ that is not UTF-8 is refused with the byte offset rather than shown as mojibake.
 Unknown files return text; automatic parser failures also return text, with a
 `fallback_reason`. An explicit symbol view reports the parser failure instead.
 
+A text page that crosses the call's cap is cut to the whole lines that fit rather
+than replaced by the cap notice: `returned` is the lines kept, `whole` is false,
+and `next` is the offset to continue with. A first line alone over the cap has no
+line boundary to cut at and takes the notice.
+
 A directory still answers with its entries instead of failing.
 
 This skill is a uv project: its parser dependencies live in `pyproject.toml` and
