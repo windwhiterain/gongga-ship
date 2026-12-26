@@ -108,40 +108,35 @@ def wire_item(kind, payload):
     return payload
 
 
-def command_stub(tmp):
-    """A stand-in for the harness's command, recording what it is asked to send.
+def library_stub(tmp):
+    """A stand-in for the home's `gongga` client, recording what it is asked to send.
 
     The script hands the handoff note to `send_message` rather than writing a row
-    itself, so what is checked here is the argument it hands over. The stub is a
-    shell script on POSIX and a `.cmd` on Windows: an interpreter is what a test
-    has, and a real `gongga-cli` is an executable the fixture does not have.
+    itself, so what is checked here is the argument it hands over.
     """
     log = os.path.join(tmp, "sent.jsonl")
-    stub = os.path.join(tmp, "stub_command.py")
-    with open(stub, "w", encoding="utf-8") as f:
+    library = os.path.join(tmp, "lib")
+    os.makedirs(library, exist_ok=True)
+    with open(os.path.join(library, "gongga.py"), "w", encoding="utf-8") as f:
         f.write(
             "import json\n"
-            "import sys\n"
-            f"with open({log!r}, 'a', encoding='utf-8') as out:\n"
-            "    out.write(json.dumps(sys.argv[1:], ensure_ascii=False) + '\\n')\n"
-            "print(json.dumps({'t': 'cmd_result', 'id': 1, 'ok': True, "
-            "'message': 'message queued for the next step boundary'}))\n"
+            "class GonggaError(Exception):\n"
+            "    pass\n"
+            "class Unreachable(GonggaError):\n"
+            "    pass\n"
+            "class Reply:\n"
+            "    ok = True\n"
+            "    message = 'message queued for the next step boundary'\n"
+            "    data = None\n"
+            "class Client:\n"
+            "    def call(self, command, /, skill=None, **arguments):\n"
+            f"        with open({log!r}, 'a', encoding='utf-8') as out:\n"
+            "            out.write(json.dumps({'name': command, 'args': arguments}, ensure_ascii=False) + '\\n')\n"
+            "        return Reply()\n"
+            "def connect(*args, **kwargs):\n"
+            "    return Client()\n"
         )
-    command = (
-        subprocess.list2cmdline(python_command(stub))
-        if os.name == "nt"
-        else shlex.join(python_command(stub))
-    )
-    if os.name == "nt":
-        path = os.path.join(tmp, "gongga-cli.cmd")
-        with open(path, "w", encoding="utf-8", newline="\r\n") as f:
-            f.write(f"@{command} %*\n")
-    else:
-        path = os.path.join(tmp, "gongga-cli")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(f'#!/bin/sh\nexec {command} "$@"\n')
-        os.chmod(path, 0o755)
-    return path, log
+    return library, log
 
 
 class Home:
@@ -150,14 +145,14 @@ class Home:
     def __init__(self, tmp):
         self.path = tmp
         self.db = os.path.join(tmp, "gongga.db")
-        self.cli, self.log = command_stub(tmp)
+        self.lib, self.log = library_stub(tmp)
         sqlite3.connect(self.db).close()
         self.c = sqlite3.connect(self.db)
         self.c.executescript(SCHEMA)
         self.c.row_factory = sqlite3.Row
 
     def sent(self):
-        """Every command the script handed to the command layer, oldest first."""
+        """Every command the script handed to its server, oldest first."""
         if not os.path.exists(self.log):
             return []
         with open(self.log, encoding="utf-8") as f:
@@ -200,7 +195,7 @@ class Home:
         self.c.close()
 
 
-def run(home, function, cli=True, session="main", **args):
+def run(home, function, online=True, session="main", **args):
     """Runs the package as the shell of `session` would.
 
     The caller's name is not an argument any more: it is what the server exports to
@@ -212,13 +207,14 @@ def run(home, function, cli=True, session="main", **args):
     spelled as a command line.
     """
     env = dict(os.environ, GONGGA_HOME=home.path)
-    # Unset on purpose, to reach the failure path a shell that lost it would.
-    env.pop("GONGGA_CLI", None)
+    # Unset on purpose, to reach the failure path a shell that has no server client
+    # of its own would.
+    env.pop("GONGGA_SKILL_LIB", None)
     env.pop("GONGGA_SESSION", None)
     if session is not None:
         env["GONGGA_SESSION"] = session
-    if cli:
-        env["GONGGA_CLI"] = home.cli
+    if online:
+        env["GONGGA_SKILL_LIB"] = home.lib
     request = json.dumps({"skill": HERE, "function": function, "args": args})
     return subprocess.run(
         python_command(CONTRACT),
@@ -336,7 +332,7 @@ def test_handoff_moves_every_row_then_empties():
         # The note went out as the message an operator would send, to this
         # session, and the measurement of a trajectory that no longer exists is
         # zeroed so the next step does not remind about it.
-        sent = [json.loads(e[0]) for e in h.sent()]
+        sent = h.sent()
         assert [s["name"] for s in sent] == ["send_message"], sent
         assert sent[0]["args"]["session"] == "main" and sent[0]["args"]["continue"] is True, sent
         assert sent[0]["args"]["message"].endswith(note), sent
@@ -363,8 +359,8 @@ def test_handoff_moves_every_row_then_empties():
         assert second["rows_copied"] == 2 and second["call_in_flight"] is None, second
         assert second["mentor"] == "main/mentor-main/2", second
         assert second["mentor_created"] is True, second
-        assert [json.loads(e[0])["name"] for e in h.sent()] == ["send_message"] * 2, h.sent()
-        assert json.loads(h.sent()[-1][0])["args"]["message"].endswith("第二份"), h.sent()
+        assert [s["name"] for s in h.sent()] == ["send_message"] * 2, h.sent()
+        assert h.sent()[-1]["args"]["message"].endswith("第二份"), h.sent()
         # The first archive is exactly as it was left: not one row gained, and its
         # own row is still there.
         assert len(h.rows(mid)) == before, (before, len(h.rows(mid)))
@@ -391,7 +387,7 @@ def test_resume_false_archives_without_opening_a_turn():
         assert "without opening a turn" in report["you"], report
         assert h.rows(sid) == [], [dict(r) for r in h.rows(sid)]
 
-        sent = [json.loads(e[0]) for e in h.sent()]
+        sent = h.sent()
         assert len(sent) == 1 and sent[0]["name"] == "send_message", sent
         assert sent[0]["args"]["continue"] is False, sent
         assert sent[0]["args"]["message"] == f"{report['you']}\n\n{note}", sent
@@ -432,7 +428,7 @@ def test_handoff_keeps_nothing_but_the_note():
         # the continuation's new context, and the opening instructions travel inside
         # that same message because the call they used to answer was cut.
         assert h.rows(sid) == [], [dict(r) for r in h.rows(sid)]
-        sent = [json.loads(e[0]) for e in h.sent()]
+        sent = h.sent()
         assert len(sent) == 1 and sent[0]["name"] == "send_message", sent
         assert sent[0]["args"]["message"] == f"{report['you']}\n\n要做 X；Y 失败因为 Z", sent
 
@@ -487,7 +483,7 @@ def test_a_bad_copy_rolls_everything_back():
         assert len(h.rows(sid)) == mine_before, "the learner kept every row"
         assert len(h.rows(mid)) == mentor_before, "the mentor gained nothing"
         # Only the first, successful handover reached the command layer.
-        sent = [json.loads(e[0]) for e in h.sent()]
+        sent = h.sent()
         assert [s["name"] for s in sent] == ["send_message"], sent
         assert sent[0]["args"]["message"].endswith("第一轮"), sent
         h.close()
@@ -516,11 +512,12 @@ def test_read_shows_every_row_that_is_actually_sent():
         h.close()
 
 
-def test_a_note_that_cannot_be_sent_is_printed():
-    """A shell without the command layer empties the session and says so.
+def test_a_handoff_that_cannot_dial_its_server_cuts_nothing():
+    """A shell with no `gongga` to import refuses before anything is written.
 
-    The note is the continuation's only copy at that point, so losing it silently would be
-    the one unrecoverable failure this command has.
+    The note is sent only after the trajectory is cut, so an unreachable server must
+    stop the handoff while the trajectory is whole: an empty session and a note with
+    nowhere to go is the one unrecoverable loss this command has.
     """
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         h = Home(tmp)
@@ -528,12 +525,10 @@ def test_a_note_that_cannot_be_sent_is_printed():
         h.add(sid, "text", {"role": "user", "text": "清空你自己"})
 
         note = "用户要 A；下一步读 docs/notes/x.md"
-        p = run(h, "handoff", mentor="main/m", note=note, cli=False, resume=True)
+        p = run(h, "handoff", mentor="main/m", note=note, online=False, resume=True)
         assert p.returncode != 0, p.stdout
-        assert "GONGGA_CLI" in p.stderr, p.stderr
-        assert note in p.stderr, "the note has to survive in the result"
-        # Emptied before the send, as it must be: the mentor holds the archive.
-        assert h.rows(sid) == [], [dict(r) for r in h.rows(sid)]
+        assert "gongga.py" in p.stderr, p.stderr
+        assert len(h.rows(sid)) == 1, "nothing may be cut before the note can be sent"
         h.close()
 
 

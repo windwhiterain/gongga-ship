@@ -36,12 +36,10 @@ the package runner publishes every callable that does not (see
 import json as _json
 import os as _os
 import sqlite3 as _sqlite3
-import subprocess as _subprocess
 import sys as _sys
 import time as _time
 import typing as _typing
 
-from gongga_skill import python_command as _python_command
 
 #: The continuation's opening instructions are the note a caller reads first.
 RESULT_UNESCAPE = {"handoff": "/message/you"}
@@ -55,8 +53,6 @@ HEAD_SLOTS = 5
 # The server writes are short but frequent; give a racing write time to clear
 # instead of failing the one operation that must not fail halfway.
 BUSY_TIMEOUT_MS = 5000
-# The command layer, exported by the server to every shell it starts.
-COMMAND_VARIABLE = "GONGGA_CLI"
 
 
 def _die(message):
@@ -187,158 +183,94 @@ def read(
     )
 
 
-def _command_layer():
-    """This server's own command, as the shell it started was given it."""
-    return _os.environ.get(COMMAND_VARIABLE)
-
-
-#: The layer's own program, beside the contract a skill process is started as.
-LAYER = "gongga_cli.py"
-
-
-def _posix_script(path):
-    """Whether `path` is a `#!` script: a shell starts one, `CreateProcess` cannot.
+def _library():
+    """The directory holding this home's `gongga.py`, or a refusal naming what names it.
 
     # Invariant
 
-    Read off the file, never off its name: a home's `bin/gongga-cli` carries no
-    extension on any platform, and what makes it a POSIX program is its first two
-    bytes.
+    In process, never through a command line: on Windows `gongga-cli` on PATH is the
+    client, whose answer to a command is that the command belongs to `gongga-cli`, and
+    reading printed lines back would make this a second copy of a contract
+    `gongga.connect` already answers with a `Reply`. See `skills/subagent`.
     """
+    directory = (_os.environ.get("GONGGA_SKILL_LIB") or "").strip()
+    if not directory:
+        home = (_os.environ.get("GONGGA_HOME") or "").strip()
+        if home:
+            candidate = _os.path.join(home, "ship", "skills", "gongga")
+            if _os.path.isfile(_os.path.join(candidate, "gongga.py")):
+                directory = candidate
+    if not directory or not _os.path.isfile(_os.path.join(directory, "gongga.py")):
+        _die(
+            "no gongga.py to import: this needs GONGGA_SKILL_LIB (a shell the server "
+            "started has it) or GONGGA_HOME"
+        )
+    if directory not in _sys.path:
+        _sys.path.insert(0, directory)
+    return directory
+
+
+def _client():
+    """This session's server, dialled now: the `gongga` module and its connection.
+
+    # Invariant
+
+    A handoff sends its note only after the trajectory is cut, so the server is dialled
+    before anything is written: an unreachable one refuses the whole handoff while the
+    trajectory is still whole, and a note is never left with nowhere to go.
+    """
+    directory = _library()
     try:
-        with open(path, "rb") as program:
-            return program.read(2) == b"#!"
-    except OSError:
-        return False
+        import gongga
+    except Exception as unusable:
+        _die(f"could not import {_os.path.join(directory, 'gongga.py')}: {unusable}")
+    try:
+        return gongga, gongga.connect()
+    except gongga.Unreachable as unreachable:
+        _die(str(unreachable))
+    except OSError as missing:
+        _die(f"no key to dial with: {missing}")
 
 
-def _layer_beside_contract():
-    """The command layer of the install this process is running as, or `""`.
-
-    # Invariant
-
-    Not a second guess at where the layer lives: the content install puts
-    `gongga_cli.py` beside the contract (`gongga_skill.py`) a skill is started
-    with, and `python` is what runs both (see `crates/skill/src/package.rs`).
-    This process was started as that contract, so `sys.argv[0]` names the
-    directory holding the layer the home's shim also starts.
-    """
-    running = _os.path.abspath(_sys.argv[0]) if _sys.argv and _sys.argv[0] else ""
-    return _os.path.join(_os.path.dirname(running), LAYER) if running else ""
-
-
-def _command_words(cli, command):
-    """The argv that runs `command` through the command layer `cli` names.
+def _lost_note(session, detail, note):
+    """The refusal when the note could not be sent after the trajectory was cut.
 
     # Invariant
 
-    The command is one argument and never a command line. Every program that
-    could read one as text -- `cmd /C`, an msys `bash` -- takes `%`, `&`, `|`,
-    `^` or a backslash as its own syntax, and a note is prose carrying all of
-    them; `CreateProcess` passes an argument's bytes through unchanged, so the
-    JSON is safe in exactly one place, as an argument.
+    The note is repeated in the refusal: this result is then the only place it exists,
+    so a silent failure here would be the one unrecoverable loss this command has.
     """
-    if _os.name != "nt" or not _posix_script(cli):
-        return [cli, command]
-    # Windows, and `cli` is a `#!` script: POSIX starts it and `CreateProcess`
-    # answers `WinError 193`, so the layer runs through uv on the program beside
-    # the contract. A home holding one without the other is an install that did
-    # not land whole, and the shim is still named, so the refusal says which file
-    # would not start.
-    layer = _layer_beside_contract()
-    if layer and _os.path.isfile(layer):
-        return _python_command(layer, command)
-    return [cli, command]
-
-
-def _command_result(stdout):
-    """The terminal outcome of the one command the command layer ran, as its events report it.
-
-    # Invariant
-
-    A line is an envelope, not the event: the layer prints what the wire said, and
-    an event reaches a client inside one -- `{"t": "event", "v": {"index": n,
-    "event": {...}}}`, or `"row"` for one only this connection is handed. Both
-    shapes are read, so a reader that meets either the layer's own lines or a bare
-    outcome still answers with the outcome.
-    """
-    for line in stdout.splitlines():
-        try:
-            envelope = _json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(envelope, dict):
-            continue
-        if envelope.get("t") == "cmd_result":
-            return envelope
-        if envelope.get("t") not in ("event", "row"):
-            continue
-        carried = envelope.get("v")
-        event = carried.get("event") if isinstance(carried, dict) else None
-        if isinstance(event, dict) and event.get("t") == "cmd_result":
-            return event
-    return None
-
-
-def _send_note(session, note, resume_turn):
-    """Puts the handoff note in the session as an ordinary message.
-
-    # Invariant
-
-    A failure here never loses the note: it is printed, which is what the call's
-    result carries into the continuation's own trajectory -- the session is already
-    empty, so that result is the only copy left.
-
-    Answers what the command said it did, because whether a message is delivered now
-    or at the next step boundary is the server's answer, not this function's.
-
-    The command layer is spawned rather than imported: it is how a session talks to
-    its server from a shell, and this is one command. On Windows what `GONGGA_CLI`
-    names is a `#!` script that only a shell can start, and no shell reads the note
-    back unchanged, so there the layer is started as the program it is -- see
-    `_command_words`.
-    """
-    cli = _command_layer()
-    detail = None
-    if not cli:
-        detail = (
-            f"{COMMAND_VARIABLE} is not set: only a shell the server started has it "
-            f'(check with: echo "${COMMAND_VARIABLE}")'
-        )
-    else:
-        words = _command_words(
-            cli,
-            _json.dumps({
-                "name": "send_message",
-                "args": {
-                    "session": session,
-                    "message": note,
-                    "continue": resume_turn,
-                },
-            }),
-        )
-        try:
-            sent = _subprocess.run(words, capture_output=True, text=True)
-        except OSError as error:
-            sent = None
-            # Which program would not start is the whole of the diagnosis a
-            # launcher failure leaves behind.
-            detail = f"{error} (started {words[0]!r})"
-        if sent is not None:
-            outcome = _command_result(sent.stdout)
-            if sent.returncode == 0 and outcome is not None and outcome.get("ok"):
-                return outcome.get("message") or ""
-            detail = (
-                (outcome or {}).get("message")
-                or (sent.stderr or "").strip()
-                or f"the command exited {sent.returncode}"
-            )
-    _die(
+    return (
         f"the trajectory was copied to a mentor and emptied, but the note could not be "
         f"sent to {session!r} ({detail}). It is repeated here because this result is now "
         f"the only place it exists; continue from it, and from now on carry it as your "
         f"own message:\n\n{note}"
     )
+
+
+def _send_note(gongga, server, session, note, resume_turn):
+    """Puts the handoff note in the session as an ordinary message.
+
+    # Invariant
+
+    The note goes through `send_message`, never a row written here: that command is
+    what expands the note's references (`expand_message`) and what the server knows as
+    a first prompt. An argument travels as the wire spells it, so `continue` is a key
+    of the arguments this call sends. Answers what the command said it did, because
+    whether a message is delivered now or at the next step boundary is the server's
+    answer, not this function's.
+    """
+    try:
+        reply = server.call(
+            "send_message", session=session, message=note, **{"continue": resume_turn}
+        )
+    except gongga.Unreachable as unreachable:
+        _die(_lost_note(session, str(unreachable), note))
+    except OSError as missing:
+        _die(_lost_note(session, f"no key to dial with: {missing}", note))
+    if not reply.ok:
+        _die(_lost_note(session, reply.message or "the server refused the message", note))
+    return reply.message or ""
 
 
 def _continuation_message(session, mentor, resume_turn):
@@ -484,6 +416,11 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, resume: bool):
             "refusing to hand off with an empty note: the mentor holds the archive, "
             "but this note is what the continuation actually sends"
         )
+
+    # The note is sent only after the trajectory is cut, so the server is dialled
+    # first: one that cannot take the message refuses the handoff while the
+    # trajectory is still whole.
+    gongga, server = _client()
 
     conn = _connect()
     # The mentor a handover makes room for: the asked-for name when nothing holds it,
@@ -700,7 +637,7 @@ def handoff(note: str, mentor: _typing.Optional[str] = None, *, resume: bool):
     # what the cut trajectory left waiting. The opening instructions travel inside it,
     # because the call they used to answer went with the trajectory.
     opening = _continuation_message(session, mentor, resume_turn)
-    delivery = _send_note(session, f"{opening}\n\n{note}", resume_turn)
+    delivery = _send_note(gongga, server, session, f"{opening}\n\n{note}", resume_turn)
 
     return _json.dumps(
         {
