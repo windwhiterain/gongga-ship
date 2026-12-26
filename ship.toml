@@ -156,7 +156,11 @@
 # (`descriptions`), not copied into the config row; `del_channel`/`del_schedule`/
 # `clone_session` publish SPEC's `path`/`source`/`dest`, which a protocol-45 build
 # reads as `id`/`new_id`. So a protocol-45 build must keep content 45.
-protocol = 46
+# 47: a function whose return annotation is a `TypedDict` publishes that shape as its
+# `returns`, with `x-type` per property, and `list_paths` declares its answer's `path`
+# that way. A protocol-46 build reads `returns` as nothing and links no result path,
+# so it must keep content 46.
+protocol = 47
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

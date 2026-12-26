@@ -41,6 +41,20 @@ from gongga_types import (
 Value = str | int | float | bool | list | dict
 
 
+class PathEntry(typing.TypedDict):
+    """One entry of a listed directory: its name, and whether it is a directory."""
+
+    name: str
+    dir: bool
+
+
+class ListPaths(typing.TypedDict):
+    """`list_paths`' answer: the directory really read, and the entries in it."""
+
+    path: Path
+    entries: list[PathEntry]
+
+
 def _run(command: str, /, **arguments):
     """One command through this home's client; a refusal is a `RuntimeError`.
 
@@ -138,7 +152,7 @@ def set_session(
     )
 
 
-def list_paths(path: typing.Optional[Path] = None):
+def list_paths(path: typing.Optional[Path] = None) -> ListPaths:
     """List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.
 
     Args:

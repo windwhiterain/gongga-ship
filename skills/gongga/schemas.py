@@ -67,8 +67,47 @@ ENUM = "enum"
 HINT = "x-hint"
 
 
+def properties_of(arguments):
+    """The properties and required names one list of manifest rows states.
+
+    # Invariant
+
+    One row is one property, spelled the way its annotation spells it: JSON Schema's
+    `type` from the row's, SPEC's `x-type` beside it, a literal union's values, a list's
+    element type, the `Annotated` placeholder. Nothing here reads a signature again.
+    """
+    properties = {}
+    required = []
+    for argument in arguments:
+        typed = argument.get("type")
+        # A union is JSON Schema's own list of types: `dict | list[dict]` is
+        # `["object", "array"]`, so the document says what the annotation says.
+        # A union states no type: constrained decoding compiles none, and a document
+        # that named both would be the one place a reader saw a shape no call can send.
+        kinds = [kind.strip() for kind in (typed or "").split("|") if kind.strip()]
+        property = {"type": kinds[0]} if len(kinds) == 1 else {}
+        if argument.get("items"):
+            property["items"] = {"type": argument["items"]}
+        if argument.get("enum"):
+            # A list's values are its elements': JSON Schema puts the set on `items`.
+            if kinds[:1] == ["array"]:
+                property.setdefault("items", {})[ENUM] = list(argument["enum"])
+            else:
+                property[ENUM] = list(argument["enum"])
+        if argument.get("hint"):
+            property[HINT] = argument["hint"]
+        if argument.get("spec"):
+            property[SPEC_TYPE] = argument["spec"]
+        if argument.get("description"):
+            property["description"] = argument["description"]
+        properties[argument["name"]] = property
+        if argument["required"]:
+            required.append(argument["name"])
+    return properties, required
+
+
 def document(directory):
-    """What one package's functions take, keyed by function name.
+    """What one package's functions take and answer with, keyed by function name.
 
     # Invariant
 
@@ -77,6 +116,8 @@ def document(directory):
     parameter whose annotation names no type accepts whatever the caller writes, so
     its schema states no `type` rather than guessing one. The descriptions are the
     manifest's, which reads them from the docstring once; this file words nothing.
+    A function whose return annotation names a `TypedDict` states that shape in
+    `returns`, spelled the way its arguments are; one that names none states none.
     """
     answer = gongga_skill.manifest(directory)
     module = gongga_skill.package(directory)
@@ -84,36 +125,17 @@ def document(directory):
     asynchronous = answer.get(ASYNC) or {}
     control = answer.get(HARNESS_CONTROL) or {}
     descriptions = answer.get(gongga_skill.DESCRIPTIONS) or {}
+    answers = answer.get(gongga_skill.RETURNS) or {}
     functions = {}
     for name, arguments in answer[FUNCTIONS].items():
-        properties = {}
-        required = []
-        for argument in arguments:
-            typed = argument.get("type")
-            # A union is JSON Schema's own list of types: `dict | list[dict]` is
-            # `["object", "array"]`, so the document says what the annotation says.
-            # A union states no type: constrained decoding compiles none, and a document
-            # that named both would be the one place a reader saw a shape no call can send.
-            kinds = [kind.strip() for kind in (typed or "").split("|") if kind.strip()]
-            property = {"type": kinds[0]} if len(kinds) == 1 else {}
-            if argument.get("items"):
-                property["items"] = {"type": argument["items"]}
-            if argument.get("enum"):
-                # A list's values are its elements': JSON Schema puts the set on `items`.
-                if kinds[:1] == ["array"]:
-                    property.setdefault("items", {})[ENUM] = list(argument["enum"])
-                else:
-                    property[ENUM] = list(argument["enum"])
-            if argument.get("hint"):
-                property[HINT] = argument["hint"]
-            if argument.get("spec"):
-                property[SPEC_TYPE] = argument["spec"]
-            if argument.get("description"):
-                property["description"] = argument["description"]
-            properties[argument["name"]] = property
-            if argument["required"]:
-                required.append(argument["name"])
+        properties, required = properties_of(arguments)
         function = {"type": "object", "properties": properties}
+        if name in answers:
+            shape, needed = properties_of(answers[name])
+            answered = {"type": "object", "properties": shape}
+            if needed:
+                answered["required"] = needed
+            function[gongga_skill.RETURNS] = answered
         summary = descriptions.get(name)
         if summary:
             function[DESCRIPTION] = summary

@@ -77,6 +77,9 @@ PACKAGE = "__init__.py"
 #: The member that carries each function's own sentence: its docstring's first paragraph.
 DESCRIPTIONS = "descriptions"
 
+#: The member that carries what a function answers with, when its return annotation names it.
+RETURNS = "returns"
+
 #: The keys a request carries, and no others: a misspelling of `args` would otherwise
 #: arrive as "no arguments", which reads as a function that takes none.
 REQUEST = ("skill", "function", "args", "manifest")
@@ -626,6 +629,42 @@ def describe(entry):
     return " ".join(body.split("\n\n", 1)[0].split())
 
 
+def returns(entry):
+    """What one function answers with, when its return annotation names a shape.
+
+    # Invariant
+
+    A `TypedDict` subclass is a JSON object whose keys are its own annotations, each
+    typed the way an argument is: the same `type`, `spec`, `enum`, `hint` and `items`
+    a parameter row carries. A function that annotates nothing, or names no mapping,
+    states no shape and is not in the manifest's `returns`.
+    """
+    annotation = hints_of(entry).get("return", inspect.signature(entry).return_annotation)
+    if not typing.is_typeddict(annotation):
+        return None
+    rows = []
+    for name, given in typing.get_type_hints(annotation, include_extras=True).items():
+        row = {
+            "name": name,
+            "required": name in annotation.__required_keys__,
+            "type": type_of(given),
+        }
+        spec = spec_type(given)
+        if spec:
+            row["spec"] = spec
+        values = literal_values(given)
+        if values:
+            row["enum"] = values
+        hint = hint_of(given)
+        if hint:
+            row["hint"] = hint
+        elements = items_of(given)
+        if elements:
+            row["items"] = elements
+        rows.append(row)
+    return rows
+
+
 def manifest(directory):
     """Every function the package publishes, and what each one takes.
 
@@ -654,15 +693,20 @@ def manifest(directory):
         if not isinstance(required, bool):
             raise Refused(f"{HARNESS_CONTROL}.{name} must be bool, not {type(required).__name__}")
     descriptions = {}
+    answers = {}
     for name, entry in published.items():
         said = describe(entry)
         if said:
             descriptions[name] = said
+        shape = returns(entry)
+        if shape is not None:
+            answers[name] = shape
     return {
         "functions": {
             name: parameters(entry) for name, entry in published.items()
         },
         "descriptions": descriptions,
+        "returns": answers,
         "async": {
             name: True
             for name, entry in published.items()

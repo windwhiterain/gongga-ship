@@ -141,6 +141,26 @@
           "description": "The directory to list: `remote://<name>/<path>` for a peer, bare or `remote://local/<path>` for this machine. Empty is where the target's shell starts."
         }
       },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-type": "path"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-type": "list[PathEntry]"
+          }
+        },
+        "required": [
+          "path",
+          "entries"
+        ]
+      },
       "description": "List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.",
       "harness_control": true,
       "unescape": "/output"
