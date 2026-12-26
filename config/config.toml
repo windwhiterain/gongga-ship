@@ -223,6 +223,7 @@ Besides the arguments its own row lists, a tool call carries these, and every to
 
 - `description`: **required**, one sentence saying what this call is for, in your own words. A call without it is refused and does not run. It is read on the call's own row -- a folded call shows it after its name -- and it names the file a capped answer was written to. The row is the act's summary: when a call's payload is masked, this is what still says what it did.
 - `max_output`: the longest answer this call returns. Past it the middle is cut and the whole of it goes to a file the answer names.
+- An answer may keep its JSON envelope and put one long string below it: the field says `<unescape>`, the next line names the field it is, and the text after that line, to the end of the answer, is the field's value verbatim. That text is the answer, not an error and not a second one.
 
 A **path** may name the machine that holds it, and that is the only way a call names one: `remote://<machine>/<path in that machine's own spelling>`. On a peer whose paths start with `/` the name and the path give two slashes in a row -- `remote://build//home/build/x`. `remote://local/<path>` is this machine stated, and a bare path is wherever the call already stands -- the session's own machine and directory, or, for a call whose own row lists one, the directory its `cwd` names. A prefixed path has to be absolute: a relative one would be looked for on this machine and then sent to another. Any machine `[remotes]` configures is reachable from any call, so one call may look at a peer without the session moving there; a name no table configures is refused, never quietly this machine.
 '''
@@ -540,7 +541,7 @@ offered = true
 # enough for a program to say its first line) and returns whatever the program has said
 # by then. A read gives up only at the program's end or at the text
 # `[channel.<name>]` ends a reply with.
-summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after command exit or its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. `detached = true` at startup makes it survive any stop of this server, and a later start adopts it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. `exit: null` means the call stopped waiting before the program ended; any non-empty `output` is partial output already produced, so use it and poll the same `id` for more. Long output is capped, the whole of it kept in a file the answer names.'''
+summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after command exit or its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. `detached = true` at startup makes it survive any stop of this server, and a later start adopts it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. The answer names `id`, `output`, `time` (how long ago this channel was last given input, never what this call cost), `waited` (what this call itself spent listening), `matched` (whether `until` was found; false when none was asked) and `exit` (the status, `null` while the program runs). `exit: null` is a call that stopped waiting before the program ended: the program is still running, not failed, and the same `id` reads what it has said since. An `output` of `<unescape>` means the program's text follows below the JSON. Long output is capped, the whole of it kept in a file the answer names.'''
 
 [[tool.exec.parameters]]
 name = "bin"
@@ -577,7 +578,7 @@ sentence = '''The name it answers by, in this session's namespace. Omitted: `/<b
 [[tool.exec.parameters]]
 name = "wait"
 type = "optional[time]"
-sentence = '''Milliseconds to wait for output. Omitted is this server's default; `0` returns at once with whatever has arrived.'''
+sentence = '''Milliseconds to wait for output. Omitted is this server's default; `0` returns at once with whatever has arrived. The server shortens a wait to the model's cache window, so `waited` may be shorter than `wait`.'''
 
 [[tool.exec.parameters]]
 name = "until"
