@@ -22,7 +22,7 @@ import typing as _typing
 from gongga_skill import python_command as _python_command
 
 #: `dream` returns the opening instructions given to the dreamer session.
-RESULT_UNESCAPE = {"dream": "/output/you"}
+RESULT_UNESCAPE = {"dream": "/message/you"}
 
 COMMAND_VARIABLE = "GONGGA_CLI"
 LAYER = "gongga_cli.py"

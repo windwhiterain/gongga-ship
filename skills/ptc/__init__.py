@@ -6,7 +6,7 @@ import gongga
 import gongga_types
 
 #: `run_code` returns exec's Result; the cell's JSON frame is that result's output.
-RESULT_UNESCAPE = {"run_code": "/output/output"}
+RESULT_UNESCAPE = {"run_code": "/message/output"}
 
 
 def run_code(

@@ -44,7 +44,7 @@ import typing as _typing
 from gongga_skill import python_command as _python_command
 
 #: The continuation's opening instructions are the note a caller reads first.
-RESULT_UNESCAPE = {"handoff": "/output/you"}
+RESULT_UNESCAPE = {"handoff": "/message/you"}
 
 DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120

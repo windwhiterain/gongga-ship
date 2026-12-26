@@ -11,7 +11,7 @@
       },
       "description": "Hand a turn of this session to its `@reviewer` subagent and answer where it went.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     }
   },
   "session_config": {

@@ -26,7 +26,7 @@
         "message"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "mute_keepalive": {
       "type": "object",
@@ -44,7 +44,7 @@
       },
       "description": "Mute this session's keepalive timer until a message arrives.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_raw_sse": {
       "type": "object",
@@ -60,7 +60,7 @@
         "enabled"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "new_session": {
       "type": "object",
@@ -83,7 +83,7 @@
         "config"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_session": {
       "type": "object",
@@ -105,7 +105,7 @@
         "id"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "list_paths": {
       "type": "object",
@@ -121,7 +121,7 @@
       },
       "description": "List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "read_path": {
       "type": "object",
@@ -143,7 +143,7 @@
         "path"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_session": {
       "type": "object",
@@ -159,7 +159,7 @@
         "path"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_session": {
       "type": "object",
@@ -172,7 +172,7 @@
       },
       "description": "List sessions by the prefix of their name: what each runs, where it stands, and how full its context is.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "interrupt_session": {
       "type": "object",
@@ -188,7 +188,7 @@
         "id"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_goal": {
       "type": "object",
@@ -212,7 +212,7 @@
       },
       "description": "Give a session a standing instruction, or change the state of the one it holds. A running goal is a chain the server keeps going: every turn it ends starts the next one until somebody pauses it, deletes it, or its session's turn fails or is interrupted. SPEC's `## Goal`.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_goal": {
       "type": "object",
@@ -225,7 +225,7 @@
       },
       "description": "List the goals whose session names sit under a path, as `{session, prompt, state, updated_at}`. A session with no goal is not a row.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_goal": {
       "type": "object",
@@ -238,7 +238,7 @@
       },
       "description": "Drop a session's goal and stop continuing it. The turns it already answered stay in the transcript.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_state": {
       "type": "object",
@@ -284,7 +284,7 @@
         "value"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "get_state": {
       "type": "object",
@@ -318,7 +318,7 @@
         "key"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_state": {
       "type": "object",
@@ -351,7 +351,7 @@
         "namespace"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_state": {
       "type": "object",
@@ -384,7 +384,7 @@
         "namespace"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_alias": {
       "type": "object",
@@ -422,7 +422,7 @@
         "alias"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_session_alias": {
       "type": "object",
@@ -458,7 +458,7 @@
         "alias"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_alias": {
       "type": "object",
@@ -472,7 +472,7 @@
       },
       "description": "List the argument aliases one model holds, or every alias this home holds when no model is named.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_alias": {
       "type": "object",
@@ -503,7 +503,7 @@
         "parameter"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "cancel": {
       "type": "object",
@@ -516,7 +516,7 @@
       },
       "description": "Interrupt every running turn and shut the server down at once. SPEC: every running session that is not waiting is flagged, and the next start continues it. This is the only stop that lets background jobs go: they are processes of their own, outlive this server and are adopted on the next start. Any other stop -- a signal, a killed process -- ends every job it started with it. Channels are ended too unless `keep_alive` asks for them: their programs are processes of their own, and one left running is adopted by the next start instead of the session losing the shell it was using.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "events": {
       "type": "object",
@@ -547,7 +547,7 @@
       },
       "description": "Read the server's event log: one row per thing that happened, oldest first, as `{id, kind, payload}`. A cursor, not a transcript -- keep the last id and ask again from there.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "subscribe": {
       "type": "object",
@@ -595,7 +595,7 @@
         "cmds"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_subscription": {
       "type": "object",
@@ -613,7 +613,7 @@
       },
       "description": "List a session's armed subscriptions: the name each is dropped by, its pattern, and the command a match runs.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_subscription": {
       "type": "object",
@@ -634,7 +634,7 @@
         "path"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "set_schedule": {
       "type": "object",
@@ -680,7 +680,7 @@
         "cmds"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_schedule": {
       "type": "object",
@@ -693,7 +693,7 @@
       },
       "description": "List the scheduled jobs whose own id is below a path: each job's id, its session, when it next fires, its period, and the commands it runs.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_schedule": {
       "type": "object",
@@ -709,7 +709,7 @@
         "path"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "trigger_event": {
       "type": "object",
@@ -726,7 +726,7 @@
         "event"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "evolve": {
       "type": "object",
@@ -783,7 +783,7 @@
         "verb"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "request_evolve": {
       "type": "object",
@@ -826,49 +826,49 @@
         "tui"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_providers": {
       "type": "object",
       "properties": {},
       "description": "Re-read providers.toml and keys.toml, then republish the model table and command catalog. Call it after editing either file.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_skills": {
       "type": "object",
       "properties": {},
       "description": "Re-read the skill declarations and republish the command catalog. Call it after editing a skill; the harness calls it after it writes them.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_config": {
       "type": "object",
       "properties": {},
       "description": "Re-read config.toml and refresh the tool registry and prompt templates derived from it. Republish the command catalog only when it changed. Call it after editing the config.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_remotes": {
       "type": "object",
       "properties": {},
       "description": "Re-read this machine's remotes file and publish any changed names. Call it after editing a remote; the file is never watched.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_ship": {
       "type": "object",
       "properties": {},
       "description": "Fetch and settle the shipped content, then re-read the skills it installed and republish the catalog.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "update_agents": {
       "type": "object",
       "properties": {},
       "description": "Sync the community checkout, link its skills and republish the command catalog. Call it after changing community files.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "new_channel": {
       "type": "object",
@@ -910,7 +910,7 @@
         "name"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "new_channel_id": {
       "type": "object",
@@ -928,7 +928,7 @@
       },
       "description": "A channel name nobody holds: the first `<prefix>/<n>` in this session that is free. Ask here before `new_channel`, which refuses a name already in use.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "input_channel": {
       "type": "object",
@@ -968,7 +968,7 @@
         "input"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_channel": {
       "type": "object",
@@ -986,7 +986,7 @@
       },
       "description": "List a session's channels: the name each one is called, what it runs, and how much of what it said nobody has read.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_channel": {
       "type": "object",
@@ -1004,7 +1004,7 @@
       },
       "description": "End a channel's program and forget the name, and do the same for every channel under that path. A channel that had already ended is only forgotten.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "rename_channel": {
       "type": "object",
@@ -1031,7 +1031,7 @@
         "new_id"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "get_trajectory": {
       "type": "object",
@@ -1055,7 +1055,7 @@
       },
       "description": "Read the transcript: a range of row indexes, oldest first. Each row arrives as the event it was published as, before the result.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "clone_session": {
       "type": "object",
@@ -1083,7 +1083,7 @@
         "dest"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "sync_session": {
       "type": "object",
@@ -1105,7 +1105,7 @@
         "id"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "list_skills": {
       "type": "object",
@@ -1118,7 +1118,7 @@
       },
       "description": "Every skill a session can open, for a front-end's completion: `name` is what a skill call's `skill` and `@skill(...)` take, `path` is the `SKILL.md` it names, and `bucket` says which root it came from.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ls_skill": {
       "type": "object",
@@ -1136,7 +1136,7 @@
       },
       "description": "List the skills a session can open, one row per skill, under `path`. A row's `id` is the skill's own name, and `bucket` says which layer it came from: `session` for the session's own imports, `project` for the checkout's own, `harness` for the home's, `general` for the machine's. A path is either a skill's name or a bucket's word, so `ls_skill harness` is every skill the home installed and no path is every skill there is.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "import_skill": {
       "type": "object",
@@ -1163,7 +1163,7 @@
         "path"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "del_skill": {
       "type": "object",
@@ -1185,7 +1185,7 @@
         "name"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "live_compact": {
       "type": "object",
@@ -1218,7 +1218,7 @@
         "settled"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "memorize": {
       "type": "object",
@@ -1240,7 +1240,7 @@
         "summary"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "recall": {
       "type": "object",
@@ -1265,7 +1265,7 @@
         "ids"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "ask": {
       "type": "object",
@@ -1287,7 +1287,7 @@
         "question"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     }
   },
   "$defs": {

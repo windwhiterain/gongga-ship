@@ -29,7 +29,7 @@
         "path"
       ],
       "harness_control": false,
-      "unescape": "/output/text"
+      "unescape": "/message/text"
     },
     "write": {
       "type": "object",
@@ -51,7 +51,7 @@
         "content"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "edit": {
       "type": "object",
@@ -84,7 +84,7 @@
         "new"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     }
   }
 }

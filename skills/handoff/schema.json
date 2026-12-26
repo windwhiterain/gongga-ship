@@ -21,7 +21,7 @@
       },
       "description": "The messages this session actually sends, newest `limit` of them, as JSON text.",
       "harness_control": false,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "handoff": {
       "type": "object",
@@ -48,7 +48,7 @@
         "resume"
       ],
       "harness_control": true,
-      "unescape": "/output/you"
+      "unescape": "/message/you"
     }
   }
 }

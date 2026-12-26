@@ -11,7 +11,7 @@
       },
       "description": "The caller's own settings as SPEC's `SessionConfig`, ready to change.",
       "harness_control": false,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "new_configured_subagent": {
       "type": "object",
@@ -29,7 +29,7 @@
       },
       "description": "Start a subagent with the config this session's `SessionConfig` states; answer its name.",
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "new_subagent": {
       "type": "object",
@@ -50,7 +50,7 @@
         "config"
       ],
       "harness_control": true,
-      "unescape": "/output"
+      "unescape": "/message"
     }
   },
   "session_config": {

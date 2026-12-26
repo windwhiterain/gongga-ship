@@ -24,7 +24,7 @@
         "paths"
       ],
       "harness_control": false,
-      "unescape": "/output"
+      "unescape": "/message"
     }
   }
 }

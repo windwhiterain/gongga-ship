@@ -5,14 +5,14 @@
       "properties": {},
       "description": "Mute this session's keepalive until a message arrives.",
       "harness_control": false,
-      "unescape": "/output"
+      "unescape": "/message"
     },
     "dream": {
       "type": "object",
       "properties": {},
       "description": "Clone this session into a dreamer, mute here, and start the dreamer's turn.",
       "harness_control": false,
-      "unescape": "/output/you"
+      "unescape": "/message/you"
     }
   }
 }

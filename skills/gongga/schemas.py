@@ -50,7 +50,7 @@ HARNESS_CONTROL = "harness_control"
 UNESCAPE = "unescape"
 
 #: The result path a generated function gets when its package names no narrower field.
-DEFAULT_UNESCAPE = "/output"
+DEFAULT_UNESCAPE = "/message"
 
 #: The member that carries the function's own sentence: the docstring's first paragraph,
 #: which is the description a caller reads in place of the source.

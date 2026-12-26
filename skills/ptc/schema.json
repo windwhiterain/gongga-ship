@@ -29,7 +29,7 @@
         "code"
       ],
       "harness_control": true,
-      "unescape": "/output/output"
+      "unescape": "/message/output"
     }
   }
 }
