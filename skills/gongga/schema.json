@@ -142,24 +142,7 @@
         }
       },
       "returns": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string",
-            "x-type": "path"
-          },
-          "entries": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            },
-            "x-type": "list[PathEntry]"
-          }
-        },
-        "required": [
-          "path",
-          "entries"
-        ]
+        "$ref": "#/$defs/ListPaths"
       },
       "description": "List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.",
       "harness_control": true,
@@ -1330,6 +1313,47 @@
       ],
       "harness_control": true,
       "unescape": "/output"
+    }
+  },
+  "$defs": {
+    "ListPaths": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "x-type": "path"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathEntry"
+          },
+          "x-type": "list[PathEntry]"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "entries",
+        "path"
+      ]
+    },
+    "PathEntry": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-type": "str"
+        },
+        "dir": {
+          "type": "boolean",
+          "x-type": "bool"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dir",
+        "name"
+      ]
     }
   }
 }

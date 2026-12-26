@@ -30,7 +30,8 @@
           "$ref": "#/$defs/SessionConfig"
         },
         "auto": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-type": "bool"
         }
       },
       "additionalProperties": false
@@ -45,7 +46,8 @@
           "$ref": "#/$defs/Workspace"
         },
         "dream": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-type": "bool"
         },
         "reviewer_config": {
           "$ref": "#/$defs/ReviewerConfig"
@@ -60,19 +62,23 @@
           "$ref": "#/$defs/Model"
         },
         "thinking": {
-          "type": "string"
+          "type": "string",
+          "x-type": "Thinking"
         },
         "ctx_limit": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "cache_tier": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "live_compact": {
           "$ref": "#/$defs/LiveCompact"
         },
         "prefix_cache_plan": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-type": "bool"
         }
       },
       "additionalProperties": false
@@ -81,10 +87,12 @@
       "type": "object",
       "properties": {
         "provider": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "model": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         }
       },
       "additionalProperties": false,
@@ -97,10 +105,12 @@
       "type": "object",
       "properties": {
         "enabled": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-type": "bool"
         },
         "interval_tokens": {
-          "type": "integer"
+          "type": "integer",
+          "x-type": "int"
         },
         "mode": {
           "enum": [
@@ -115,10 +125,12 @@
       "type": "object",
       "properties": {
         "cwd": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         },
         "worktree": {
-          "type": "string"
+          "type": "string",
+          "x-type": "str"
         }
       },
       "additionalProperties": false

@@ -58,7 +58,7 @@ DESCRIPTION = "description"
 
 #: The keyword beside JSON Schema's `type` that carries SPEC's own spelling of it:
 #: `Session`, `path`, `list[Cmd]`, `"all" | "read" | "chat"`.
-SPEC_TYPE = "x-type"
+SPEC_TYPE = gongga_skill.SPEC_TYPE
 
 #: JSON Schema's closed set: the values a literal type names, which is its type.
 ENUM = "enum"
@@ -126,16 +126,13 @@ def document(directory):
     control = answer.get(HARNESS_CONTROL) or {}
     descriptions = answer.get(gongga_skill.DESCRIPTIONS) or {}
     answers = answer.get(gongga_skill.RETURNS) or {}
+    answer_defs = answer.get(gongga_skill.RETURN_DEFS) or {}
     functions = {}
     for name, arguments in answer[FUNCTIONS].items():
         properties, required = properties_of(arguments)
         function = {"type": "object", "properties": properties}
         if name in answers:
-            shape, needed = properties_of(answers[name])
-            answered = {"type": "object", "properties": shape}
-            if needed:
-                answered["required"] = needed
-            function[gongga_skill.RETURNS] = answered
+            function[gongga_skill.RETURNS] = answers[name]
         summary = descriptions.get(name)
         if summary:
             function[DESCRIPTION] = summary
@@ -152,7 +149,8 @@ def document(directory):
     section, defs = gongga_skill.session_config_schema(module)
     if section is not None:
         document[SESSION_CONFIG] = section
-        document[DEFS] = defs
+    if answer_defs or defs:
+        document[DEFS] = {**answer_defs, **defs}
     # The watches the package declares: the server arms these generically when a session
     # opts in, and spells no skill's behavior itself.
     watches = gongga_skill.subscriptions_schema(module)

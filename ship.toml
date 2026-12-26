@@ -160,7 +160,11 @@
 # `returns`, with `x-type` per property, and `list_paths` declares its answer's `path`
 # that way. A protocol-46 build reads `returns` as nothing and links no result path,
 # so it must keep content 46.
-protocol = 47
+# 48: a return shape is the annotation's own, spelled like a declared config field: a
+# nested named type is a `$ref` into `$defs`, and every leaf carries `x-type`. A
+# protocol-47 build reads `returns.properties` and finds none, so it links no result
+# path; it must keep content 47.
+protocol = 48
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

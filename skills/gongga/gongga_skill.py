@@ -80,6 +80,12 @@ DESCRIPTIONS = "descriptions"
 #: The member that carries what a function answers with, when its return annotation names it.
 RETURNS = "returns"
 
+#: The named types the return shapes mention, each emitted once as a `$defs` entry.
+RETURN_DEFS = "return_defs"
+
+#: The keyword carrying SPEC's own spelling of a type, beside JSON Schema's `type`.
+SPEC_TYPE = "x-type"
+
 #: The keys a request carries, and no others: a misspelling of `args` would otherwise
 #: arrive as "no arguments", which reads as a function that takes none.
 REQUEST = ("skill", "function", "args", "manifest")
@@ -365,6 +371,14 @@ HARNESS_CONTROL = "HARNESS_CONTROL"
 RESULT_UNESCAPE = "RESULT_UNESCAPE"
 
 
+def named(schema, annotation):
+    """One schema with SPEC's spelling of its annotation beside JSON Schema's own."""
+    spec = spec_type(annotation)
+    if spec:
+        schema[SPEC_TYPE] = spec
+    return schema
+
+
 def value_schema(annotation, defs, declared):
     """The JSON Schema one annotation names, named object types left as `$ref`.
 
@@ -391,10 +405,13 @@ def value_schema(annotation, defs, declared):
     if origin in (dict, collections.abc.Mapping):
         if len(arguments) != 2:
             return {"type": "object"}
-        return {
-            "type": "object",
-            "additionalProperties": value_schema(arguments[1], defs, declared),
-        }
+        return named(
+            {
+                "type": "object",
+                "additionalProperties": value_schema(arguments[1], defs, declared),
+            },
+            annotation,
+        )
     if origin in (
         list,
         tuple,
@@ -403,17 +420,26 @@ def value_schema(annotation, defs, declared):
         collections.abc.Sequence,
         collections.abc.Set,
     ):
-        return {
-            "type": "array",
-            "items": value_schema(arguments[0], defs, declared) if arguments else {},
-        }
+        return named(
+            {
+                "type": "array",
+                "items": value_schema(arguments[0], defs, declared) if arguments else {},
+            },
+            annotation,
+        )
     if isinstance(annotation, type):
         if typing.is_typeddict(annotation):
             return object_schema(annotation, defs, declared)
         if issubclass(annotation, enum.Enum):
             return {"enum": [member.value for member in annotation]}
     spelled = type_of(annotation)
-    return {"type": spelled} if spelled else {}
+    if not spelled:
+        return {}
+    schema = {"type": spelled}
+    spec = spec_type(annotation)
+    if spec:
+        schema[SPEC_TYPE] = spec
+    return schema
 
 
 def object_schema(annotation, defs, declared):
@@ -629,40 +655,20 @@ def describe(entry):
     return " ".join(body.split("\n\n", 1)[0].split())
 
 
-def returns(entry):
+def returns(entry, defs):
     """What one function answers with, when its return annotation names a shape.
 
     # Invariant
 
-    A `TypedDict` subclass is a JSON object whose keys are its own annotations, each
-    typed the way an argument is: the same `type`, `spec`, `enum`, `hint` and `items`
-    a parameter row carries. A function that annotates nothing, or names no mapping,
-    states no shape and is not in the manifest's `returns`.
+    The shape is the annotation's own, spelled by [`value_schema`]: a nested named
+    object type is a `$ref` and its definition lands in `defs`, once per name, so a
+    type that names itself terminates. A function whose return annotation is a
+    `TypedDict` and nothing else publishes a shape; one that annotates nothing does not.
     """
     annotation = hints_of(entry).get("return", inspect.signature(entry).return_annotation)
     if not typing.is_typeddict(annotation):
         return None
-    rows = []
-    for name, given in typing.get_type_hints(annotation, include_extras=True).items():
-        row = {
-            "name": name,
-            "required": name in annotation.__required_keys__,
-            "type": type_of(given),
-        }
-        spec = spec_type(given)
-        if spec:
-            row["spec"] = spec
-        values = literal_values(given)
-        if values:
-            row["enum"] = values
-        hint = hint_of(given)
-        if hint:
-            row["hint"] = hint
-        elements = items_of(given)
-        if elements:
-            row["items"] = elements
-        rows.append(row)
-    return rows
+    return value_schema(annotation, defs, {})
 
 
 def manifest(directory):
@@ -694,11 +700,12 @@ def manifest(directory):
             raise Refused(f"{HARNESS_CONTROL}.{name} must be bool, not {type(required).__name__}")
     descriptions = {}
     answers = {}
+    answer_defs = {}
     for name, entry in published.items():
         said = describe(entry)
         if said:
             descriptions[name] = said
-        shape = returns(entry)
+        shape = returns(entry, answer_defs)
         if shape is not None:
             answers[name] = shape
     return {
@@ -707,6 +714,7 @@ def manifest(directory):
         },
         "descriptions": descriptions,
         "returns": answers,
+        RETURN_DEFS: answer_defs,
         "async": {
             name: True
             for name, entry in published.items()
