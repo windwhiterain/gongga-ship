@@ -226,23 +226,23 @@ A **path** may name the machine that holds it, and that is the only way a call n
 
 # What opens the input: the facts of this session, one message, before the first user
 # message. Stamped once, so the bytes are replayed rather than re-rendered.
-# Placeholders: {{session}}, {{build}}, {{now}}, {{cwd}}, {{model}}
+# Placeholders: {{session}}, {{now}}, {{cwd}}, {{model}}
 dynamic_tail = '''
-Session `{{session}}` on `{{model}}`, harness gongga at `{{build}}`, time {{now}}, workspace `{{cwd}}`.'''
+Session `{{session}}` on `{{model}}`, time {{now}}, workspace `{{cwd}}`.'''
 
 # The same card when the workspace is not on this machine. It is a second template
 # rather than a clause in the one above because a template has no conditional, and
 # because a session on this machine keeps the bytes it has already sent.
-# Occupies: {{session}}, {{build}}, {{now}}, {{cwd}}, {{remote}}, {{model}}
+# Occupies: {{session}}, {{now}}, {{cwd}}, {{remote}}, {{model}}
 dynamic_tail_remote = '''
-Session `{{session}}` on `{{model}}`, harness gongga at `{{build}}`, time {{now}}, workspace `{{cwd}}` on remote `{{remote}}`.'''
+Session `{{session}}` on `{{model}}`, time {{now}}, workspace `{{cwd}}` on remote `{{remote}}`.'''
 
 # The same, when no directory was named for the session and the peer's shell has not
 # reported one yet. The first card is the one a session keeps, so it may not say
 # "in ``": naming no directory is the documented default, not a mistake.
-# Occupies: {{session}}, {{build}}, {{now}}, {{remote}}, {{model}}
+# Occupies: {{session}}, {{now}}, {{remote}}, {{model}}
 dynamic_tail_remote_unstated = '''
-Session `{{session}}` on `{{model}}`, harness gongga at `{{build}}`, {{now}}, workspace unspecify on remote `{{remote}}`.'''
+Session `{{session}}` on `{{model}}`, {{now}}, workspace unspecify on remote `{{remote}}`.'''
 
 # What introduces the plan of the references the first message named, and of the
 # `AGENTS.md` the session's own directory keeps: their text, each after the spelling
@@ -315,7 +315,7 @@ a call whose `max_output` is {{total}} or more gets it in the answer'''
 # config's prompt names are content shape, and renaming one is a protocol bump that
 # would strand a build reading the older protocol. The words below are the change.
 #
-# Placeholders: {{session}}, {{model}}, {{rows}}, {{build}}, {{home}}, {{pid}},
+# Placeholders: {{session}}, {{model}}, {{rows}}, {{home}}, {{pid}},
 # {{cwd}}, {{mine}}, and {{noted}} -- the server's own last note for that session, or
 # nothing at all.
 monitor_error = '''
@@ -326,7 +326,6 @@ monitor_error = '''
 - session: {{session}}
 - its model: {{model}}
 - its rows: {{rows}}
-- harness build: {{build}}
 - home: {{home}}
 - server: pid {{pid}}, cwd {{cwd}}
 - this turn runs on: {{mine}}
@@ -357,7 +356,7 @@ What the server recorded for that turn:
 # declared. Nothing has failed yet, so the report says what is full, not what broke.
 #
 # Placeholders: {{skills}}, {{machine}}, {{home}}, {{volumes}}, {{threshold}}, {{tool}},
-# {{session}}, {{ok}}, {{cwd}}, {{build}}, {{pid}}, {{server_cwd}}, {{read_back}} and
+# {{session}}, {{ok}}, {{cwd}}, {{pid}}, {{server_cwd}}, {{read_back}} and
 # {{reach}}, each of the last two empty when it does not apply.
 monitor_disk = '''
 {{skills}}
@@ -371,7 +370,6 @@ A gongga server has less disk room left on {{machine}} than this machine declare
 - the threshold this machine declared: {{threshold}}
 - the tool that was running: {{tool}} (in session {{session}}, {{ok}})
 - its directory: {{cwd}}
-- harness build: {{build}}
 - server: pid {{pid}}, cwd {{server_cwd}}
 {{read_back}}{{reach}}
 Report the skill's own measurements -- the freed bytes and its exit code -- not a narrative of what you think it did. This server said this once for the whole time the disk stays this low: answer in one message with what was freed and what is left.'''
