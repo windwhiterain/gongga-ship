@@ -151,7 +151,11 @@
 # 46: a projected result names its pointer on the line between the envelope and the
 # text, and an empty string is not projected at all; the shared parameters and
 # `[tool.exec]` describe that shape and the channel answer's fields. A protocol-45
-# build appends the text with no such line, so it must keep content 45.
+# build appends the text with no such line. And a declared function's description and
+# its arguments' sentences are its docstring's, asked once through the manifest
+# (`descriptions`), not copied into the config row; `del_channel`/`del_schedule`/
+# `clone_session` publish SPEC's `path`/`source`/`dest`, which a protocol-45 build
+# reads as `id`/`new_id`. So a protocol-45 build must keep content 45.
 protocol = 46
 
 # Which path in this repository is the home's config.

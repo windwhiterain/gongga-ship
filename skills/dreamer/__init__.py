@@ -145,7 +145,7 @@ def _clone_dream(session):
             copied = _call(
                 {
                     "name": "clone_session",
-                    "args": {"id": session, "new_id": name, "dream_of": True},
+                    "args": {"source": session, "dest": name, "dream_of": True},
                 }
             )
         except RuntimeError as error:

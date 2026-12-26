@@ -213,16 +213,12 @@ size_hint = '''
 
 The trajectory no longer fits this model. Hand off with the `handoff` skill's `handoff` function (`gongga-cli '{"name":"handoff","skill":"handoff","args":{"note":"<note>","resume":true}}'`; `resume` is required, `false` only archives): first put the handoff materials in order, then run it. Failing tests and unfinished work are valid state; no green suite is required first.'''
 
-# What every call may carry besides the arguments its own row lists, one message,
-# before the card. The tool schemas state the four names and no sentence, so this
-# section is the only place a model reads what they are for: said once, rather than
-# the same paragraph in every tool's schema of every request. Constant text, stamped
-# with the card. See `docs/notes/server-prompts.md`.
+# What every call says about the paths it names, one message, before the card. The
+# shared arguments every tool call carries (`description`, `max_output`) are stated by
+# each tool's own schema -- `tools::laws` holds the one sentence of each -- so this
+# section is what no schema says: a path's spelling. Constant text, stamped with the
+# card. See `docs/notes/server-prompts.md`.
 general_parameters = '''
-Besides the arguments its own row lists, a tool call carries these, and every tool takes them:
-
-- `description`: **required**, one sentence saying what this call is for, in your own words. A call without it is refused and does not run. It is read on the call's own row -- a folded call shows it after its name -- and it names the file a capped answer was written to. The row is the act's summary: when a call's payload is masked, this is what still says what it did.
-- `max_output`: the longest answer this call returns. Past it the middle is cut and the whole of it goes to a file the answer names.
 - An answer may keep its JSON envelope and put one long string below it: the field says `<unescape>`, the next line names the field it is, and the text after that line, to the end of the answer, is the field's value verbatim. That text is the answer, not an error and not a second one.
 
 A **path** may name the machine that holds it, and that is the only way a call names one: `remote://<machine>/<path in that machine's own spelling>`. On a peer whose paths start with `/` the name and the path give two slashes in a row -- `remote://build//home/build/x`. `remote://local/<path>` is this machine stated, and a bare path is wherever the call already stands -- the session's own machine and directory, or, for a call whose own row lists one, the directory its `cwd` names. A prefixed path has to be absolute: a relative one would be looked for on this machine and then sent to another. Any machine `[remotes]` configures is reachable from any call, so one call may look at a peer without the session moving there; a name no table configures is refused, never quietly this machine.
@@ -541,7 +537,7 @@ offered = true
 # enough for a program to say its first line) and returns whatever the program has said
 # by then. A read gives up only at the program's end or at the text
 # `[channel.<name>]` ends a reply with.
-summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after command exit or its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. `detached = true` at startup makes it survive any stop of this server, and a later start adopts it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. The answer names `id`, `output`, `time` (how long ago this channel was last given input, never what this call cost), `waited` (what this call itself spent listening), `matched` (whether `until` was found; false when none was asked) and `exit` (the status, `null` while the program runs). `exit: null` is a call that stopped waiting before the program ended: the program is still running, not failed, and the same `id` reads what it has said since. An `output` of `<unescape>` means the program's text follows below the JSON. Long output is capped, the whole of it kept in a file the answer names.'''
+summary = '''Run a program as a channel, or read the one already running. `bin` and `args` start it; `bin = "gongga_cli"` selects the server-command route and runs it as a channel. The `id` it answers by is how a later call speaks to it again, with no `bin`. A channel ends after command exit or its first successful `until` match unless it was started with `persistent = true`; timeout and interruption never end it. `detached = true` at startup makes it survive any stop of this server, and a later start adopts it. Persistent shell: start an interactive configured channel (for example `bash`) with no `args` and `persistent = true`, then send later commands with the same `id` and `input`; omit `bin` on later calls. The process, cwd and environment persist until `del_channel` or the server ends it. Each call takes the output nobody has read yet -- a window that moves, so what one call took the next does not see. The answer names `id`, `output`, `time` (how long ago this channel was last given input, never what this call cost), `waited` (what this call itself spent listening), `matched` (whether `until` was found; false when none was asked) and `exit` (the status, `null` while the program runs). `exit: null` is a call that stopped waiting before the program ended: the program is still running, not failed, and the same `id` reads what it has said since. An `output` of `<unescape>` means the program's text follows below the JSON. Long output is capped, the whole of it kept in a file the answer names.'''
 
 [[tool.exec.parameters]]
 name = "bin"
@@ -594,28 +590,14 @@ sentence = '''Where the program starts, and which machine it runs on: a `remote:
 [tool.ptc]
 cmd = "run_code"
 writes = true
-summary = '''Run one Python cell in the session's persistent PTC kernel — programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving. Omit id to use the session's default PTC channel. cwd picks the machine and directory the kernel starts in, as a channel's cwd does. wait is only how long this call listens: if it ends before the cell does, the cell keeps running — read its progress with exec(id=<this ptc channel>, wait=...), which returns the output new since the last read; the cell is done when the sentinel matches (matched=true, exit set), and a notice arrives on completion.'''
-
-[[tool.ptc.parameters]]
-name = "code"
-required = true
-sentence = '''The Python source for one cell. Its trailing expression is returned as a repr alongside captured stdout, stderr and any structured error.'''
 
 [[tool.ptc.parameters]]
 name = "id"
 hint = "path"
-sentence = '''The persistent channel name in this session. Omitted uses the session's default PTC kernel.'''
-
-[[tool.ptc.parameters]]
-name = "wait"
-type = "optional[time]"
-sentence = '''How long to listen for this cell. A wait that ends early leaves the cell running.'''
 
 [[tool.ptc.parameters]]
 name = "cwd"
-type = "optional[path]"
 hint = "path"
-sentence = '''Where the kernel starts, and which machine it runs on: a `remote://<machine>/<absolute path>` runs it there, a bare one here -- or on the session's own machine when it has a remote, in the session's directory. Omitted is the session's own directory and machine. A kernel keeps the machine it was started on; this decides it once.'''
 
 [tool.wait]
 cmd = "wait"
@@ -705,7 +687,7 @@ offered = false
 summary = """End a channel's program and forget the name, and do the same for every channel under that path. A channel that had already ended is only forgotten."""
 
 [[tool.del_channel.parameters]]
-name = "id"
+name = "path"
 positional = 1
 required = true
 hint = "path"
@@ -714,71 +696,50 @@ sentence = """Channel to end, or the path whose channels all go."""
 # ---------------------------------------------------------------- the declared commands
 #
 # The commands this repository's `ship.toml` declares: each row's `cmd` is the published
-# name, and the function behind it is the content's. These rows are what the model is
-# offered -- their sentences, and the order an operator spells them in -- while the
-# arguments themselves are the function's own signature, so a parameter added there
-# appears here without an edit.
+# name, and the function behind it is the content's. A row states only what a Python
+# signature cannot: the order an operator spells an argument in, and a value's hint.
+# The function's docstring is the description and every argument's sentence, and its
+# signature is the argument list; a sentence or summary written here would be a second
+# source and is ignored.
 [tool.read]
 cmd = "read"
 # A server cmd the model calls by name: the command layer runs it (SPEC fn <tool>).
 offered = true
-summary = '''Read a file as JSON: a page of it, the count of every line, and whether that page is the whole file. Says how much was not shown, so a reader never mistakes a first page for a whole file. A directory answers with its entries instead -- each name, and whether it is a directory -- so listing is the same call as reading.'''
 
 [[tool.read.parameters]]
 name = "path"
 positional = 1
 hint = "path"
-sentence = '''The file to read.'''
-
-[[tool.read.parameters]]
-name = "offset"
-sentence = '''The first line of the page, counting from zero. Omitted is the first line of the file.'''
-
-[[tool.read.parameters]]
-name = "limit"
-sentence = '''How many lines the page holds. Omitted, or `0`, is every line to the end.'''
 
 [tool.write]
 cmd = "write"
 # The workspace is changed, so a session that only looks refuses it.
 writes = true
 offered = true
-summary = '''Replace a whole file, atomically: a temp file beside it, then a rename, so no reader sees half a file and a refusal changes nothing. Parent directories are created, and a file that starts with a BOM keeps it. Use it instead of a heredoc or a quoted `printf`.'''
 
 [[tool.write.parameters]]
 name = "path"
 positional = 1
 hint = "path"
-sentence = '''The file to write. One that does not exist is created.'''
 
 [[tool.write.parameters]]
 name = "content"
 positional = 2
-sentence = '''The file's whole text, as the bytes they are: a program as its lines, a sentence as itself, and a one-line file is that one line. Nothing parses this word by word, so a script goes in unchanged.'''
 
 [tool.edit]
 cmd = "edit"
 writes = true
 offered = true
-summary = '''Change a span of a file, and report what it removed: `old` and `new` are direct text arguments, the span `old` matches is replaced by `new`, and `old` must occur exactly once. Prefer it to rewriting a whole file for a small change. A refused call changes nothing.'''
 
 [[tool.edit.parameters]]
 name = "path"
 positional = 1
 hint = "path"
-sentence = '''The file to change, named as `read` names it.'''
 
 [[tool.edit.parameters]]
 name = "old"
 positional = 2
-sentence = '''The text to find, as the bytes it is. It must occur exactly once; text the file repeats is refused with its count -- add surrounding lines to pin it.'''
 
 [[tool.edit.parameters]]
 name = "new"
 positional = 3
-sentence = '''The text that replaces the span `old` matched, as the bytes it is. Empty deletes the span.'''
-
-[[tool.edit.parameters]]
-name = "all"
-sentence = '''Replace every occurrence of `old` instead of insisting it occurs once.'''
-

@@ -487,13 +487,13 @@ def ls_schedule(path: typing.Optional[Schedule] = None):
     return _run("ls_schedule", path=path)
 
 
-def del_schedule(id: Schedule):
+def del_schedule(path: Schedule):
     """Stop the one scheduled job *at* an id: no job below it goes with it, and a fire already running is not undone, only a later one.
 
     Args:
-        id: The job's id, as `set_schedule` and `ls_schedule` report it.
+        path: The job's id, as `set_schedule` and `ls_schedule` report it.
     """
-    return _run("del_schedule", id=id)
+    return _run("del_schedule", path=path)
 
 
 def trigger_event(event: typing.Annotated[str, "name"]):
@@ -677,14 +677,14 @@ def ls_channel(path: typing.Optional[Channel] = None, session: typing.Optional[S
     return _run("ls_channel", path=path, session=session)
 
 
-def del_channel(id: typing.Optional[Channel] = None, session: typing.Optional[Session] = None):
+def del_channel(path: typing.Optional[Channel] = None, session: typing.Optional[Session] = None):
     """End a channel's program and forget the name, and do the same for every channel under that path. A channel that had already ended is only forgotten.
 
     Args:
-        id: Channel to end, or the path whose channels all go.
+        path: Channel to end, or the path whose channels all go.
         session: Session that owns it. Omitted is the caller's own session.
     """
-    return _run("del_channel", id=id, session=session)
+    return _run("del_channel", path=path, session=session)
 
 
 def rename_channel(id: Channel, new_id: str, session: typing.Optional[Session] = None):
@@ -716,18 +716,18 @@ def get_trajectory(
 
 
 def clone_session(
-    id: Session,
-    new_id: typing.Annotated[str, "name"],
+    source: Session,
+    dest: typing.Annotated[str, "name"],
     dream_of: bool = False,
 ):
     """Copy a session's transcript into a name that is free, row for row, at the same `index`. The copy reads exactly as the source does; a turn it runs later is its own.
 
     Args:
-        id: The session to copy. It keeps its own rows: a clone reads the source, it does not take anything away.
-        new_id: The name the copy takes. It must be free: a copy that joined an existing transcript would be two conversations under one name.
+        source: The session to copy. It keeps its own rows: a clone reads the source, it does not take anything away.
+        dest: The name the copy takes. It must be free: a copy that joined an existing transcript would be two conversations under one name.
         dream_of: True marks the copy as a dreamer: its true turn end discards it, so it must never delete itself mid-turn.
     """
-    return _run("clone_session", id=id, new_id=new_id, dream_of=dream_of)
+    return _run("clone_session", source=source, dest=dest, dream_of=dream_of)
 
 
 def sync_session(

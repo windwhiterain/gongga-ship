@@ -4,9 +4,10 @@ The artifact is generated here, by the publisher, and every reader trusts it: th
 harness completes a skill call's arguments from it and hands its bytes to a model
 beside the skill's own prose, and a reader outside this harness reads the same file.
 Asking a package again at request time would be a second opinion about one API, so
-`inspect.signature` is read here and nowhere else. The same is true of which
-functions are `async def`: the document marks them, so a reader that must not block
-on one never has to import the package to find out.
+`gongga_skill` is the one place that reads a signature and a docstring; this file
+asks it and writes its answer. The same is true of which functions are `async def`:
+the document marks them, so a reader that must not block on one never has to import
+the package to find out.
 
     uv run --no-project python schemas.py <skills root>            # write or refresh each package's file
     uv run --no-project python schemas.py --check <skills root>    # say which are stale; exit 1 if any
@@ -16,7 +17,6 @@ one thing the checkout carries, and a signature that moved without its file
 regenerated is caught by `--check` before it is published.
 """
 
-import inspect
 import json
 import os
 import sys
@@ -67,19 +67,6 @@ ENUM = "enum"
 HINT = "x-hint"
 
 
-def describe(entry):
-    """The docstring's first paragraph, whitespace folded: what the function does.
-
-    # Invariant
-
-    One reading, the same one `gongga_skill.argument_docs` uses for the `Args:` block:
-    the paragraph before the first blank line. A function with no docstring has none,
-    and the member is left out rather than written empty.
-    """
-    body = inspect.getdoc(entry) or ""
-    return " ".join(body.split("\n\n", 1)[0].split())
-
-
 def document(directory):
     """What one package's functions take, keyed by function name.
 
@@ -88,14 +75,15 @@ def document(directory):
     The names, which arguments a call must carry, and each one's type are the
     contract's answer, read off the signature: this file restates none of them. A
     parameter whose annotation names no type accepts whatever the caller writes, so
-    its schema states no `type` rather than guessing one.
+    its schema states no `type` rather than guessing one. The descriptions are the
+    manifest's, which reads them from the docstring once; this file words nothing.
     """
     answer = gongga_skill.manifest(directory)
     module = gongga_skill.package(directory)
-    published = gongga_skill.functions(module)
     paths = gongga_skill.result_unescape_schema(module)
     asynchronous = answer.get(ASYNC) or {}
     control = answer.get(HARNESS_CONTROL) or {}
+    descriptions = answer.get(gongga_skill.DESCRIPTIONS) or {}
     functions = {}
     for name, arguments in answer[FUNCTIONS].items():
         properties = {}
@@ -126,7 +114,7 @@ def document(directory):
             if argument["required"]:
                 required.append(argument["name"])
         function = {"type": "object", "properties": properties}
-        summary = describe(published[name])
+        summary = descriptions.get(name)
         if summary:
             function[DESCRIPTION] = summary
         if required:
@@ -176,6 +164,27 @@ def directories(root):
             yield current
 
 
+def undescribed(directory, document):
+    """What the package does not say: a function or an argument with no docstring sentence.
+
+    # Invariant
+
+    The docstring is the one place a declared command's words come from -- the tool's
+    description is its first paragraph, each argument's sentence is in its `Args:`
+    block -- so a name left unworded is one a model reads with nothing said about it.
+    No generator can invent the sentence, so this is where the gap is caught.
+    """
+    path = os.path.join(directory, SCHEMA)
+    problems = []
+    for name, function in document[FUNCTIONS].items():
+        if not function.get(DESCRIPTION):
+            problems.append(f"{path}: {name} has no docstring paragraph for its description")
+        for argument, said in (function.get("properties") or {}).items():
+            if not said.get("description"):
+                problems.append(f"{path}: {name}.{argument} has no `Args:` sentence")
+    return problems
+
+
 def stale(root):
     """The files a package's signature disagrees with, as `path: what moved`."""
     problems = []
@@ -187,7 +196,9 @@ def stale(root):
                     f"{path}: no __init__.py beside it, so the package it describes is gone"
                 )
             continue
-        want = rendered(document(directory))
+        document_ = document(directory)
+        problems.extend(undescribed(directory, document_))
+        want = rendered(document_)
         try:
             with open(path, encoding="utf-8") as kept:
                 have = kept.read()
@@ -199,7 +210,12 @@ def stale(root):
 
 
 def write(root):
-    """Regenerates every package's file, and takes away a schema whose package left."""
+    """Regenerates every package's file, and takes away a schema whose package left.
+
+    Returns the docstring gaps, the way `stale` does: the file is still written so a
+    signature stays in step, and the exit code says the words are not done.
+    """
+    problems = []
     for directory in directories(root):
         path = os.path.join(directory, SCHEMA)
         if not os.path.isfile(os.path.join(directory, gongga_skill.PACKAGE)):
@@ -207,7 +223,9 @@ def write(root):
                 os.remove(path)
                 print(f"schemas: removed {path}, which describes no package")
             continue
-        want = rendered(document(directory))
+        document_ = document(directory)
+        problems.extend(undescribed(directory, document_))
+        want = rendered(document_)
         try:
             with open(path, encoding="utf-8") as kept:
                 if kept.read() == want:
@@ -217,6 +235,7 @@ def write(root):
         with open(path, "w", encoding="utf-8", newline="\n") as out:
             out.write(want)
         print(f"schemas: wrote {path}")
+    return problems
 
 
 def main(argv):
@@ -227,13 +246,10 @@ def main(argv):
         print("schemas: one skills root, and `--check` before it", file=sys.stderr)
         return 2
     root = argv[0]
-    if checking:
-        problems = stale(root)
-        for problem in problems:
-            print(f"schemas: {problem}", file=sys.stderr)
-        return 1 if problems else 0
-    write(root)
-    return 0
+    problems = stale(root) if checking else write(root)
+    for problem in problems:
+        print(f"schemas: {problem}", file=sys.stderr)
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

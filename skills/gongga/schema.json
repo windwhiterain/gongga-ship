@@ -720,7 +720,7 @@
     "del_schedule": {
       "type": "object",
       "properties": {
-        "id": {
+        "path": {
           "type": "string",
           "x-type": "Schedule",
           "description": "The job's id, as `set_schedule` and `ls_schedule` report it."
@@ -728,7 +728,7 @@
       },
       "description": "Stop the one scheduled job *at* an id: no job below it goes with it, and a fire already running is not undone, only a later one.",
       "required": [
-        "id"
+        "path"
       ],
       "harness_control": true,
       "unescape": "/output"
@@ -1013,7 +1013,7 @@
     "del_channel": {
       "type": "object",
       "properties": {
-        "id": {
+        "path": {
           "type": "string",
           "x-type": "Channel",
           "description": "Channel to end, or the path whose channels all go."
@@ -1082,12 +1082,12 @@
     "clone_session": {
       "type": "object",
       "properties": {
-        "id": {
+        "source": {
           "type": "string",
           "x-type": "Session",
           "description": "The session to copy. It keeps its own rows: a clone reads the source, it does not take anything away."
         },
-        "new_id": {
+        "dest": {
           "type": "string",
           "x-hint": "name",
           "x-type": "str",
@@ -1101,8 +1101,8 @@
       },
       "description": "Copy a session's transcript into a name that is free, row for row, at the same `index`. The copy reads exactly as the source does; a turn it runs later is its own.",
       "required": [
-        "id",
-        "new_id"
+        "source",
+        "dest"
       ],
       "harness_control": true,
       "unescape": "/output"

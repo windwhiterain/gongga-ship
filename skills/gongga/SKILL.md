@@ -308,14 +308,14 @@ gongga-cli '{"name":"ls_session","args":{"path":"work/"}}'
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `id` | named (`--id`), kind `session` | yes | the session to copy; it keeps its own rows |
-| `new_id` | positional (`<new_id>`) | yes | the name the copy takes; it must be free |
+| `source` | named (`--source`), kind `session` | yes | the session to copy; it keeps its own rows |
+| `dest` | positional (`<dest>`) | yes | the name the copy takes; it must be free |
 
 Row for row at the same `index`, so the copy reads exactly as the source does; its next
 turn is its own. Row count and the last `index` are in the answer.
 
 ```bash
-gongga-cli '{"name":"clone_session","args":{"id":"mentor","new_id":"work/mentor-copy"}}'
+gongga-cli '{"name":"clone_session","args":{"source":"mentor","dest":"work/mentor-copy"}}'
 ```
 
 ### `sync_session` -- re-publish a session after its rows were written directly
@@ -614,13 +614,13 @@ gongga-cli '{"name":"rename_channel","args":{"id":"/bash/default","new_id":"/bas
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `id` | positional (`<id>`) | yes | one channel, or a path whose channels all go |
+| `path` | positional (`<path>`) | yes | one channel, or a path whose channels all go |
 | `session` | named (`--session`), kind `session` | yes | the owner |
 
 A channel that had already ended is only forgotten, which is still success.
 
 ```bash
-gongga-cli '{"name":"del_channel","args":{"id":"/bash/main","session":"work/child"}}'
+gongga-cli '{"name":"del_channel","args":{"path":"/bash/main","session":"work/child"}}'
 ```
 
 ## Reading

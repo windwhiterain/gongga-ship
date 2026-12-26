@@ -175,9 +175,10 @@ reading once, because the binding rules are the part a caller otherwise guesses:
   is callable and does not begin with `_`. An imported function counts as published too, so a
   helper stays out of the API by being named `_helper`, or by importing its module and
   calling it through the module. `__all__` is not consulted.
-- the shared arguments every call carries (`session`, `description`, `max_output`) are the
-  call layer's own and are taken off before the function binds: a function has no
-  parameter of those names.
+- a function's parameters are its signature's and no others: `description` and `max_output`
+  are the tool call's own shared arguments, stated by the tool schema and taken off before
+  the call reaches a command, never parameters of a function. A command that acts on a
+  session spells `session` as its own named parameter.
 
 What the function answers is what this call answers: `None` means it ran with nothing to
 print, a string prints as it is, an `int` is an exit code, and anything else is printed as

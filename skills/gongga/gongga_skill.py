@@ -74,6 +74,9 @@ import typing
 #: The file that makes a skill directory a package.
 PACKAGE = "__init__.py"
 
+#: The member that carries each function's own sentence: its docstring's first paragraph.
+DESCRIPTIONS = "descriptions"
+
 #: The keys a request carries, and no others: a misspelling of `args` would otherwise
 #: arrive as "no arguments", which reads as a function that takes none.
 REQUEST = ("skill", "function", "args", "manifest")
@@ -610,13 +613,28 @@ def parameters(entry):
     return rows
 
 
+def describe(entry):
+    """The docstring's first paragraph, whitespace folded: what the function does.
+
+    # Invariant
+
+    One reading for every reader: the paragraph before the first blank line, the same
+    boundary `argument_docs` reads the `Args:` block after. A function with no docstring
+    has none, and the member is left out rather than written empty.
+    """
+    body = inspect.getdoc(entry) or ""
+    return " ".join(body.split("\n\n", 1)[0].split())
+
+
 def manifest(directory):
     """Every function the package publishes, and what each one takes.
 
     The answer a harness reads to publish these functions as commands: what a call may
     carry is Python's signature, so there is no second list of arguments to drift. The
     `async` member names the coroutine functions, so a caller that cannot wait for one
-    knows which they are without importing the package.
+    knows which they are without importing the package. `descriptions` carries each
+    function's docstring first paragraph, so the sentence a tool and a catalog show is
+    the docstring's own and not a copy somebody maintains beside it.
     """
     module = package(directory)
     if module is None:
@@ -635,10 +653,16 @@ def manifest(directory):
             raise Refused(f"{HARNESS_CONTROL} names unknown function {name!r}")
         if not isinstance(required, bool):
             raise Refused(f"{HARNESS_CONTROL}.{name} must be bool, not {type(required).__name__}")
+    descriptions = {}
+    for name, entry in published.items():
+        said = describe(entry)
+        if said:
+            descriptions[name] = said
     return {
         "functions": {
             name: parameters(entry) for name, entry in published.items()
         },
+        "descriptions": descriptions,
         "async": {
             name: True
             for name, entry in published.items()
