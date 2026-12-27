@@ -144,7 +144,7 @@ def list_paths(path: typing.Optional[Path] = None) -> ListPaths:
     """List one directory, for a front-end completing `--cwd`. The path names its machine, as every path does. Not a tool the model needs: the paths of a session's own shell are read by running `ls` in it.
 
     Args:
-        path: The directory to list: `remote://<name>/<path>` for a peer, bare or `remote://local/<path>` for this machine. Empty is where the target's shell starts.
+        path: The directory to list: `remote://<name>/<absolute path>` for a peer (a peer's own leading `/` doubles the separator: `remote://name//home/x`), bare or `remote://local/<absolute path>` for this machine. Empty is where the target's shell starts.
     """
     return _run("list_paths", path=path)
 
@@ -614,7 +614,7 @@ def new_channel(
     Args:
         id: The name it is called by: a path in this session's namespace.
         name: The program, as a `[channel.<name>]` row names it.
-        cwd: Where its program runs, and so which machine: a `remote://<name>/<path>` there, a bare or omitted one the session's own directory. A relative directory is read from the session's directory.
+        cwd: Where its program runs, and so which machine: a `remote://<name>/<absolute path>` there (a peer's own leading `/` doubles the separator: `remote://name//home/x`), a bare or omitted one the session's own directory. A relative directory is read from the session's directory.
         persistent: `true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel. Timeout and interruption never end it. Read only at startup; later calls inherit it.
         detached: `true` starts a channel no stop of this server ends (`cancel`, a signal, the server closing); a later start adopts it. The harness still lists, reads, writes, notices and ends it. Read only at startup; stays for the channel's life.
         session: Session that owns it. Omitted is the caller's own session.
@@ -769,7 +769,7 @@ def import_skill(
     """Import a skill at any path into this session's own namespace: the directory must hold a readable SKILL.md. The import is a row of this session only -- it shadows an installed name here and nowhere else, and `del_skill` takes it back. A second import of the same name states it again with the new path.
 
     Args:
-        path: The directory holding SKILL.md, in any path spelling: a bare path is read where the session stands, `remote://<name>/<abs>` on that machine.
+        path: The directory holding SKILL.md, in any path spelling: a bare path is read where the session stands, `remote://<name>/<absolute path>` on that machine (so a peer's own `/home/x` is `remote://name//home/x`).
         name: The address the import answers to. Omitted is the name the header declares, else the directory's own.
         session: Whose namespace the import enters. Omitted is the caller's own session.
     """

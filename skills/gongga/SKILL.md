@@ -188,7 +188,7 @@ One JSON object, SPEC's `SessionConfig`:
 | `model_config.thinking` | a level the model declares, or `default` | checked against the model this session runs on, so a typo fails now; `default` clears an earlier level |
 | `model_config.ctx_limit` | `"70%"`, `"70"`, or `0` | percent of the model's context window; `0` means never notice. Needs the model to declare a window |
 | `model_config.cache_tier` | a tier the model declares, or `none` | validated against the roster entry, so a tier from another provider is refused here |
-| `workspace.cwd` | a path | says both where the session works and which machine: `remote://<name>/<absolute path>` puts it on that peer, a bare or `remote://local/<path>` one on this machine — read on the machine it lands on, so moving to another machine does not carry the source's directory |
+| `workspace.cwd` | a path | says both where the session works and which machine: `remote://<name>/<absolute path>` puts it on that peer (a peer's own leading `/` doubles the separator: `remote://name//home/x`), a bare or `remote://local/<absolute path>` one on this machine — read on the machine it lands on, so moving to another machine does not carry the source's directory |
 | `dream` | `true` / `false` | SPEC's `dream`: send a message at the step boundary when the cache's life is nearly over. Ordinary sessions default to `false`; server-created monitors default to `true` |
 | `mode` | `"all"`, `"read"` or `"chat"` | SPEC's `mode`: which tools the session may run. `all` (the default) runs them as this server; `read` starts programs write-restricted; `chat` refuses every tool call. Any caller may set any mode |
 | `harness_control` | `true` / `false` | default `true`. When `false`, harness commands may only affect this session namespace and its descendants; other sessions, channels, goals, schedules, instance state and server-wide commands are refused. Skill functions marked `harness_control=true` are refused when they have no `session` parameter; functions marked `false` remain callable. A function with a `session` parameter uses namespace containment instead: targets inside the caller namespace are allowed, targets outside are refused. A restricted session cannot grant itself `true` |
@@ -509,7 +509,7 @@ directory and environment, and is named by a path in the session's namespace
 |---|---|---|---|
 | `id` | positional (`<id>`) | yes | the name it is called by: a path in this session's namespace |
 | `name` | positional (`<name>`) | yes | the program: a path, or a name the config's `[channel.<name>]` rows know (that row supplies the spawn words) |
-| `cwd` | named (`--cwd`) | no | where its program runs, and so which machine: `remote://<name>/<absolute path>` there, a bare or `remote://local/<path>` one here or in the session's own directory |
+| `cwd` | named (`--cwd`) | no | where its program runs, and so which machine: `remote://<name>/<absolute path>` there (a peer's own leading `/` doubles the separator: `remote://name//home/x`), a bare or `remote://local/<absolute path>` one here or in the session's own directory |
 | `persistent` | named (`--persistent`) | no | `true` keeps the channel after command exit or a successful `until` match; without it either event ends the channel |
 | `detached` | named (`--detached`) | no | `true` starts a channel no stop of this server ends; a later start adopts it, and `del_channel` or `del_session` still ends it |
 | `session` | named (`--session`), kind `session` | yes | the owner; the channel starts in that session's directory and environment |
@@ -755,7 +755,7 @@ gongga-cli '{"name":"trigger_event","args":{"event":"work/child:built"}}'
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `path` | named (`--path`) | no | what to list: `remote://<name>/<path>` for a peer, bare or `remote://local/<path>` for this machine; empty is where that machine's shell starts |
+| `path` | named (`--path`) | no | what to list: `remote://<name>/<absolute path>` for a peer (a peer's own leading `/` doubles the separator: `remote://name//home/x`), bare or `remote://local/<absolute path>` for this machine; empty is where that machine's shell starts |
 
 For a front-end completing a `cwd`; an agent reads its own shell's directories better by
 running `ls` in it. The answer is `{path, entries: [{name, dir}, ...]}`, where `path` is

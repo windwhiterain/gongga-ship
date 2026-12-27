@@ -260,6 +260,24 @@ def _whole(tail):
     return norm.startswith("/") or re.match(r"^[A-Za-z]:", norm) is not None
 
 
+def _spelled_whole(text):
+    """The same `remote://` spelling with its separator doubled, so the tail is whole.
+
+    # Invariant
+
+    The machine name the caller wrote stays the machine named and only the separator is
+    doubled: nothing of this machine's directory is joined to a peer's tail. Text with
+    no machine, separator or tail has no suggestion. See `docs/notes/server-space.md`.
+    """
+    raw = str(text)
+    if not raw.startswith("remote://"):
+        return None
+    name, separator, tail = raw[len("remote://"):].partition("/")
+    if not separator or not tail:
+        return None
+    return f"remote://{name or 'local'}//{tail}"
+
+
 def _stated(text, what):
     """One spelled path as (machine, tail); the machine is `None` for a bare spelling.
 
@@ -268,17 +286,20 @@ def _stated(text, what):
     A `remote://` spelling is a machine *and* a whole path, never a machine alone and
     never a relative tail: the first names no path at all, and the second would be looked
     for under a directory on this machine and then sent to another one. Both are refused
-    here, so no caller resolves a tail it cannot place. See `docs/notes/server-space.md`.
+    here, so no caller resolves a tail it cannot place; the refusal quotes the doubled
+    separator spelling when one would make the tail whole. See `docs/notes/server-space.md`.
     """
     name, tail = machine_of(text)
     if name is None and not str(text).startswith("remote://"):
         return None, str(text)
     if not _whole(tail):
+        spelled = _spelled_whole(text)
+        hint = f" Did you mean {spelled!r}?" if spelled else ""
         raise SpaceError(
             f"{what} {text!r} is not a whole path on {_machine_label(name)}: a "
-            f"`remote://` spelling is a machine and a whole path, so spell it the way "
-            f"that machine does (`/home/you/x`, `C:/Users/you/x`), or leave the prefix "
-            f"off and let `cwd` say which machine's directory it stands in."
+            f"`remote://` spelling is a machine and a whole path.{hint} Spell it the "
+            f"way that machine does (`/home/you/x`, `C:/Users/you/x`), or leave the "
+            f"prefix off and let `cwd` say which machine's directory it stands in."
         )
     return name, tail
 

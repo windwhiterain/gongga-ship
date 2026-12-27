@@ -113,7 +113,7 @@
         "path": {
           "type": "string",
           "x-type": "path",
-          "description": "The directory to list: `remote://<name>/<path>` for a peer, bare or `remote://local/<path>` for this machine. Empty is where the target's shell starts."
+          "description": "The directory to list: `remote://<name>/<absolute path>` for a peer (a peer's own leading `/` doubles the separator: `remote://name//home/x`), bare or `remote://local/<absolute path>` for this machine. Empty is where the target's shell starts."
         }
       },
       "returns": {
@@ -875,7 +875,7 @@
         "cwd": {
           "type": "string",
           "x-type": "path",
-          "description": "Where its program runs, and so which machine: a `remote://<name>/<path>` there, a bare or omitted one the session's own directory. A relative directory is read from the session's directory."
+          "description": "Where its program runs, and so which machine: a `remote://<name>/<absolute path>` there (a peer's own leading `/` doubles the separator: `remote://name//home/x`), a bare or omitted one the session's own directory. A relative directory is read from the session's directory."
         },
         "id": {
           "type": "string",
@@ -1137,7 +1137,7 @@
         "path": {
           "type": "string",
           "x-type": "path",
-          "description": "The directory holding SKILL.md, in any path spelling: a bare path is read where the session stands, `remote://<name>/<abs>` on that machine."
+          "description": "The directory holding SKILL.md, in any path spelling: a bare path is read where the session stands, `remote://<name>/<absolute path>` on that machine (so a peer's own `/home/x` is `remote://name//home/x`)."
         },
         "name": {
           "type": "string",

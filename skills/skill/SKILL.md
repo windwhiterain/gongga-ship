@@ -106,7 +106,7 @@ del_skill(name, session)             # server command
 
 | argument | required | what it is |
 | --- | --- | --- |
-| `path` | **yes** | the directory holding `SKILL.md`, in any path spelling: a bare path is read where the session stands (a relative one hangs off its cwd), `remote://<name>/<abs>` on that machine |
+| `path` | **yes** | the directory holding `SKILL.md`, in any path spelling: a bare path is read where the session stands (a relative one hangs off its cwd), `remote://<name>/<absolute path>` on that machine (so a peer's own `/home/x` is `remote://name//home/x`) |
 | `name` | no | the address the import answers to; omitted is the header's `name:`, else the directory's own |
 | `session` | no | whose namespace; omitted is the caller's own |
 
