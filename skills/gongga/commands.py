@@ -714,6 +714,15 @@ def get_trajectory(
     )
 
 
+def ls_outline(session: typing.Optional[Session] = None):
+    """Read the session's history outline: one node per turn that ended with a final answer, in turn order. A node names the transcript row of the turn's last assistant text row (`index`), the turn number, and the answer's first non-empty line (`label`). The window draws these beside the events; a click on a node jumps to its row.
+
+    Args:
+        session: Session whose outline to read. Omitted is the caller's own session.
+    """
+    return _run("ls_outline", session=session)
+
+
 def clone_session(
     source: Session,
     dest: typing.Annotated[str, "name"],

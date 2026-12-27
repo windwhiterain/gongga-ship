@@ -79,7 +79,7 @@ use their manuals rather than guessing a second shape here:
 | a turn | `send_message`, `interrupt_session`, `cancel` |
 | sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session` |
 | channels | `new_channel`, `new_channel_id`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
-| reading | `get_trajectory`, `events` |
+| reading | `get_trajectory`, `ls_outline`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
 | goals | `set_goal`, `ls_goal`, `del_goal` |
 | state | `set_state`, `get_state`, `ls_state`, `del_state` |
@@ -641,6 +641,23 @@ not need it; anything that waits for an answer does.
 
 ```bash
 gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"-5:"}}'
+```
+
+### `ls_outline` -- the session's history outline
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `session` | named (`--session`), kind `session` | yes | whose outline |
+
+One node per turn that ended with a final answer, in turn order: `turn`, `index`
+(the transcript row of the turn's last assistant text row) and `label` (the answer's
+first non-empty line). The nodes are the session's `turn_end` records; a turn that
+ended without an answer, or one recorded before the outline, states no node. The
+window draws the outline beside the events and jumps to a node's row on a click;
+the key marks a reader puts on nodes are the client's own, not the server's.
+
+```bash
+gongga-cli '{"name":"ls_outline","args":{"session":"mentor"}}'
 ```
 
 ### `events` -- the server's event log as a cursor
