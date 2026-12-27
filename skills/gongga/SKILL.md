@@ -12,9 +12,9 @@ the server process. The command sections list the arguments the server publishes
 (`crates/server/src/commands.rs`, `server_catalog`) and a `gongga-cli` call for each.
 
 It is not a second copy of SPEC: naming, `config` shapes and the last word on meaning
-are SPEC's (`## Server Cmd`, `## Exec Permission`). Parallel work is
-`@skill(subagent)`, replacing the server is `@skill(evolve)`, and `ls_skill` plus a
-skill call's `skill` field are `@skill(skill)`'s subject.
+are SPEC's (`## Server Cmd`, `## Exec Permission`). Parallel work is the `subagent`
+skill, replacing the server is the `evolve` skill, and `ls_skill` plus a skill call's
+`skill` field are the `skill` skill's subject.
 
 ## Start here
 
@@ -23,7 +23,7 @@ skill call's `skill` field are `@skill(skill)`'s subject.
 | run a native server command from a model | the `gongga_cli` tool, or a configured tool row named after the command | the command sections below |
 | run the same command from a shell | `gongga-cli '<json>'` | the same command sections |
 | call Gongga from Python | `import gongga`; `connect()`, `call(...)`, or a catalog method | "The Python client inside a script", below |
-| call a package skill function | `Cmd.skill` with the function name and keyword arguments | `@skill(skill)` |
+| call a package skill function | `Cmd.skill` with the function name and keyword arguments | the `skill` skill |
 | ask another session and receive its turn's answer | this skill's `ask(target, question)` | "The one convenience: `ask`", below |
 
 Native server commands are command-layer operations, not entries in the tool list. A
@@ -61,16 +61,16 @@ use their manuals rather than guessing a second shape here:
 
 | area | door |
 |---|---|
-| discover, import and remove skills | `@skill(skill)`; `ls_skill`, `import_skill`, `del_skill` |
-| parallel work and child sessions | `@skill(subagent)` |
-| context handoff | `@skill(handoff)` |
-| provider failures, roster and keys | `@skill(providers)`; `update_providers` |
-| remote workspaces | `@skill(remote)`; `update_remotes` |
+| discover, import and remove skills | the `skill` skill; `ls_skill`, `import_skill`, `del_skill` |
+| parallel work and child sessions | the `subagent` skill |
+| context handoff | the `handoff` skill |
+| provider failures, roster and keys | the `providers` skill; `update_providers` |
+| remote workspaces | the `remote` skill; `update_remotes` |
 | shipped content, config, community content and catalogs | `update_ship`, `update_config`, `update_agents`, `update_skills` |
 | live compaction and memory masks | the `live_compact`, `memorize` and `recall` tools |
 | wall-clock jobs | `set_schedule`, `ls_schedule`, `del_schedule` in SPEC `## Server Cmd` |
 | keepalive and raw provider recording | `mute_keepalive`, `set_raw_sse` |
-| server replacement | `@skill(evolve)`; `request_evolve` |
+| server replacement | the `evolve` skill; `request_evolve` |
 
 ## The commands, by subject
 

@@ -31,7 +31,7 @@ gongga-cli '{"name":"list_remotes","skill":"remote","args":{"check":true}}'
 ```
 
 Which names exist, and what an answer means, are this file's business; how a call
-is spelled is `@skill(skill)`'s.
+is spelled is the `skill` skill's.
 
 
 0. **See what this server already has.** `list` reads the local config; `--check` also

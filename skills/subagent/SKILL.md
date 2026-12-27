@@ -68,7 +68,7 @@ gongga-cli '{"name":"self_config","skill":"subagent","args":{}}'
 gongga-cli "{\"name\":\"new_subagent\",\"skill\":\"subagent\",\"args\":{\"config\":$CONFIG,\"name\":\"impl\"}}"
 ```
 
-skill 调用的拼法是 `@skill(skill)` 的事；这里只写本 skill 的函数名与参数。
+skill 调用的拼法是 `skill` 技能的事；这里只写本 skill 的函数名与参数。
 
 stdout 只有一行名字（给 `$(…)` 用）；哪个名字被占了、订阅了几号，都走 stderr。
 
@@ -110,9 +110,9 @@ gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config
 里面没写的子项由服务端按新模型重新默认。第四个键会被 schema 直接拒。角色里的 `config` 自己也
 可以再带 `subagent_config`（给孙子辈的）。
 
-给这种会话的用法提示不在这个包里，而是子 skill **`subagent/config`**（`@skill(subagent/config)`）：
+给这种会话的用法提示不在这个包里，而是子 skill **`subagent/config`**：
 `ls_skill subagent` 会把它列在 `subagent` 下面。记下配置不会再注入任何字——把那一段 prose 交给
-`subagent/config`，想让新会话照着做就在消息里写 `@skill(subagent/config)`。
+`subagent/config`，想让新会话照着做就在消息里用引用点名 `subagent/config`（写法见 `skill` 技能）。
 
 `new_configured_subagent(name="worker", role=None)` 不接受 config 参数。它先读**本会话**的
 `SessionConfig.subagent_config`：`roles` 存在时，给了 `role`（`advisor`/`worker`/`explorer` 之一）
@@ -187,7 +187,7 @@ $G '{"name":"events","args":{"kind":"subscription","session":"'"$GONGGA_SESSION"
 ## 派活：`send_message`
 
 ```bash
-$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(docs/notes/plan.md) 里的第一步。约定见 @skill(whiting-dev)。
+$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(<path>) 里的第一步。约定见 @skill(<name>)。
 验收：mbx test -p gongga-server 绿。不要动 docs/。"}}'
 ```
 
@@ -299,21 +299,21 @@ brief 里写的 `@file(...)` / `@skill(...)` 的正文进系统提示的 index�
 自己去读。实测（`agent::index_of` 只在那一次跑）：
 
 ```
-probe 的第一条 = "Start here with @file(early.md) please."
-  -> prompt row rooted = ['@file(early.md)']，index 里有 EARLY 正文
-probe 的后一条 = "Now also look at @file(late.md) and @skill(late), then stop."
-  -> 存下的行：@file(late.md) 原样；@skill(late) (…\late\SKILL.md)
-  -> 同一轮请求的 instructions 里没有 LATE 正文
+probe 的第一条 = "Start here with @file(<path>) please."
+  -> prompt row rooted = ['@file(<path>)']，index 里有那份正文
+probe 的后一条 = "Now also look at @file(<other path>) and @skill(<name>), then stop."
+  -> 存下的行：@file(<other path>) 原样；@skill(<name>) (…\SKILL.md)
+  -> 同一轮请求的 instructions 里没有那份正文
 ```
 
-所以：**要它读什么，在 brief 里一次写完。** 写成路径（`plan.md`）或者让它自己 `cat`，
+所以：**要它读什么，在 brief 里一次写完。** 写成路径（`<path>`）或者让它自己 `cat`，
 那份正文就躺在 trajectory 中间，每一轮都跟着前缀一起重发——这就是 brief 比"到时候再说"便宜
-的全部原因。拼写规则与写错的后果见 `@skill(prefix-cache)`。
+的全部原因。拼写规则与写错的后果见 `prefix-cache` 技能。
 
 两条最容易踩的：
 
-- **括号写全。** `@file(docs/notes/plan.md)` 对；`@file: docs/notes/plan.md` 和
-  `@file(docs/notes/plan.md`（漏了右括号）都不认——它们只是一段文字。括号里的路径有空格、
+- **括号写全。** `@file(<path>)` 对；`@file: <path>` 和
+  `@file(<path>`（漏了右括号）都不认——它们只是一段文字。括号里的路径有空格、
   有括号都没关系，解析器按配对读。
 - **读不出来的引用不报错**：消息照发，index 里没有它，日志里没有一行。写错时唯一的信号是
   "模型还是自己去读了那个文件"。
