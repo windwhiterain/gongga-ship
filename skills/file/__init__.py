@@ -135,17 +135,32 @@ def _span_exact(text, old):
 
 
 def _span_indent(text, old):
+    """The span an `old` that only drifted in leading whitespace pins.
+
+    Invariant: the same one `_span_exact` keeps -- the needle must match one place,
+    and a needle this tier finds more than once is refused with how many places it
+    matches. The first of several is never taken: a refusal changes nothing, while a
+    silent first match writes over the wrong span.
+    """
     lines = _lines(text)
     at, _ = _offsets(lines)
     needle = [line.strip() for line in old.splitlines()]
-    for line in range(len(lines)):
-        window = [line.strip() for line in lines[line:line + len(needle)]]
-        if window == needle:
-            end_line = line + len(needle)
-            start = at[line]
-            end = at[end_line] if end_line < len(at) else len(text)
-            return start, end
-    return None
+    hits = [
+        first for first in range(len(lines) - len(needle) + 1)
+        if [segment.strip() for segment in lines[first:first + len(needle)]] == needle
+    ]
+    if not hits:
+        return None
+    if len(hits) > 1:
+        raise Refused(
+            f"`old` matches {len(hits)} places in the file once leading whitespace is "
+            "ignored; pass the exact bytes, or add surrounding lines to pin one span: "
+            f"{_short(old)}"
+        )
+    end_line = hits[0] + len(needle)
+    start = at[hits[0]]
+    end = at[end_line] if end_line < len(at) else len(text)
+    return start, end
 
 
 def _short(segment):

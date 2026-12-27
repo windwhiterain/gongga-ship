@@ -60,8 +60,9 @@ replaced by `new`. `new` may be empty, which deletes the span.
 - The matcher has two tiers: exact, then one that ignores leading whitespace on each
 line (the drift a model makes and a file never means). An `old` that matches nothing is
 refused with the closest line and its number; nothing is written.
-- An `old` the file repeats is refused with how many times it occurs: add surrounding
-lines to pin it, or pass `all=true`.
+- An `old` the file repeats is refused with how many times it occurs -- in either tier,
+never the first of several: add surrounding lines to pin one span, or pass `all=true`
+(exact text only) to replace every occurrence.
 - The change is applied to a copy and the file is written once, so a refused call leaves
 the disk alone.
 - `all=true` replaces every occurrence of `old` instead of insisting it occurs once.
