@@ -522,6 +522,9 @@ write = "{{input}}\n"
 until = "PS "
 alias = ["pwsh"]
 
+# `uv` is a raw program: `config::detect_uv` places it on this home's PATH.
+[channel.uv]
+
 # The two tools a channel is spoken through. Everything about them is here, and
 # their waits are their own: `exec`'s `wait` is how long a call stays to listen.
 # One verb for both halves: `bin` starts a program, and the `id` it answers by is how
@@ -541,7 +544,7 @@ summary = '''Run a program as a channel, or read the one already running. `bin` 
 name = "bin"
 positional = 1
 hint = "path"
-sentence = '''The program to run: a name on this machine's PATH, or a path to it. `gongga_cli` selects the server-command route; it runs beside this server's home, not on the session's peer. `bash`, `python`, `python3` and `powershell` are the program names worth trying first. Omitted, this call speaks to the channel `id` names, as the program it was started as.'''
+sentence = '''The program to run: a name on this machine's PATH, or a path to it. `gongga_cli` selects the server-command route; it runs beside this server's home, not on the session's peer. `bash`, `python`, `python3`, `powershell` and `uv` are the program names worth trying first. Omitted, this call speaks to the channel `id` names, as the program it was started as.'''
 
 [[tool.exec.parameters]]
 name = "args"
