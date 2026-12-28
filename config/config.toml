@@ -410,6 +410,12 @@ chat_refusal = '''
 home_delete_refusal = '''
 That call was refused before it ran: `{{command}}` reads as a recursive delete of the home this session runs in, or of a directory above it. The harness reads commands as words, not as a shell -- this is a match, and it can be wrong: if the command is not that, say it another way. If it is, the operator does it, not a session.'''
 
+# Why a call was refused for killing gongga processes by image name. {{command}}.
+# Same guess, same escape: killing the process one owns by pid is the way that does
+# not touch other windows or servers.
+image_kill_refusal = '''
+That call was refused before it ran: `{{command}}` kills processes by image name, which kills every running copy with that name -- including other windows and servers. The harness reads commands as words, not as a shell -- this is a match, and it can be wrong: if the command is not that, say it another way. If it is, kill the process you own by its verified pid (`taskkill /PID <pid> /F`), or the operator runs the image-wide kill.'''
+
 # How a finished job is announced. {{job}}, {{tool}}, {{spent}}.
 job_report_finished = '''
 Background job {{job}} (`{{tool}}`) finished ok after {{spent}}. Its output is ready to read.'''

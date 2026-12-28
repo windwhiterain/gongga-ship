@@ -183,7 +183,9 @@
 # 53: the gongga skill publishes `ls_outline`, a session's history outline read from its
 # `turn_end` records. A protocol-52 build dispatches no such command, so it must keep
 # the last content that speaks 52.
-protocol = 53
+# 54: `image_kill_refusal` is required. A protocol-53 server has no image-name kill
+# refusal to render, so it must keep the last content that speaks 53.
+protocol = 54
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"
