@@ -1,23 +1,44 @@
 ---
 name: multimodal
-description: Attach new image, video or audio files with `show(paths, check=false)`, which prints `@multimodal(<path>)` references for the harness to project into the model input. If a user message already contains `@multimodal(...)`, the media is already in your input: inspect it directly and do not call `show` or `read` to open it again. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
+description: Attach an image, video or audio file by writing `@multimodal(<path>)` in any tool output -- a command that prints the line is enough, and it can ride beside the command's own work in the same call. `show(paths, check=false)` is only an optional helper that checks the bytes and spells the reference. If a user message already contains `@multimodal(...)`, the media is already in your input: inspect it directly and do not call `show` or `read` to open it again. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
 compatibility: Needs Python 3
 ---
 
 # Attach media
 
-The harness scans tool output for `@multimodal(<path>)`. It reads the file on the
-machine the path names, keeps an immutable copy in the home, and sends the copy in
-the modality and content-part shape the selected provider face supports.
+One line of text in a tool's output attaches a file, and that is the whole
+protocol:
+
+```
+@multimodal(C:/media/shot.png)
+```
+
+The harness scans every tool result for `@multimodal(<path>)` -- a shell command's
+output as much as a skill's answer. It reads the file on the machine the path
+names, keeps an immutable copy in the home, and sends the copy in the modality and
+content-part shape the selected provider face supports.
+
+So the ordinary way is to print the line from work you are already doing:
+`ls out && echo "@multimodal(C:/out/frame.png)"`, or the last line of a script.
+Nothing has to be waited for, and no second call is needed.
+
+**Write `@multimodal(<path>)`.** A bare `@C:\...\clip.mp4` is not a reference and is
+silently left as text. Do not paste base64 into a tool answer.
 
 **An attachment already present in a user message is already model input.** Do not
 call `show`, `read`, or any other tool to open it again, and do not claim that you lack
 a visual view merely because a tool cannot decode the file. Inspect the supplied image,
-video or audio directly. Use `show` only to attach a new file that is not already in
+video or audio directly. Print a new reference only for a file that is not already in
 the conversation.
 
-**Write `@multimodal(<path>)`.** A bare `@C:\...\clip.mp4` is not a reference and is
-silently left as text. Do not paste base64 into a tool answer.
+## `show`, the optional helper
+
+`show` prints those reference lines for a list of paths: it reads each file's header
+to refuse a name whose bytes are not media, and it spells the path the way the
+session's machine space requires. It attaches nothing by itself -- its answer is the
+same `@multimodal(...)` line, which is what the harness picks up. Reach for it when
+paths need checking or the machine spelling is in doubt; do not spend a separate call
+on it when a command is already running that could print the line.
 
 This skill is a Python package. A call is a function name and JSON arguments:
 
@@ -38,8 +59,10 @@ a reference.
 
 ## Remote paths
 
-When the session stands on a peer, `show` does not read the file locally. It resolves
-the name in that session's path space and prints, for example:
+A bare path in a tool's output is read on the machine that printed it, in that tool's
+directory; `remote://<name>/<path>` names another machine outright. When the session
+stands on a peer, `show` does not read the file locally: it spells the reference for
+that space and prints, for example:
 
 ```
 @multimodal(remote://build//home/build/shot.png)

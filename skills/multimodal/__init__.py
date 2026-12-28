@@ -1,9 +1,11 @@
-"""Print media files so the harness attaches them to this turn.
+"""Print media references for the harness to attach to this turn.
 
-The harness scans a skill answer for `@multimodal(<path>)`, copies each named file
-into the home, and projects it into the provider face the model uses. This package
-only prints references to files whose bytes identify supported media; it never
-uploads or base64-encodes them.
+Attaching a file is one reference written in a tool's output: the harness scans every
+tool result for `@multimodal(<path>)`, copies each named file into the home, and
+projects it into the provider face the model uses. A command that prints the line is
+therefore enough, beside whatever else it prints, and no call of this package is
+needed. This package is an optional helper that prints those references for files
+whose bytes identify supported media; it never uploads or base64-encodes them.
 
     show(paths, check=False)        # a list of paths, one reference line each
 
@@ -79,7 +81,11 @@ def _reference(path, session_space):
 
 
 def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
-    r"""One `@multimodal(<path>)` line per readable media file in `paths`.
+    r"""Print `@multimodal(<path>)` reference lines for media files -- an optional helper.
+
+    A reference written in any tool output already attaches that file: printing it
+    costs no call. This function only checks the bytes and spells the path, and its
+    answer is the same line. One line per readable media file in `paths`.
 
     Args:
         paths: the media files to name, each stating its machine like every other path.

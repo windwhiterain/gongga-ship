@@ -19,7 +19,7 @@
           "description": "the directory a relative name stands in, and the machine it names."
         }
       },
-      "description": "One `@multimodal(<path>)` line per readable media file in `paths`.",
+      "description": "Print `@multimodal(<path>)` reference lines for media files -- an optional helper.",
       "required": [
         "paths"
       ],
