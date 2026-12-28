@@ -103,6 +103,8 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
     on a peer states the machine even for a file here (`remote://local/`), because a bare
     path is read where that session stands. A path is printed whole inside the
     parentheses, and the parser counts them, so an unbalanced parenthesis is refused.
+    The bytes are verified where the file is, a peer included, through the runner: a
+    name nothing can be read for is reported on stderr and gets no reference.
     """
     if not isinstance(paths, list) or not all(isinstance(item, str) for item in paths):
         _die('paths is a list of path strings, e.g. ["C:/media/clip.mp4"]')
@@ -122,27 +124,26 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
         if stated is None and space.name and _os.path.exists(plain) and _os.path.isabs(plain):
             space = gongga_space.Space.named(None)
         path = space.resolve(plain, directory)
-        if not space.is_local:
-            if check:
-                lines.append(f"{given}: on remote {space.name}, as {path}")
-                continue
-            if path.count("(") != path.count(")"):
-                _note(
-                    f"{given}: the path has an unbalanced parenthesis, and an @multimodal(...) "
-                    f"reference is read by counting them -- copy it under another name first"
-                )
-                continue
-            lines.append(f"@multimodal(remote://{space.name}/{path})")
-            continue
+        # Verified on the machine that holds it, a peer included: the harness reads the
+        # bytes there when the reference is expanded, so a name nothing can be read for
+        # is refused here rather than printed as a reference that expires silently.
+        where = "" if space.is_local else f" on remote {space.name}"
         try:
-            with open(path, "rb") as handle:
-                head = handle.read(32)
-            size = _os.path.getsize(path)
-        except OSError as error:
+            info = space.stat(path)
+        except gongga_space.SpaceError as error:
             _note(f"cannot read {given}: {error}")
             continue
+        if not info.get("exists") or not info.get("is_file"):
+            _note(f"cannot read {given}: no file at {path}{where}")
+            continue
+        size = info.get("size", 0)
         if size == 0:
-            _note(f"cannot read {given}: the file is empty")
+            _note(f"cannot read {given}: the file is empty ({path}{where})")
+            continue
+        try:
+            head = space.read_bytes(path, limit=32)
+        except gongga_space.SpaceError as error:
+            _note(f"cannot read {given}: {error}")
             continue
         found = _media_type(head)
         if found is None:
@@ -161,7 +162,12 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
                 f"reference is read by counting them -- copy it under another name first"
             )
             continue
-        lines.append(f"@multimodal({_reference(path, session_space)})")
+        reference = (
+            _reference(path, session_space)
+            if space.is_local
+            else f"remote://{space.name}/{path}"
+        )
+        lines.append(f"@multimodal({reference})")
 
     if not lines:
         _die("no media was shown: every path was refused, and stderr says why")

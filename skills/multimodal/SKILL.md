@@ -82,10 +82,12 @@ The bytes decide, never the extension:
 - video: MP4, QuickTime, WebM, Matroska and AVI containers;
 - audio: WAV, MP3, FLAC and Ogg containers.
 
-A missing, unreadable, empty or unrecognized file is reported on stderr and gets no
-reference. The server remains the authority on the whole file: a truncated image that
-passes this skill's header check is still refused when the message or tool result is
-expanded.
+The bytes are read where the file is, a peer included: a file on another machine is
+checked through the runner, so a name written wrong there is reported on stderr and
+gets no reference instead of printing one that never expands. A missing, unreadable,
+empty or unrecognized file is reported on stderr and gets no reference. The server
+remains the authority on the whole file: a truncated image that passes this skill's
+header check is still refused when the message or tool result is expanded.
 
 ## How the provider receives it
 
