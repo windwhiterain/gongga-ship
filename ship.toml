@@ -8,8 +8,8 @@
 #
 # `protocol` itself is the exception: raise it only when the shape below changes in
 # a way an older server cannot read (a new required key, a different layout). A
-# protocol mismatch is a refusal; the server never walks history to find older
-# content.
+# server reads the newest commit that speaks its own protocol: a newer tip is walked
+# back to it, and only a history with no commit at that protocol is a refusal.
 #
 # 4: the start card names `{{model}}`, a placeholder a protocol-3 server does not
 # fill -- it would install this config and print the braces into every new session's
