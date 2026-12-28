@@ -314,15 +314,15 @@ def del_state(
 
 
 def set_alias(
-    model: typing.Annotated[str, "provider/model"],
+    model: typing.Annotated[str, "model"],
     tool: typing.Annotated[str, "name"],
     parameter: typing.Annotated[str, "name"],
     alias: typing.Annotated[str, "name"],
 ):
-    """Register one model's habitual argument name for one tool's parameter: a call by that model stating the alias is read as the parameter. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
+    """Register one model's habitual argument name for one tool's parameter: a call by that model stating the alias is read as the parameter. The alias belongs to the model, never to a provider: every route selling that model shares it. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
 
     Args:
-        model: The model the habit belongs to, `provider/model` as the session row spells it.
+        model: The model the habit belongs to, by its own id (e.g. `deepseek-flash`); a `provider/model` the roster places names the same model.
         tool: The tool whose parameter is aliased.
         parameter: The parameter the tool declares.
         alias: The habitual name to accept for it; must not be a parameter the tool already declares.
@@ -338,7 +338,7 @@ def set_session_alias(
     alias: typing.Annotated[str, "name"],
     session: typing.Optional[Session] = None,
 ):
-    """Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
+    """Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself, and the alias is kept under that model's own id, shared by every route selling it. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.
 
     Args:
         tool: The tool whose parameter is aliased.
@@ -355,24 +355,24 @@ def set_session_alias(
     )
 
 
-def ls_alias(model: typing.Optional[typing.Annotated[str, "provider/model"]] = None):
+def ls_alias(model: typing.Optional[typing.Annotated[str, "model"]] = None):
     """List the argument aliases one model holds, or every alias this home holds when no model is named.
 
     Args:
-        model: The model whose aliases to list; omitted lists every model's.
+        model: The model whose aliases to list, by its own id; a `provider/model` the roster places names the same model. Omitted lists every model's.
     """
     return _run("ls_alias", model=model)
 
 
 def del_alias(
-    model: typing.Annotated[str, "provider/model"],
+    model: typing.Annotated[str, "model"],
     tool: typing.Annotated[str, "name"],
     parameter: typing.Annotated[str, "name"],
 ):
     """Drop one model's alias for one tool's parameter. Later calls must state the parameter's own name again.
 
     Args:
-        model: The model the alias belongs to, `provider/model`.
+        model: The model the alias belongs to, by its own id.
         tool: The tool whose parameter's alias goes.
         parameter: The parameter whose alias goes.
     """

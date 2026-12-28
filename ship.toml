@@ -185,7 +185,11 @@
 # the last content that speaks 52.
 # 54: `image_kill_refusal` is required. A protocol-53 server has no image-name kill
 # refusal to render, so it must keep the last content that speaks 53.
-protocol = 54
+# 55: the gongga skill's alias commands name the model itself, never a provider: a
+# row is kept under the model's own id and every route selling that model shares it.
+# A protocol-54 server keys a row by the caller's `provider/model` spelling verbatim
+# and matches that string alone, so it must keep the last content that speaks 54.
+protocol = 55
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

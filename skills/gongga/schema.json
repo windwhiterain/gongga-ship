@@ -391,9 +391,9 @@
       "properties": {
         "model": {
           "type": "string",
-          "x-hint": "provider/model",
+          "x-hint": "model",
           "x-type": "str",
-          "description": "The model the habit belongs to, `provider/model` as the session row spells it."
+          "description": "The model the habit belongs to, by its own id (e.g. `deepseek-flash`); a `provider/model` the roster places names the same model."
         },
         "tool": {
           "type": "string",
@@ -414,7 +414,7 @@
           "description": "The habitual name to accept for it; must not be a parameter the tool already declares."
         }
       },
-      "description": "Register one model's habitual argument name for one tool's parameter: a call by that model stating the alias is read as the parameter. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
+      "description": "Register one model's habitual argument name for one tool's parameter: a call by that model stating the alias is read as the parameter. The alias belongs to the model, never to a provider: every route selling that model shares it. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
       "required": [
         "model",
         "tool",
@@ -451,7 +451,7 @@
           "description": "The session whose model the alias belongs to. Omitted is the caller's own session."
         }
       },
-      "description": "Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
+      "description": "Register one model's habitual argument name for one tool's parameter, for the model a session runs on: a call by that model stating the alias is read as the parameter. The model is read from the session's row, so the model never names itself, and the alias is kept under that model's own id, shared by every route selling it. One alias per (model, tool, parameter); registering again overwrites. The alias must not be a name the tool already declares. A new session's tool schema notes the alias; a session already running accepts it through the call layer at once.",
       "required": [
         "tool",
         "parameter",
@@ -465,9 +465,9 @@
       "properties": {
         "model": {
           "type": "string",
-          "x-hint": "provider/model",
+          "x-hint": "model",
           "x-type": "str",
-          "description": "The model whose aliases to list; omitted lists every model's."
+          "description": "The model whose aliases to list, by its own id; a `provider/model` the roster places names the same model. Omitted lists every model's."
         }
       },
       "description": "List the argument aliases one model holds, or every alias this home holds when no model is named.",
@@ -479,9 +479,9 @@
       "properties": {
         "model": {
           "type": "string",
-          "x-hint": "provider/model",
+          "x-hint": "model",
           "x-type": "str",
-          "description": "The model the alias belongs to, `provider/model`."
+          "description": "The model the alias belongs to, by its own id."
         },
         "tool": {
           "type": "string",
