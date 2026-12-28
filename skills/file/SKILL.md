@@ -35,9 +35,9 @@ Unknown files return text; automatic parser failures also return text, with a
 `fallback_reason`. An explicit symbol view reports the parser failure instead.
 
 A read is not capped: `max_output` does not apply to it, and the page is what
-`offset` and `limit` ask for. An omitted `limit` returns 2000 lines; `limit` `0`
-is to the end of the file. `first`, `returned`, `total_lines` and `whole` say
-what the page covers.
+`offset` and `limit` ask for. `limit` defaults to 2000 lines; `limit` `0` is to
+the end of the file. `first`, `returned`, `total_lines` and `whole` say what the
+page covers.
 
 A directory still answers with its entries instead of failing.
 

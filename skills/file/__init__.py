@@ -34,8 +34,13 @@ import gongga_space
 #: `read` returns a page whose text is the payload the provider projection appends.
 RESULT_UNESCAPE = {"read": "/message/text"}
 
+
+class _PageLines(int):
+    """The page size an omitted `limit` names; an int, so the signature states 2000."""
+
+
 #: Lines a `read` page returns when the caller states no `limit`.
-READ_PAGE_LINES = 2000
+READ_PAGE_LINES = _PageLines(2000)
 
 
 def _load_source():
@@ -190,20 +195,19 @@ def _hint(text, old):
 def read(
     path: str,
     offset: int = 0,
-    limit: int | None = None,
+    limit: int = READ_PAGE_LINES,
     view: str = "auto",
 ):
     """A source file's declarations, or a page of its original text. A read is not
-    capped: the page is what `offset` and `limit` ask for, and an omitted `limit`
-    returns 2000 lines.
+    capped: the page is what `offset` and `limit` ask for, and `limit` defaults to
+    2000 lines.
 
     Args:
         path: the file to read, or a directory to list; a `remote://` prefix names the
             machine.
         offset: the first line of the page, zero-based; a nonzero value always asks for
             text.
-        limit: how many lines of the page; omitted is 2000 lines; 0 is to the end of the
-            file.
+        limit: how many lines of the page; default 2000; 0 is to the end of the file.
         view: `auto`, `symbols` or `text` -- the declaration view, or the original text.
 
     `view="auto"` returns symbols for Rust and Python, tables for TOML and the heading
@@ -221,7 +225,8 @@ def read(
     """
     if view not in {"auto", "symbols", "text"}:
         raise Refused("read `view` is one of `auto`, `symbols`, or `text`")
-    page_limit = READ_PAGE_LINES if limit is None else int(limit)
+    defaulted = limit is READ_PAGE_LINES
+    page_limit = int(limit)
     space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
@@ -244,7 +249,7 @@ def read(
             view == "auto"
             and suffix in {".rs", ".py", ".toml", ".md", ".markdown"}
             and int(offset) == 0
-            and (limit is None or int(limit) == 0)
+            and (defaulted or page_limit == 0)
         )
         if structured:
             try:
