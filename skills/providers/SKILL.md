@@ -17,7 +17,7 @@ description: 一个会话因为**供应商**而失败时，服务端把 `@monito
 | --- | --- | --- |
 | 供应商 | `401`/`403`（key 无效、模型未购买）、`402`/`429`（欠费/限流）、4xx 参数、上游 5xx | 换 key / 换模型 / 等；roster 只记事实 |
 | 配置 | 模型不在 roster、`key_env` 指向的变量没有值、模型名写错、`context` 没声明、额度脚本读不出来 | 本文件 §3–§5（cookie 缺席看 §4b），改 roster 或脚本 |
-| harness | panic、请求体构造错、状态机、迁移 | 不是这份报告的范围；说清楚并停 |
+| harness | panic、请求体构造错、状态机、迁移、`quota.rs` 与 reader 的配合 | 不是这台机器能改的；按 §6b 起子 agent 去源码里修 |
 
 **别猜，复现。** 拿 roster 里的端点和 key，用 `curl` 在 harness 之外发一次同样的请求
 （`docs/notes` 里没有魔法，`providers.toml` 的 `endpoint.base_url` 就是答案）。
@@ -30,7 +30,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/chat/completions" \
 ```
 
 外面也失败 → 不是 harness 的锅，去 §3–§5 修配置或记账；外面成功而 harness 失败 → 记下两边
-差异（端点、头部、请求体），那才是真 bug，交给用户/源码。
+差异（端点、头部、请求体），那才是真 bug：按 §6b 起一个子 agent 去源码里修。
 
 `crates/server/src/llm.rs` 的重试分类是设计：**`408`/`429`/`5xx` 重试，其它 4xx 不重试**。
 别去"修"一个让 turn 直接失败的 400。
@@ -178,7 +178,29 @@ gongga-cli '{"name":"status","skill":"model_pool","args":{"provider":"<id>"}}'
 ## 6. 报告
 
 一条消息写完：**谁的锅**（以及你排除另外两层的证据）、**改了什么**（文件 + 一句话）、
-**证明**（上面三条的输出摘要）、**还没解决的部分**。改动落在 `~/.agents/gongga-agents` 时，
-提交要单独一次，别和别的改动混在一起。
+**证明**（上面三条的输出摘要）、**还没解决的部分**（源码侧的活派给了谁、commit、合没合 main）。
+改动落在 `~/.agents/gongga-agents` 时，提交要单独一次，别和别的改动混在一起。
 
 不要做的：改这台机器的档位选择、动别的会话、删用户数据、把 key 写进任何会被提交的文件。
+
+## 6b. harness / 源码的 bug：起一个子 agent 去修
+
+harness 的活（panic、请求体构造错、状态机、迁移、`quota.rs` 与 reader 的配合）不是这台机器
+能改的，但**别停在「说清楚」**：按 `@skill(subagent/config)` 起一个子 agent 去源码里修，把它的
+状态写进报告。
+
+```python
+import subagent
+name = subagent.new_configured_subagent("quota-guard")   # -> <你的会话>/quota-guard
+```
+
+- 本会话没有 `subagent_config` 时省略 `role` 就会复制本会话配置（见 `@skill(subagent/config)`）。
+- brief 必须自足——它看不到你的 trajectory：**现象**（哪一刻、哪条 `server.log` / 哪条事件）、
+  **你已经量到的证据**（时间戳、读数、复现命令与输出）、**要守的契约**（哪条 `# Invariant`、
+  哪份 `docs/notes`），以及**门**：worktree / feature 分支、`mbx build`、`mbx fmt --check`、
+  `comments-check`、`test-layout-check`、`git_check`，做完合回 main 并回报 commit sha
+  （规矩在 @file(AGENTS.md) 与 @skill(whiting-dev)）。
+- `turn_end` 已经替你订好：它的回执会作为一条消息落回这里。那是通知不是证明——用
+  `get_trajectory --session <它>` 或自己 `git log` / `git show` 核对过，才算数。
+- 不要在机器上直接改二进制、改 home 的安装副本，也不要用改 roster / keys 或跑 `cancel`
+  （它是全机 stop，会打断每一个正在跑的轮）来绕过 harness 的 bug。
