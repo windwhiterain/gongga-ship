@@ -34,6 +34,9 @@ import gongga_space
 #: `read` returns a page whose text is the payload the provider projection appends.
 RESULT_UNESCAPE = {"read": "/message/text"}
 
+#: Lines a `read` page returns when the caller states no `limit`.
+READ_PAGE_LINES = 2000
+
 
 def _load_source():
     spec = importlib.util.spec_from_file_location(
@@ -187,18 +190,20 @@ def _hint(text, old):
 def read(
     path: str,
     offset: int = 0,
-    limit: int = 0,
+    limit: int | None = None,
     view: str = "auto",
 ):
     """A source file's declarations, or a page of its original text. A read is not
-    capped: the page is what `offset` and `limit` ask for.
+    capped: the page is what `offset` and `limit` ask for, and an omitted `limit`
+    returns 2000 lines.
 
     Args:
         path: the file to read, or a directory to list; a `remote://` prefix names the
             machine.
         offset: the first line of the page, zero-based; a nonzero value always asks for
             text.
-        limit: how many lines of the page; 0 is to the end of the file.
+        limit: how many lines of the page; omitted is 2000 lines; 0 is to the end of the
+            file.
         view: `auto`, `symbols` or `text` -- the declaration view, or the original text.
 
     `view="auto"` returns symbols for Rust and Python, tables for TOML and the heading
@@ -216,6 +221,7 @@ def read(
     """
     if view not in {"auto", "symbols", "text"}:
         raise Refused("read `view` is one of `auto`, `symbols`, or `text`")
+    page_limit = READ_PAGE_LINES if limit is None else int(limit)
     space, directory = _space(path)
     path = gongga_space.machine_of(path)[1]
     try:
@@ -223,7 +229,7 @@ def read(
         info = space.stat(path)
         if info.get("is_dir"):
             entries = space.list_dir(path)
-            page = entries[: int(limit)] if int(limit) > 0 else entries
+            page = entries[:page_limit] if page_limit > 0 else entries
             return {
                 "path": path,
                 "is_directory": True,
@@ -238,7 +244,7 @@ def read(
             view == "auto"
             and suffix in {".rs", ".py", ".toml", ".md", ".markdown"}
             and int(offset) == 0
-            and int(limit) == 0
+            and (limit is None or int(limit) == 0)
         )
         if structured:
             try:
@@ -246,9 +252,9 @@ def read(
             except (SyntaxError, ValueError, tokenize.TokenError) as refused:
                 if view == "symbols":
                     raise Refused(f"could not read {path} as symbols: {refused}") from None
-                return _text_page(path, text, lines, offset, limit, str(refused))
+                return _text_page(path, text, lines, offset, page_limit, str(refused))
             if not symbols and text.strip() and view == "auto":
-                return _text_page(path, text, lines, offset, limit, "no declarations")
+                return _text_page(path, text, lines, offset, page_limit, "no declarations")
             return {
                 "path": path,
                 "view": "symbols",
@@ -259,7 +265,7 @@ def read(
                 "bodies_included": False,
                 "symbols": symbols,
             }
-        return _text_page(path, text, lines, offset, limit)
+        return _text_page(path, text, lines, offset, page_limit)
     finally:
         space.close()
 

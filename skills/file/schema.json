@@ -16,7 +16,7 @@
         "limit": {
           "type": "integer",
           "x-type": "int",
-          "description": "how many lines of the page; 0 is to the end of the file."
+          "description": "how many lines of the page; omitted is 2000 lines; 0 is to the end of the file."
         },
         "view": {
           "type": "string",
@@ -24,7 +24,7 @@
           "description": "`auto`, `symbols` or `text` -- the declaration view, or the original text."
         }
       },
-      "description": "A source file's declarations, or a page of its original text. A read is not capped: the page is what `offset` and `limit` ask for.",
+      "description": "A source file's declarations, or a page of its original text. A read is not capped: the page is what `offset` and `limit` ask for, and an omitted `limit` returns 2000 lines.",
       "required": [
         "path"
       ],
