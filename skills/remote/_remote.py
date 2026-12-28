@@ -669,7 +669,7 @@ def server_verdict(name: str, table: dict, timeout: float = 30) -> dict:
         }
     if answer.get("ok"):
         return {"asked": True, "usable": True}
-    message = str(answer.get("message") or "")
+    message = str(answer.get("result") or "")
     if "no remote named" in message:
         return {
             "asked": True,

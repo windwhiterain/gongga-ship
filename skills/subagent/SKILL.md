@@ -221,24 +221,24 @@ wait {time: 600000}
 没有回执，`wait` 就只会坐到超时。自己搭的子会话要么补订阅、要么别 `wait`，直接看状态：
 
 ```bash
-$G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'     # data.status 是 idle 就已经结束
-$G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<派活前的 last_id>"}}'
+$G '{"name":"ls_session","args":{"path":"'"$name"'"}}'                            # status 是 Idle 就已经结束
+$G '{"name":"events","args":{"kind":"turn_end","session":"'"$name"'","since":"<日志里上一行的 id>"}}'
 ```
 
 **shell 里没有阻塞的等了。** 原先的 `wait --kind turn_end` 已经退役：一个睡在 socket 上的
 进程既不进 trajectory，也不会随回合取消。脚本想知道一轮什么时候结束就去问日志——
-`events --kind turn_end --session <name> --since <id>`，那些行的 `answer` 字段正是上面通知里那段正文。
+`events --kind turn_end --session <name> --since <id>`，那些记录 `payload` 里的 `answer` 正是上面通知里那段正文。
 
 ## 读它：`get_trajectory`
 
 ```bash
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-20:"}}'     # 它最后 20 行（负数是倒数，闭区间）
-$G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'       # 顺带看 data.status
+$G '{"name":"ls_session","args":{"path":"'"$name"'"}}'                            # 它还忙不忙：status 在会话行里
 $G '{"name":"interrupt_session","args":{"id":"'"$name"'"}}'              # 别干了，丢掉这一轮
 $G '{"name":"del_session","args":{"id":"'"$name"'"}}'                    # 收尾：trajectory、它名下的 channel 一起走
 ```
 
-`status` 在 `cmd_result` 的 `data` 里，所以"它还忙不忙"不必查库。想一次看所有子会话
+`status` 在 `ls_session` 的会话行里，所以"它还忙不忙"不必查库。想一次看所有子会话
 （只读打开，服务端在跑时也安全）：
 
 ```bash

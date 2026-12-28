@@ -28,8 +28,7 @@
       "required": [
         "code"
       ],
-      "harness_control": true,
-      "unescape": "/message/output"
+      "harness_control": true
     }
   }
 }

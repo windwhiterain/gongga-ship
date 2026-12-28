@@ -46,12 +46,6 @@ ASYNC = "async"
 #: The member that marks a function's harness-control requirement.
 HARNESS_CONTROL = "harness_control"
 
-#: The member that names one result field to append below a function's JSON.
-UNESCAPE = "unescape"
-
-#: The result path a generated function gets when its package names no narrower field.
-DEFAULT_UNESCAPE = "/message"
-
 #: The member that carries the function's own sentence: the docstring's first paragraph,
 #: which is the description a caller reads in place of the source.
 DESCRIPTION = "description"
@@ -121,7 +115,6 @@ def document(directory):
     """
     answer = gongga_skill.manifest(directory)
     module = gongga_skill.package(directory)
-    paths = gongga_skill.result_unescape_schema(module)
     asynchronous = answer.get(ASYNC) or {}
     control = answer.get(HARNESS_CONTROL) or {}
     descriptions = answer.get(gongga_skill.DESCRIPTIONS) or {}
@@ -141,7 +134,6 @@ def document(directory):
         if asynchronous.get(name):
             function[ASYNC] = True
         function[HARNESS_CONTROL] = control.get(name, True)
-        function[UNESCAPE] = paths.get(name, DEFAULT_UNESCAPE)
         functions[name] = function
     document = {FUNCTIONS: functions}
     # What the package adds to a session's own config: the server reads this member

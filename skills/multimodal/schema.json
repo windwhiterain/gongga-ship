@@ -23,8 +23,7 @@
       "required": [
         "paths"
       ],
-      "harness_control": false,
-      "unescape": "/message"
+      "harness_control": false
     }
   }
 }

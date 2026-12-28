@@ -67,13 +67,23 @@ def _caller():
 
 
 def _tail(client, session):
-    """Where the trajectory of `session` ends now, before the question is sent."""
+    """Where the trajectory of `session` ends now, before the question is sent.
+
+    # Invariant
+
+    The rows are the answer: the newest stored one is the highest `index` any row
+    carries, and a row the stream is still writing carries none.
+    """
     reply = client.call("get_trajectory", session=session, range="-1:-1", replay="true")
     if not reply.ok:
-        _die(reply.message or f"cannot read the trajectory of {session}")
-    data = reply.data if isinstance(reply.data, dict) else {}
-    end = data.get("last_index")
-    return end if isinstance(end, int) else 0
+        _die(str(reply) or f"cannot read the trajectory of {session}")
+    rows = reply.result if isinstance(reply.result, list) else []
+    stated = [
+        row["index"]
+        for row in rows
+        if isinstance(row, dict) and isinstance(row.get("index"), int)
+    ]
+    return max(stated, default=0)
 
 
 def _armed(client, caller, session, first):
@@ -107,16 +117,16 @@ def _armed(client, caller, session, first):
         session=caller,
     )
     if not reply.ok:
-        _die(reply.message or f"cannot arm a callback on {session}'s turn end")
-    data = reply.data if isinstance(reply.data, dict) else {}
-    return data.get("subscription")
+        _die(str(reply) or f"cannot arm a callback on {session}'s turn end")
+    armed = reply.result if isinstance(reply.result, dict) else {}
+    return armed.get("subscription")
 
 
 def _deliver(client, session, question):
     """Puts the question into the session's hands."""
     reply = client.call("send_message", session=session, message=question)
     if not reply.ok:
-        _die(reply.message or f"the question did not reach {session}")
+        _die(str(reply) or f"the question did not reach {session}")
 
 
 def _disarm(client, caller, armed):

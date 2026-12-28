@@ -34,10 +34,6 @@ try:
 finally:
     _sys.path.remove(_HERE)
 
-#: `install` returns the remotes table it prints, with its multiline config text.
-RESULT_UNESCAPE = {"install": "/message/config"}
-
-
 def _call(action, **options):
     """One operation with the options it was given; the answer is its exit code."""
     return _implementation.answer(action, _implementation._Options(**options))

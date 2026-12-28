@@ -4,15 +4,13 @@
       "type": "object",
       "properties": {},
       "description": "Mute this session's keepalive until a message arrives.",
-      "harness_control": false,
-      "unescape": "/message"
+      "harness_control": false
     },
     "dream": {
       "type": "object",
       "properties": {},
       "description": "Clone this session into a dreamer, mute here, and start the dreamer's turn.",
-      "harness_control": false,
-      "unescape": "/message/you"
+      "harness_control": false
     }
   }
 }

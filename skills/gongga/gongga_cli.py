@@ -20,9 +20,10 @@ imported by the same contract the runner uses, the function is driven to
 completion, and the process exits with what it answered. A function that is not
 async travels to the server as any other Cmd does -- one contract, two doors.
 
-Events go out one per line as JSON, in the order the server sent them. The exit
-status is the command's, or a function run here its own: 0 ran, 1 the server
-refused or the function failed, 2 the line itself was wrong, 3 nothing answered.
+The answer goes out as one line of JSON: the `cmd_result` event `{ok, result}` the
+command answered with. The exit status is the command's, or a function run here its
+own: 0 ran, 1 the server refused or the function failed, 2 the line itself was wrong,
+3 nothing answered.
 """
 
 
@@ -123,9 +124,9 @@ def directory_of(client, skill):
     """
     try:
         reply = client.call("ls_skill", path=skill)
-        rows = json.loads(reply.message)
-    except (ValueError, gongga.GonggaError):
+    except gongga.GonggaError:
         return None
+    rows = reply.result
     if not isinstance(rows, list):
         return None
     for row in rows:
@@ -260,13 +261,10 @@ def main(argv):
         return 3
     finally:
         client.close()
-    for event in reply.events:
-        print(json.dumps(event, ensure_ascii=False, separators=(",", ":")))
     result = {
         "t": "cmd_result",
         "ok": reply.ok,
-        "message": reply.message,
-        "data": reply.data,
+        "result": reply.result,
     }
     print(json.dumps({"t": "event", "v": {"event": result}}, ensure_ascii=False, separators=(",", ":")))
     return 0 if reply.ok else 1

@@ -73,8 +73,8 @@ def _run(command: str, /, **arguments):
     stated = {key: value for key, value in arguments.items() if value is not None}
     reply = server.call(command, **stated)
     if not reply.ok:
-        raise RuntimeError(reply.message)
-    return reply.data if reply.data is not None else reply.message
+        raise RuntimeError(str(reply))
+    return reply.result
 
 
 def send_message(
@@ -254,7 +254,7 @@ def get_state(
     session: typing.Optional[Session] = None,
     instance: typing.Optional[bool] = None,
 ):
-    """Read one stored JSON document: the answer's `data` is `{namespace, session, key, value, rev, updated_at}`. A key that holds no row is refused, naming the scope.
+    """Read one stored JSON document: the answer is `{namespace, session, key, value, rev, updated_at}`. A key that holds no row is refused, naming the scope.
 
     Args:
         namespace: The space to read from.
@@ -394,10 +394,10 @@ def events(
     session: typing.Optional[Session] = None,
     limit: typing.Optional[typing.Annotated[int, "n"]] = None,
 ):
-    """Read the server's event log: one row per thing that happened, oldest first, as `{id, kind, payload}`. A cursor, not a transcript -- keep the last id and ask again from there.
+    """Read the server's event log: one row per thing that happened, oldest first, as `{index, event}` -- the event a `record` of `{id, index, session, kind, payload, at}`. A cursor, not a transcript -- keep the last row's `id` and ask again from there.
 
     Args:
-        since: Return rows after this log id, exclusive. Omit for the whole log; pass the `last_id` of the previous answer to continue where it stopped.
+        since: Return rows after this log id, exclusive. Omit for the whole log; pass the `id` of the previous answer's last row to continue where it stopped.
         kind: Only this kind of row, e.g. `turn_end`, `turn_failed`, `turn_interrupted`, `tool_result`, `step_timing`.
         session: Only rows about this session. Rows that belong to no session (a start, a migration, an evolve request) are left out when a session is named explicitly; the caller's own session, applied when none is named, still shows them.
         limit: At most this many rows, oldest first. The default is 200.
@@ -702,12 +702,12 @@ def get_trajectory(
     session: typing.Optional[Session] = None,
     replay: bool = False,
 ):
-    """Read the transcript: a range of row indexes, oldest first. Each row arrives as the event it was published as, before the result.
+    """Read the transcript: a range of row indexes, oldest first, as `{index, event}` -- each event the one the row was published as; a row that is not stored yet has no `index`.
 
     Args:
         range: Which rows, as a closed range of row indexes: `-1` the newest row, `-5:` the newest five, `5:10` rows 5 through 10, `:10` the first ten, `5:` from 5 on. A negative number counts from the end; both ends inclusive, a missing end means the newest, and a range past the end is just the rows that exist. Omitted is the whole transcript.
         session: Session to read. Omitted is the caller's own session.
-        replay: `true` sends the transcript as a window draws it, and says which point of the stream the answer is a picture of: the rows a window shows, the operator's own messages as their own lines, and the answer still being written. A window that reconnected asks this way; a person reading asks without it.
+        replay: `true` sends the transcript as a window draws it: the rows a window shows, the operator's own messages as their own lines, and the answer still being written. A window that reconnected asks this way; a person reading asks without it.
     """
     return _run(
         "get_trajectory", range=range, session=session, replay=replay

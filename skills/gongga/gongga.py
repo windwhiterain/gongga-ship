@@ -72,27 +72,34 @@ class Unreachable(GonggaError):
 
 
 class Reply:
-    """What one command answered: `ok`, the message, and any rows it carried."""
+    """What one command answered: `ok`, and the command's own return value.
 
-    def __init__(self, ok, message, data=None, events=None):
+    # Invariant
+
+    A command's answer is one value and a verdict: `result` is what that command
+    returns and never a field this client fixed for all of them. Read as text it is
+    a string as it stands, and anything else as its JSON.
+    """
+
+    def __init__(self, ok, result=None):
         self.ok = ok
-        self.message = message
-        self.data = data
-        self.events = events or []
+        self.result = result
 
     def __bool__(self):
         return self.ok
 
     def __str__(self):
-        return self.message
+        return self.result if isinstance(self.result, str) else json.dumps(
+            self.result, ensure_ascii=False
+        )
 
     def __repr__(self):
-        return f"Reply(ok={self.ok}, message={self.message!r})"
+        return f"Reply(ok={self.ok}, result={self.result!r})"
 
     def raise_for_status(self):
         """A refusal is this call's exception, carrying the server's own words."""
         if not self.ok:
-            raise GonggaError(self.message, self)
+            raise GonggaError(str(self), self)
         return self
 
 
@@ -122,7 +129,7 @@ class Client:
         status, payload = self._request("GET", "/hello")
         reply = _reply(payload)
         if status != 200 or not reply.ok:
-            raise GonggaError(reply.message, reply)
+            raise GonggaError(str(reply), reply)
         if not isinstance(payload.get("commands"), list):
             raise GonggaError("the HTTP greeting carries no command catalog")
         self.catalog = payload["commands"]
@@ -216,12 +223,7 @@ class Client:
 
 
 def _reply(payload):
-    return Reply(
-        payload.get("ok", False),
-        payload.get("message", ""),
-        payload.get("data"),
-        payload.get("rows") or [],
-    )
+    return Reply(payload.get("ok", False), payload.get("result"))
 
 
 def connect(endpoint=None, key=None, home=None, timeout=30.0, label=None):

@@ -145,7 +145,7 @@ def _connection(gongga):
 
 
 def _command(cmd):
-    """Runs one Cmd, returning (accepted, the message, the `data` it answered).
+    """Runs one Cmd, returning (accepted, its result as text, the result itself).
 
     # Invariant
 
@@ -156,9 +156,8 @@ def _command(cmd):
     `Reply`. An argument travels as the wire spells it, so SPEC's `config` and
     `subscribe`'s `cmd` are dicts here.
 
-    A refusal is the caller's answer too: the client reports it as `ok` false with
-    the server's own sentence, so "it ran and said no" and "it said yes" keep one
-    shape.
+    A refusal is the caller's answer too: `result` is the server's own sentence, so
+    "it ran and said no" and "it said yes" keep one shape.
     """
     gongga = _module()
     server = _connection(gongga)
@@ -168,7 +167,7 @@ def _command(cmd):
         _die(str(unreachable))
     except OSError as missing:
         _die(f"no key to dial with: {missing}")
-    return reply.ok, reply.message, reply.data
+    return reply.ok, str(reply), reply.result
 
 
 def _caller():
@@ -286,7 +285,7 @@ def _subscribe(name):
             ),
         },
     }
-    accepted, message, _data = _command(
+    accepted, refused, armed = _command(
         {
             "name": "subscribe",
             "args": {
@@ -299,8 +298,9 @@ def _subscribe(name):
         }
     )
     if not accepted:
-        return None, message
-    return pattern, message
+        return None, refused
+    held = armed.get("subscription") if isinstance(armed, dict) else None
+    return pattern, f"subscription `{held or name}` armed"
 
 
 #: The field this skill declares in a session's `SessionConfig`: the server knows
@@ -355,17 +355,17 @@ def _pool_config(tier):
     for that choice, and a refusal or an unreadable answer stops the spawn instead
     of silently leaving the child on its parent's model.
     """
-    accepted, message, _data = _command(
+    accepted, answered, _result = _command(
         {"name": "pick_config", "args": {"tier": tier}}
     )
     if not accepted:
-        _die(f"model_pool could not choose a {tier} model: {message}")
+        _die(f"model_pool could not choose a {tier} model: {answered}")
     try:
-        config = json.loads(message)
+        config = json.loads(answered)
     except (TypeError, ValueError) as unusable:
-        _die(f"model_pool answered no {tier} ModelConfig: {message} ({unusable})")
+        _die(f"model_pool answered no {tier} ModelConfig: {answered} ({unusable})")
     if not isinstance(config, dict):
-        _die(f"model_pool answered no {tier} ModelConfig: {message}")
+        _die(f"model_pool answered no {tier} ModelConfig: {answered}")
     return config
 
 

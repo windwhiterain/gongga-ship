@@ -41,9 +41,6 @@ import time as _time
 import typing as _typing
 
 
-#: The continuation's opening instructions are the note a caller reads first.
-RESULT_UNESCAPE = {"handoff": "/message/you"}
-
 DEFAULT_LIMIT = 40
 PREVIEW_CHARS = 120
 # The first five indexes of a session are the head: instructions, the tool set,
@@ -269,8 +266,8 @@ def _send_note(gongga, server, session, note, resume_turn):
     except OSError as missing:
         _die(_lost_note(session, f"no key to dial with: {missing}", note))
     if not reply.ok:
-        _die(_lost_note(session, reply.message or "the server refused the message", note))
-    return reply.message or ""
+        _die(_lost_note(session, str(reply) or "the server refused the message", note))
+    return str(reply)
 
 
 def _continuation_message(session, mentor, resume_turn):

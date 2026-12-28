@@ -366,10 +366,6 @@ SUBSCRIPTIONS = "SUBSCRIPTIONS"
 #: under: `HARNESS_CONTROL = {"read": False}`. Omitted functions require control.
 HARNESS_CONTROL = "HARNESS_CONTROL"
 
-#: The module-level name a package declares one provider-result JSON Pointer under:
-#: a public function name to the string field that should be appended below its JSON.
-RESULT_UNESCAPE = "RESULT_UNESCAPE"
-
 
 def named(schema, annotation):
     """One schema with SPEC's spelling of its annotation beside JSON Schema's own."""
@@ -525,38 +521,6 @@ def subscriptions_schema(module):
                 raise Refused(f"subscription {name!r} needs a string {field}")
         watches[name] = template
     return watches
-
-
-def result_unescape_schema(module):
-    """The result paths a package declares, keyed by its public function name.
-
-    # Invariant
-
-    The declaration is the package's own global `RESULT_UNESCAPE`: one absolute JSON
-    Pointer per public function. A path for a function the package does not publish is
-    refused, so a typo cannot leave a generated schema silently incomplete.
-    """
-    declared = getattr(module, RESULT_UNESCAPE, None)
-    if not declared:
-        return {}
-    if not isinstance(declared, dict):
-        raise Refused(
-            f"{RESULT_UNESCAPE} is a mapping of function name to JSON Pointer, not "
-            f"{type(declared).__name__}"
-        )
-    public = functions(module)
-    paths = {}
-    for name, path in declared.items():
-        if not isinstance(name, str) or not name.strip():
-            raise Refused(f"{RESULT_UNESCAPE} names one path per function, not {name!r}")
-        if name not in public:
-            raise Refused(f"{RESULT_UNESCAPE} names no public function {name!r}")
-        if not isinstance(path, str) or not path.startswith("/"):
-            raise Refused(
-                f"{RESULT_UNESCAPE}[{name!r}] is an absolute JSON Pointer, not {path!r}"
-            )
-        paths[name] = path
-    return paths
 
 
 def public_name(parameter):

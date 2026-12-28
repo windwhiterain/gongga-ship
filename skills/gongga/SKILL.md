@@ -103,8 +103,8 @@ Four doors, one catalog:
    server routes the name to the command layer and runs it with your session as the
    asking one.
 3. **`gongga-cli '<json>'`** in a shell -- one JSON Cmd, `{"name": "<cmd>", "args":
-   {...}}`. It prints one JSON event envelope per line; the final envelope's `v.event`
-   is `cmd_result` (`ok`, `message`, `data`). Exit: `0` ran, `1` the server refused, `2`
+   {...}}`. It prints one JSON line: the `cmd_result` envelope whose `v.event` is
+   `{ok, result}`. Exit: `0` ran, `1` the server refused, `2`
    the line itself was wrong, `3` nothing answered.
 4. **Python** -- `server.call("<cmd>", **arguments)`, one `Reply` per call. "The Python
    client", below.
@@ -235,7 +235,7 @@ is appended after the stored head: `chat` leaves that head unchanged and refuses
 every tool call where it runs, with the refusal carrying the reason. Any caller may
 set any session's mode: a mode is a tool permission, not a role.
 
-The answer is a sentence and:
+The answer is:
 
 ```json
 {"session": "work/child", "move_pending": false, "cwd": "C:/resource/gongga",
@@ -274,8 +274,8 @@ gongga-cli '{"name":"del_session","args":{"path":"work/child"}}'
 |---|---|---|---|
 | `path` | positional | no | the name prefix; omitted is every session |
 
-No session argument: this is the server's whole list. The answer is a JSON array in the
-`message` (there is no `data`), one row per session:
+No session argument: this is the server's whole list. The answer is a JSON array,
+one row per session:
 
 ```json
 [{"name": "work/child", "status": "Idle", "model": "deepseek-official/deepseek-flash",
@@ -407,7 +407,7 @@ gongga-cli '{"name":"set_goal","args":{"session":"work/impl","paused":false}}'
 |---|---|---|---|
 | `path` | positional | no | only goals of sessions under this path; omitted lists them all |
 
-One row per goal in the `message`, so a session with no goal is not a row:
+One row per goal, so a session with no goal is not a row:
 
 ```json
 [{"session": "work/impl", "prompt": "port the mask tests to the new store",
@@ -462,7 +462,7 @@ gongga-cli '{"name":"set_state","args":{"namespace":"skill/subagent","key":"suba
 | `session` | named (`--session`), kind `session` | no | the session whose row it is; omitted is the caller's own |
 | `instance` | named (`--instance`) | no | read the instance's row instead |
 
-The answer's `data` is `{namespace, session, key, value, rev, updated_at}`. A key that
+The answer is `{namespace, session, key, value, rev, updated_at}`. A key that
 holds no row is refused with a sentence saying so.
 
 ```bash
@@ -553,7 +553,7 @@ gongga-cli '{"name":"new_channel_id","args":{"prefix":"/probe"}}'
 | `wait` | named (`--wait`) | no | milliseconds to wait for output, default `30000`; a limit on waiting, not on the program |
 | `until` | named (`--until`) | no | a marker to stop at; the window ends before it |
 
-The answer is SPEC's `Result`, as the message and as `data`:
+The answer is SPEC's `Result`:
 
 ```json
 {"id": "/bash/default", "output": "...", "time": "0.412s", "matched": false, "exit": null}
@@ -573,7 +573,7 @@ gongga-cli '{"name":"input_channel","args":{"id":"/bash/default","input":"ls","s
 | `path` | positional | no | a name prefix; omitted is every channel the session has |
 | `session` | named (`--session`), kind `session` | yes | whose channels |
 
-A JSON array in the `message`: `id`, `session`, `program`, `remote` (the machine it runs on), `pid`, `dir`,
+The answer is a JSON array: `id`, `session`, `program`, `remote` (the machine it runs on), `pid`, `dir`,
 `started_at`, `ended_at`, `exit`, and `unread` (the lines nobody has read). Nothing
 matching answers a sentence instead.
 
@@ -617,7 +617,7 @@ gongga-cli '{"name":"del_channel","args":{"path":"/bash/main","session":"work/ch
 |---|---|---|---|
 | `range` | positional (`<range>`) | no | which rows, as `begin:end` over row indexes; omitted is the whole trajectory |
 | `session` | named (`--session`), kind `session` | yes | whose trajectory |
-| `replay` | named (`--replay`) | no | `true` sends it as a window draws it, with the stream position the answer is a picture of |
+| `replay` | named (`--replay`) | no | `true` sends it as a window draws it, the answer still being written included |
 
 How a range reads:
 
@@ -631,9 +631,9 @@ How a range reads:
 | `-5:` | the newest five |
 
 A row index starts at 1 and a negative one counts back from the tail, so `0` is a
-typo either way and is refused. A range past the end is fewer rows, not an error. Each
-row arrives as the event it was published as, before the result, and the result carries
-`last_index` (where the trajectory ends) and `status`.
+typo either way and is refused. A range past the end is fewer rows, not an error. The
+answer is the rows, oldest first, as `{index, event}`: each event the one the row was
+published as, and a row the stream is still writing has no `index`.
 
 `replay: "true"` is the window's reading: rows as a window draws them, the operator's
 own messages as input lines, and the answer still being written. A person reading does
@@ -669,8 +669,8 @@ gongga-cli '{"name":"ls_outline","args":{"session":"mentor"}}'
 | `session` | named (`--session`), kind `session` | no | only rows about this session; rows that belong to no session are then left out |
 | `limit` | named (`--limit`) | no | at most this many rows, oldest first; default `200`, at most `5000` |
 
-Each row arrives as a log record `{id, index, session, kind, payload, at}`, and the result
-carries `{count, last_id, since}`. Continue by passing the `last_id` you last saw as
+The answer is the rows, oldest first, as `{index, event}`: each event a log record
+`{id, index, session, kind, payload, at}`. Continue by passing the `id` you last saw as
 `since`. There is no live tail here: a wait on what happens next is a `subscribe`.
 
 ```bash
@@ -734,7 +734,7 @@ quietly says `{event.answer}` where the answer should be.
 
 Unlike `subscribe` and `del_subscription`, this one has **no caller fallback**: the
 session must be named, because it lists for somebody specified. The answer is a JSON
-array in the `message`: `subscription`, `pattern`, `persistant`, `action`.
+array: `subscription`, `pattern`, `persistant`, `action`.
 
 ```bash
 gongga-cli '{"name":"ls_subscription","args":{"session":"work/child"}}'
@@ -901,8 +901,8 @@ with gongga.connect() as server:
         "get_trajectory", session="mentor", range="-1:-1", replay="true"
     )
     if not reply.ok:
-        raise gongga.GonggaError(reply.message, reply)
-    print(reply.message, reply.data)
+        raise gongga.GonggaError(str(reply), reply)
+    print(reply.result)
 ```
 
 The same call by catalog method raises on a refusal instead of returning a failed
@@ -919,7 +919,7 @@ with gongga.connect() as server:
 | `gongga.connect()` | a connected `Client`, from `GONGGA_HTTP` / `GONGGA_KEY` or the home's key |
 | `server.call(name, **arguments)` | one `Reply`, refused or not; `skill=` names a package function when the catalog row does not already carry it |
 | `server.<command>(**arguments)` | the same call by a name in the greeting's catalog; a refusal raises `GonggaError` |
-| `reply.ok` / `.message` / `.data` / `.events` | ran or refused, the server's own words, its structured answer, and the events seen during the call |
+| `reply.ok` / `.result` | ran or refused, and the command's own return value -- a refusal's is the server's sentence |
 | `reply.raise_for_status()` | raises `gongga.GonggaError` carrying the server's sentence |
 | `server.catalog` / `server.server` / `server.http` | the published commands and the greeting's server and HTTP metadata |
 | `gongga.Unreachable` | nothing answered at all, which is not a server refusal |
@@ -933,5 +933,5 @@ must also run from a shell that has only `GONGGA_HOME`.
 
 **No `subprocess` plus `gongga-cli` inside a skill's script.** The command line is the
 shape a person reads; a script wants the return value, and `Reply` already separates
-success, refusal, data and events. Re-parsing printed JSON is a second copy of one
-contract, and the copy is the one that falls behind.
+success, refusal and the command's own value. Re-parsing printed JSON is a second copy
+of one contract, and the copy is the one that falls behind.

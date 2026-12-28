@@ -63,8 +63,7 @@
       "required": [
         "host"
       ],
-      "harness_control": true,
-      "unescape": "/message/config"
+      "harness_control": true
     },
     "configure": {
       "type": "object",
@@ -119,8 +118,7 @@
       "required": [
         "remote"
       ],
-      "harness_control": true,
-      "unescape": "/message"
+      "harness_control": true
     },
     "check": {
       "type": "object",
@@ -160,8 +158,7 @@
       "required": [
         "host"
       ],
-      "harness_control": false,
-      "unescape": "/message"
+      "harness_control": false
     },
     "verify": {
       "type": "object",
@@ -201,8 +198,7 @@
       "required": [
         "host"
       ],
-      "harness_control": false,
-      "unescape": "/message"
+      "harness_control": false
     },
     "list_remotes": {
       "type": "object",
@@ -219,8 +215,7 @@
         }
       },
       "description": "Every configured remote as a row; `check` greets each runner, and the server.",
-      "harness_control": false,
-      "unescape": "/message"
+      "harness_control": false
     },
     "remove": {
       "type": "object",
@@ -261,8 +256,7 @@
         "host",
         "distribution"
       ],
-      "harness_control": true,
-      "unescape": "/message"
+      "harness_control": true
     }
   }
 }

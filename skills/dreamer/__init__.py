@@ -21,9 +21,6 @@ import typing as _typing
 
 from gongga_skill import python_command as _python_command
 
-#: `dream` returns the opening instructions given to the dreamer session.
-RESULT_UNESCAPE = {"dream": "/message/you"}
-
 COMMAND_VARIABLE = "GONGGA_CLI"
 LAYER = "gongga_cli.py"
 
@@ -117,7 +114,7 @@ def _call(payload):
     if done.returncode == 0 and isinstance(outcome, dict) and outcome.get("ok"):
         return outcome
     detail = (
-        (outcome or {}).get("message")
+        (outcome or {}).get("result")
         if isinstance(outcome, dict)
         else None
     ) or (done.stderr or "").strip() or f"command exited {done.returncode}"
@@ -174,7 +171,7 @@ def dream() -> str:
             "session": session,
             "dreamer": name,
             "rows": copied.get("rows"),
-            "notice": sent.get("message"),
+            "notice": sent.get("result"),
             "you": (
                 f"{name} is tidying the documents with this session's prefix. "
                 "This session's heartbeat is muted until the next message; keep working."
