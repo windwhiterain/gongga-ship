@@ -34,4 +34,4 @@ def run_code(
         arguments["wait"] = wait
     if cwd is not None:
         arguments["cwd"] = str(cwd)
-    return gongga.connect().call("exec", **arguments).raise_for_status().message
+    return gongga.connect().call("exec", **arguments).raise_for_status().result
