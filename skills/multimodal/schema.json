@@ -17,9 +17,14 @@
           "type": "string",
           "x-type": "str",
           "description": "the directory a relative name stands in, and the machine it names."
+        },
+        "fps": {
+          "type": "number",
+          "x-type": "number",
+          "description": "optional video sampling frequency (MiniMax 0.2-5, default 2), written as `fps = <value>` on video references only."
         }
       },
-      "description": "Print `@multimodal(<path>)` reference lines for media files -- an optional helper.",
+      "description": "Print `@multimodal(<path>[, fps = <float>])` reference lines for media files -- an optional helper.",
       "required": [
         "paths"
       ],

@@ -7,12 +7,13 @@ therefore enough, beside whatever else it prints, and no call of this package is
 needed. This package is an optional helper that prints those references for files
 whose bytes identify supported media; it never uploads or base64-encodes them.
 
-    show(paths, check=False)        # a list of paths, one reference line each
+    show(paths, check=False, fps=None)   # a list of paths, one reference line each
 
 A path this call cannot show is reported on stderr, beside the answer rather than
 inside it: prose among references is prose the harness would try to parse.
 """
 
+import math as _math
 import os as _os
 import typing
 import sys as _sys
@@ -80,8 +81,13 @@ def _reference(path, session_space):
     return f"remote://local/{path}" if session_space.name else path
 
 
-def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
-    r"""Print `@multimodal(<path>)` reference lines for media files -- an optional helper.
+def show(
+    paths: list,
+    check: bool = False,
+    cwd: typing.Optional[str] = None,
+    fps: typing.Optional[float] = None,
+):
+    r"""Print `@multimodal(<path>[, fps = <float>])` reference lines for media files -- an optional helper.
 
     A reference written in any tool output already attaches that file: printing it
     costs no call. This function only checks the bytes and spells the path, and its
@@ -91,6 +97,7 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
         paths: the media files to name, each stating its machine like every other path.
         check: say what each file is instead of printing its reference.
         cwd: the directory a relative name stands in, and the machine it names.
+        fps: optional video sampling frequency (MiniMax 0.2-5, default 2), written as `fps = <value>` on video references only.
 
     # Invariant
 
@@ -103,13 +110,23 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
     on a peer states the machine even for a file here (`remote://local/`), because a bare
     path is read where that session stands. A path is printed whole inside the
     parentheses, and the parser counts them, so an unbalanced parenthesis is refused.
-    The bytes are verified where the file is, a peer included, through the runner: a
-    name nothing can be read for is reported on stderr and gets no reference.
+    A path holding a comma is quoted (`"..."`) so the comma is never read as the `fps`
+    separator. `fps` is a finite positive number on video only: a non-video path given
+    `fps` is reported on stderr and gets no reference. The bytes are verified where the
+    file is, a peer included, through the runner: a name nothing can be read for is
+    reported on stderr and gets no reference.
     """
     if not isinstance(paths, list) or not all(isinstance(item, str) for item in paths):
         _die('paths is a list of path strings, e.g. ["C:/media/clip.mp4"]')
     if not paths:
         _die("name at least one media file")
+    if fps is not None and (
+        isinstance(fps, bool)
+        or not isinstance(fps, (int, float))
+        or not _math.isfinite(fps)
+        or fps <= 0
+    ):
+        _die("fps must be a finite number greater than 0 (MiniMax accepts 0.2-5, default 2)")
     session_space, _ = gongga_space.space_for(cwd=cwd)
     lines = []
     for given in paths:
@@ -156,6 +173,9 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
         if check:
             lines.append(f"{given}: {modality}, {media}, {size} bytes")
             continue
+        if fps is not None and modality != "video":
+            _note(f"{given}: fps applies only to video, not {modality}")
+            continue
         if path.count("(") != path.count(")"):
             _note(
                 f"{given}: the path has an unbalanced parenthesis, and an @multimodal(...) "
@@ -167,7 +187,10 @@ def show(paths: list, check: bool = False, cwd: typing.Optional[str] = None):
             if space.is_local
             else f"remote://{space.name}/{path}"
         )
-        lines.append(f"@multimodal({reference})")
+        if "," in reference:
+            reference = f'"{reference}"'
+        rate = "" if fps is None else f", fps = {fps}"
+        lines.append(f"@multimodal({reference}{rate})")
 
     if not lines:
         _die("no media was shown: every path was refused, and stderr says why")

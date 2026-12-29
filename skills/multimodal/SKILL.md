@@ -1,6 +1,6 @@
 ---
 name: multimodal
-description: Attach an image, video or audio file by writing `@multimodal(<path>)` in any tool output -- a command that prints the line is enough, and it can ride beside the command's own work in the same call. `show(paths, check=false)` is only an optional helper that checks the bytes and spells the reference. If a user message already contains `@multimodal(...)`, the media is already in your input: inspect it directly and do not call `show` or `read` to open it again. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
+description: Attach an image, video or audio file by writing `@multimodal(<path>)` (or `@multimodal(<path>, fps = <float>)` for a video sampling rate on MiniMax) in any tool output -- a command that prints the line is enough, and it can ride beside the command's own work in the same call. `show(paths, check=false, fps=null)` is only an optional helper that checks the bytes and spells the reference. If a user message already contains `@multimodal(...)`, the media is already in your input: inspect it directly and do not call `show` or `read` to open it again. Remote sessions print `@multimodal(remote://<name>/<path>)` so the harness reads on the named machine.
 compatibility: Needs Python 3
 ---
 
@@ -23,7 +23,32 @@ So the ordinary way is to print the line from work you are already doing:
 Nothing has to be waited for, and no second call is needed.
 
 **Write `@multimodal(<path>)`.** A bare `@C:\...\clip.mp4` is not a reference and is
-silently left as text. Do not paste base64 into a tool answer.
+left as text. Do not paste base64 into a tool answer.
+
+## Video sampling rate: `fps`
+
+A video reference can add a second member, `fps = <float>`:
+
+```
+@multimodal(C:/media/clip.mp4, fps = 5)
+```
+
+`fps` is the video sampling frequency: how many frames per second of video duration
+the provider extracts for the visual encoder. Omitted, MiniMax's default (`2`)
+applies. On MiniMax the allowed range is `0.2` to `5`; the harness only requires a
+finite number greater than `0` and never clamps it, so an out-of-range value is
+refused by MiniMax itself.
+
+`fps` is sent only on MiniMax video parts (`source.fps` on Anthropic Messages,
+`video_url.fps` on Chat Completions). Rules that keep a reference parseable:
+
+- `fps` belongs to **video** only: on an image or audio file the harness refuses
+  the attachment (with a note in tool results) rather than dropping `fps` silently.
+- Bad `fps` syntax (non-number, `<= 0`, unknown keyword, repeated `fps`) is not a
+  reference at all and stays literal text. One trailing comma before `)` is fine.
+- A path containing a comma must be quoted:
+  `@multimodal("C:/media/a,b.mp4", fps = 2)`. Paths with spaces or parentheses
+  need no quotes as long as parentheses balance.
 
 **An attachment already present in a user message is already model input.** Do not
 call `show`, `read`, or any other tool to open it again, and do not claim that you lack
@@ -43,13 +68,14 @@ on it when a command is already running that could print the line.
 This skill is a Python package. A call is a function name and JSON arguments:
 
 ```
-show     # paths is a list of files; one @multimodal(...) line per readable file
+show     # paths is a list of files; optional fps adds `fps = <fps>` to video lines
 ```
 
 ```bash
 # `session` is supplied by the harness; these are show's own arguments.
 R() { gongga-cli "{\"name\":\"$1\",\"skill\":\"multimodal\",\"args\":$2}"; }
 R show '{"paths":["/path/to/shot.png"]}'
+R show '{"paths":["clip.mp4"],"fps":5}'
 R show '{"paths":["clip.mp4","voice.wav"],"check":true}'
 ```
 
@@ -94,8 +120,8 @@ header check is still refused when the message or tool result is expanded.
 | Provider face | Image | Audio | Video |
 | --- | --- | --- | --- |
 | OpenAI Responses | `input_image`, file id or inline | `input_audio` for WAV or MP3 | explicit text notice; this face has no video input part |
-| Chat Completions | `image_url` | `input_audio` for WAV or MP3 | `video_url` |
-| Anthropic Messages | `image` base64 | explicit text notice | explicit text notice |
+| Chat Completions | `image_url` | `input_audio` for WAV or MP3 | `video_url`: `ms://<file-id>` on Kimi, `mm_file://<file_id>` on MiniMax (with `fps` when stated), inline `data:` elsewhere |
+| Anthropic Messages | `image` base64 | explicit text notice | `type="video"` with `mm_file://<file_id>` on MiniMax (`source.fps` when stated); explicit text notice on every other endpoint |
 
 The roster's `modalities` decides whether the model accepts the file's modality. An
 explicit list without that modality refuses the attachment before it is copied; an
@@ -103,10 +129,12 @@ omitted list means the roster has no opinion. A face that has no part for a moda
 keeps a sentence naming the file instead of sending a field the provider never
 promised to read.
 
-Files API upload is used where the provider face accepts a file id. If upload fails,
-the saved image bytes go inline. Audio and video use the inline shape their selected
-face defines. The transcript records the home's copy id, never a provider file id, so
-an expired provider upload can be created again without changing what the row says.
+Video on Kimi and MiniMax and images on Responses are uploaded through the provider's
+Files API before the request names their file id. If an image upload fails, its saved
+bytes go inline; if a Kimi or MiniMax video upload fails, the request says so in a
+text notice rather than sending bytes that face would reject. The transcript records
+the home's copy id (plus `fps` when stated), never a provider file id, so an expired
+provider upload can be created again without changing what the row says.
 
 ## Verify delivery
 
