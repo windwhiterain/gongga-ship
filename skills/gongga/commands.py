@@ -715,12 +715,40 @@ def get_trajectory(
 
 
 def ls_outline(session: typing.Optional[Session] = None):
-    """Read the session's history outline: one node per turn that ended with a final answer, in turn order. A node names the transcript row of the turn's last assistant text row (`index`), the turn number, and the answer's first non-empty line (`label`). The window draws these beside the events; a click on a node jumps to its row.
+    """Read the session's history outline: one node per turn that ended with a final answer, in turn order. A node names the transcript row of the turn's last assistant text row (`index`), the turn number, the answer's first non-empty line (`label`), and whether the operator marked it as a key node (`marked`). The window draws these beside the events; a click on a node jumps to its row.
 
     Args:
         session: Session whose outline to read. Omitted is the caller's own session.
     """
     return _run("ls_outline", session=session)
+
+
+def set_outline_mark(
+    index: int,
+    session: typing.Optional[Session] = None,
+    marked: bool = True,
+):
+    """Mark or unmark one history outline node as a key node. The mark is server state, shared by every client of the server; key nodes are listed in the outline's own section.
+
+    Args:
+        index: The transcript row of the node's final answer: the node's identity.
+        session: The session whose outline node this marks. Omitted is the caller's own session.
+        marked: True marks the node as key, False unmarks it. Omitted is true.
+    """
+    return _run("set_outline_mark", index=index, session=session, marked=marked)
+
+
+def mark_session(
+    session: typing.Optional[Session] = None,
+    marked: bool = True,
+):
+    """Pin or unpin one session: a marked session is drawn in the list's own bottom section and the archive sweep never moves it out of the live database.
+
+    Args:
+        session: The session to pin or unpin. Omitted is the caller's own session.
+        marked: True pins the session, False unpins it. Omitted is true.
+    """
+    return _run("mark_session", session=session, marked=marked)
 
 
 def clone_session(

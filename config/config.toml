@@ -22,6 +22,11 @@ bind = "127.0.0.1:9700"
 # that cannot delete cannot commit a cache either. What is refused instead is a
 # command that looks like a recursive delete of the home, matched on its words.
 mode = "all"
+# How long a session stays inactive before the archive sweep moves it out of the
+# live database into `archive.db` beside it, in seconds. `0` archives nothing. The
+# sweep is a check cadence, not a budget: what the threshold decides is when a row
+# moves, never whether it is kept.
+archive_after_secs = 259200
 
 [model]
 # Which model to talk to. These are left commented out on purpose:

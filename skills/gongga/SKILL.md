@@ -77,9 +77,9 @@ use their manuals rather than guessing a second shape here:
 | subject | commands |
 |---|---|
 | a turn | `send_message`, `interrupt_session`, `cancel` |
-| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session` |
+| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session`, `mark_session` |
 | channels | `new_channel`, `new_channel_id`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
-| reading | `get_trajectory`, `ls_outline`, `events` |
+| reading | `get_trajectory`, `ls_outline`, `set_outline_mark`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
 | goals | `set_goal`, `ls_goal`, `del_goal` |
 | state | `set_state`, `get_state`, `ls_state`, `del_state` |
@@ -650,14 +650,45 @@ gongga-cli '{"name":"get_trajectory","args":{"session":"mentor","range":"-5:"}}'
 | `session` | named (`--session`), kind `session` | yes | whose outline |
 
 One node per turn that ended with a final answer, in turn order: `turn`, `index`
-(the transcript row of the turn's last assistant text row) and `label` (the answer's
-first non-empty line). The nodes are the session's `turn_end` records; a turn that
-ended without an answer, or one recorded before the outline, states no node. The
-window draws the outline beside the events and jumps to a node's row on a click;
-the key marks a reader puts on nodes are the client's own, not the server's.
+(the transcript row of the turn's last assistant text row), `label` (the answer's
+first non-empty line) and `marked` (whether the operator pinned the node as a key
+node). The nodes are the session's `turn_end` records; a turn that ended without an
+answer, or one recorded before the outline, states no node. The window draws the
+outline beside the events and jumps to a node's row on a click; the key marks are
+server state, shared by every client of the server.
 
 ```bash
 gongga-cli '{"name":"ls_outline","args":{"session":"mentor"}}'
+```
+
+### `set_outline_mark` -- pin one outline node as a key node
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `index` | named (`--index`), kind `int` | yes | the transcript row of the node's final answer |
+| `session` | named (`--session`), kind `session` | no | whose outline node; omitted is the caller's session |
+| `marked` | named (`--marked`), kind `bool` | no | `true` marks, `false` unmarks; omitted is `true` |
+
+The mark is a row of `outline_marks`, server state: every client sees the same key
+nodes, and the mark outlives a connection because the row it names is append-only.
+
+```bash
+gongga-cli '{"name":"set_outline_mark","args":{"session":"mentor","index":42,"marked":true}}'
+```
+
+### `mark_session` -- pin a session out of the archive
+
+| argument | spelling | required | meaning |
+|---|---|---|---|
+| `session` | named (`--session`), kind `session` | no | the session to pin; omitted is the caller's session |
+| `marked` | named (`--marked`), kind `bool` | no | `true` pins, `false` unpins; omitted is `true` |
+
+A marked session is drawn in the session list's fixed bottom section and the archive
+sweep never moves it out of the live database into `archive.db`. The mark is a column
+of the session row, published in the session's `state` and in `ls_session`.
+
+```bash
+gongga-cli '{"name":"mark_session","args":{"session":"work/main","marked":true}}'
 ```
 
 ### `events` -- the server's event log as a cursor

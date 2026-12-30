@@ -1014,7 +1014,49 @@
           "description": "Session whose outline to read. Omitted is the caller's own session."
         }
       },
-      "description": "Read the session's history outline: one node per turn that ended with a final answer, in turn order. A node names the transcript row of the turn's last assistant text row (`index`), the turn number, and the answer's first non-empty line (`label`). The window draws these beside the events; a click on a node jumps to its row.",
+      "description": "Read the session's history outline: one node per turn that ended with a final answer, in turn order. A node names the transcript row of the turn's last assistant text row (`index`), the turn number, the answer's first non-empty line (`label`), and whether the operator marked it as a key node (`marked`). The window draws these beside the events; a click on a node jumps to its row.",
+      "harness_control": true
+    },
+    "set_outline_mark": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "x-type": "int",
+          "description": "The transcript row of the node's final answer: the node's identity."
+        },
+        "session": {
+          "type": "string",
+          "x-type": "Session",
+          "description": "The session whose outline node this marks. Omitted is the caller's own session."
+        },
+        "marked": {
+          "type": "boolean",
+          "x-type": "bool",
+          "description": "True marks the node as key, False unmarks it. Omitted is true."
+        }
+      },
+      "description": "Mark or unmark one history outline node as a key node. The mark is server state, shared by every client of the server; key nodes are listed in the outline's own section.",
+      "required": [
+        "index"
+      ],
+      "harness_control": true
+    },
+    "mark_session": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "x-type": "Session",
+          "description": "The session to pin or unpin. Omitted is the caller's own session."
+        },
+        "marked": {
+          "type": "boolean",
+          "x-type": "bool",
+          "description": "True pins the session, False unpins it. Omitted is true."
+        }
+      },
+      "description": "Pin or unpin one session: a marked session is drawn in the list's own bottom section and the archive sweep never moves it out of the live database.",
       "harness_control": true
     },
     "clone_session": {
