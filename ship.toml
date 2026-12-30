@@ -199,7 +199,12 @@
 # emits it when `fps` is passed. A protocol-56 server reads the whole interior as a
 # path, cannot find that file and leaves the mention literal -- the attachment is
 # silently lost -- so a build reading 56 must keep the last content that speaks 56.
-protocol = 57
+# 58: the ptc skill documents the session-owned scratch skill: the first PTC call
+# seeds `<set root>/scratch` and an inbox message states its path. A protocol-57
+# server never seeds it and never sends that message, so an agent following this
+# content would write into a directory its kernel does not import -- this content
+# requires the build that seeds it.
+protocol = 58
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

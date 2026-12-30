@@ -59,6 +59,25 @@ already has a generation reuses it. `gongga` is installed in the same environmen
 `gongga.connect()` reads `GONGGA_HTTP` and calls commands over the HTTP cmd door as
 this session.
 
+## The scratch skill
+
+The first PTC call of a session seeds one scratch skill into the session's set root:
+`<set root>/scratch`, an `__init__.py` and a `pyproject.toml` with no dependencies.
+An inbox message states its path (`remote://<machine>/…` for a peer kernel); the
+call's own Result does not carry it.
+
+- Temporary scripts belong there. The set root stands on the kernel's `sys.path`
+  and the package is imported at startup, so a script written later is importable
+  as `scratch.<name>` in the running kernel, no rebuild.
+- Temporary dependencies belong in its `pyproject.toml`. The environment script
+  editable-installs it like any package skill and fingerprints those bytes, so a
+  changed dependency list is a new generation: `del_channel` the ptc channel and
+  run a new cell; the namespace resets. A dependency that cannot resolve is
+  reported in `unavailable` under `scratch`.
+- The directory is the session's own: a sync never writes or removes it, and a
+  copied skill named `scratch` is disambiguated. `del_session` removes the whole
+  set root with it.
+
 ## The driver
 
 `gongga_repl.py` keeps one namespace and one asyncio loop for the life of the channel.

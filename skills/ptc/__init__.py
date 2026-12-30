@@ -12,7 +12,7 @@ def run_code(
     wait: typing.Optional[int] = None,
     cwd: typing.Optional[gongga_types.Path] = None,
 ):
-    """Run one Python cell in the session's persistent PTC kernel -- programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving.
+    """Run one Python cell in the session's persistent PTC kernel -- programmatic tool calling: loop, fan out, and post-process tool results in Python instead of one model call per step. The namespace survives between cells and top-level await works; skill packages and gongga are importable, and gongga.connect() calls harness commands as this session. A cell error leaves the kernel serving. The first call seeds a session-owned scratch skill for temporary scripts and dependencies; an inbox message states its path.
 
     Args:
         code: The Python source for one cell. Its trailing expression is returned as a repr alongside captured stdout, stderr and any structured error.
