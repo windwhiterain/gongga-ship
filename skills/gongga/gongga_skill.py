@@ -88,7 +88,7 @@ SPEC_TYPE = "x-type"
 
 #: The keys a request carries, and no others: a misspelling of `args` would otherwise
 #: arrive as "no arguments", which reads as a function that takes none.
-REQUEST = ("skill", "function", "args", "manifest")
+REQUEST = ("skill", "function", "args", "manifest", "session_config")
 
 #: Where the harness keeps this file and `gongga.py`, when it says so. The skill
 #: being run is a package like any other, so its own `import gongga` has to resolve:
@@ -375,7 +375,7 @@ def named(schema, annotation):
     return schema
 
 
-def value_schema(annotation, defs, declared):
+def value_schema(annotation, defs):
     """The JSON Schema one annotation names, named object types left as `$ref`.
 
     # Invariant
@@ -393,9 +393,9 @@ def value_schema(annotation, defs, declared):
     origin = typing.get_origin(annotation)
     arguments = typing.get_args(annotation)
     if origin is typing.Annotated:
-        return value_schema(arguments[0], defs, declared) if arguments else {}
+        return value_schema(arguments[0], defs) if arguments else {}
     if origin is typing.Union or origin is types.UnionType:
-        return {"anyOf": [value_schema(one, defs, declared) for one in arguments]}
+        return {"anyOf": [value_schema(one, defs) for one in arguments]}
     if origin is typing.Literal:
         return {"enum": list(arguments)}
     if origin in (dict, collections.abc.Mapping):
@@ -404,7 +404,7 @@ def value_schema(annotation, defs, declared):
         return named(
             {
                 "type": "object",
-                "additionalProperties": value_schema(arguments[1], defs, declared),
+                "additionalProperties": value_schema(arguments[1], defs),
             },
             annotation,
         )
@@ -419,13 +419,13 @@ def value_schema(annotation, defs, declared):
         return named(
             {
                 "type": "array",
-                "items": value_schema(arguments[0], defs, declared) if arguments else {},
+                "items": value_schema(arguments[0], defs) if arguments else {},
             },
             annotation,
         )
     if isinstance(annotation, type):
         if typing.is_typeddict(annotation):
-            return object_schema(annotation, defs, declared)
+            return object_schema(annotation, defs)
         if issubclass(annotation, enum.Enum):
             return {"enum": [member.value for member in annotation]}
     spelled = type_of(annotation)
@@ -438,7 +438,7 @@ def value_schema(annotation, defs, declared):
     return schema
 
 
-def object_schema(annotation, defs, declared):
+def object_schema(annotation, defs):
     """One named object type, as the `$ref` that names it and its own definition."""
     name = annotation.__name__
     reference = {"$ref": f"#/$defs/{name}"}
@@ -446,12 +446,7 @@ def object_schema(annotation, defs, declared):
         return reference
     defs[name] = {}
     fields = hints_of(annotation)
-    # `SessionConfig` is the session's own settings, so the fields this package
-    # declares for it are part of that config: which is what lets a declared type name
-    # `SessionConfig` and still be one finite document.
-    if name == "SessionConfig" and declared:
-        fields = {**fields, **declared}
-    properties = {key: value_schema(hint, defs, declared) for key, hint in fields.items()}
+    properties = {key: value_schema(hint, defs) for key, hint in fields.items()}
     schema = {
         "type": "object",
         "properties": properties,
@@ -464,30 +459,17 @@ def object_schema(annotation, defs, declared):
     return reference
 
 
-def session_config_schema(module):
-    """The fields a package declares for `SessionConfig`, and the definitions they name.
+import session_config_types as _session_config_types
 
-    # Invariant
 
-    The declaration is the package's own global `SESSION_CONFIG`: a field name to the
-    type that types it. Nothing here states a field name of its own, so a skill that
-    declares none adds none -- no skill's field is spelled by the server.
-    """
-    declared = getattr(module, SESSION_CONFIG, None)
-    if not declared:
-        return None, {}
-    if not isinstance(declared, dict):
-        raise Refused(
-            f"{SESSION_CONFIG} is a mapping of field name to type, not "
-            f"{type(declared).__name__}"
-        )
-    defs = {}
-    properties = {}
-    for field, annotation in declared.items():
-        if not isinstance(field, str) or not field.strip():
-            raise Refused(f"{SESSION_CONFIG} names one field per key, not {field!r}")
-        properties[field] = value_schema(annotation, defs, declared)
-    return {"properties": properties, "additionalProperties": False}, defs
+def session_config_declarations(module):
+    """The `SessionConfig` fields a package declares, checked by Python annotations."""
+    return _session_config_types.session_config_declarations(module)
+
+
+def check_session_config(directory, stated):
+    """Check stated `session_config` fields against the package's Python `SESSION_CONFIG`."""
+    return _session_config_types.check_session_config(directory, stated, package)
 
 
 def subscriptions_schema(module):
@@ -632,7 +614,7 @@ def returns(entry, defs):
     annotation = hints_of(entry).get("return", inspect.signature(entry).return_annotation)
     if not typing.is_typeddict(annotation):
         return None
-    return value_schema(annotation, defs, {})
+    return value_schema(annotation, defs)
 
 
 def manifest(directory):
@@ -789,7 +771,7 @@ def parse(line):
 
     # Invariant
 
-    This is the whole of the wire: four keys and their values, so a caller never
+    This is the whole of the wire: five keys and their values, so a caller never
     spells a call as a command line and this file never reads one. `manifest` is the
     one that asks about a package instead of calling it, and it is alone with `skill`:
     a request that named both would leave which of the two answers undecided.
@@ -834,7 +816,17 @@ def parse(line):
         raise ValueError(
             'a manifest request names only a skill: {"skill": "<directory>", "manifest": true}'
         )
-    return directory, function, args, manifest
+    session_config = request.get("session_config")
+    if session_config is not None and not isinstance(session_config, dict):
+        raise ValueError('"session_config" is an object of field name to value')
+    if session_config is not None and (
+        function is not None or manifest or request.get("args") is not None
+    ):
+        raise ValueError(
+            'a session_config request names only skill and session_config: '
+            '{"skill": "<directory>", "session_config": {"<field>": <value>}}'
+        )
+    return directory, function, args, manifest, session_config
 
 
 def python_command(*words):
@@ -853,12 +845,19 @@ def main(argv, stream=None):
         )
         return 2
     try:
-        directory, function, args, asked = parse((stream or sys.stdin).readline())
+        directory, function, args, asked, session_config = parse(
+            (stream or sys.stdin).readline()
+        )
     except ValueError as refused:
         print(f"gongga_skill: {refused}", file=sys.stderr)
         return 2
     try:
-        answer = manifest(directory) if asked else run(directory, function, args)
+        if session_config is not None:
+            answer = check_session_config(directory, session_config)
+        elif asked:
+            answer = manifest(directory)
+        else:
+            answer = run(directory, function, args)
         text, code = render(answer)
     except (Refused, ValueError) as refused:
         # What the caller wrote does not fit the API: said in one line, not as a

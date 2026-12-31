@@ -18,6 +18,7 @@ only-include = [
   "gongga_skill.py",
   "gongga_cli.py",
   "gongga_types.py",
+  "session_config_types.py",
   "gongga_space.py",
   "schemas.py",
 ]

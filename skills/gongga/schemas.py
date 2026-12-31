@@ -30,8 +30,9 @@ SCHEMA = "schema.json"
 #: The one member every document has: a function name to its arguments' schema.
 FUNCTIONS = "functions"
 
-#: The fields the package declares for `SessionConfig`, and the object definitions
-#: those fields name. A package that declares none has neither member.
+#: The fields the package declares for `SessionConfig` (field name to Python type
+#: name) and the object definitions its function return shapes name. A package
+#: that declares none of a member has none of it.
 SESSION_CONFIG = "session_config"
 DEFS = "$defs"
 
@@ -136,13 +137,13 @@ def document(directory):
         function[HARNESS_CONTROL] = control.get(name, True)
         functions[name] = function
     document = {FUNCTIONS: functions}
-    # What the package adds to a session's own config: the server reads this member
-    # and spells no skill's field itself.
-    section, defs = gongga_skill.session_config_schema(module)
+    # What the package adds to a session's own config: field names and Python type
+    # names only; the server asks Python to check values against SESSION_CONFIG.
+    section = gongga_skill.session_config_declarations(module)
     if section is not None:
         document[SESSION_CONFIG] = section
-    if answer_defs or defs:
-        document[DEFS] = {**answer_defs, **defs}
+    if answer_defs:
+        document[DEFS] = answer_defs
     # The watches the package declares: the server arms these generically when a session
     # opts in, and spells no skill's behavior itself.
     watches = gongga_skill.subscriptions_schema(module)

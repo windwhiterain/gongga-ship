@@ -209,7 +209,12 @@
 # `sessions.active_at` and `outline_marks`, and `ls_outline` answers each node's
 # `marked`. A protocol-58 build dispatches neither command and has no such column or
 # table, so it must keep the last content that speaks 58.
-protocol = 59
+# 60: `schema.json`'s `session_config` is a field-name-to-type-name map instead of a
+# JSON Schema, and `gongga_skill.py` answers `session_config` requests by checking
+# values against each package's Python `SESSION_CONFIG` annotations. A protocol-59
+# server reads `session_config.properties`, finds none, and stops declaring
+# `subagent_config` / `reviewer_config` on `SessionConfig`; keep content 59 for it.
+protocol = 60
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

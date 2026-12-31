@@ -333,16 +333,17 @@ class SubagentConfig(typing.TypedDict, total=False):
     overrides of it, a role's entry replacing the top-level keys of `config` it states.
     `roles` is the closed object `SubagentRoles`: one of `advisor`, `worker`, `explorer`,
     each optional. `config` is a `SessionConfig`, which carries this field in turn: a
-    child may be given a `subagent_config` of its own, and the schema's `$ref` is what
-    keeps that one finite document.
+    child may be given a `subagent_config` of its own, and Python's `typing` recursion
+    through `get_type_hints` keeps that check finite.
     """
 
     config: gongga_types.SessionConfig
     roles: SubagentRoles
 
 
-#: What this skill adds to a session's `SessionConfig`. The server reads it through
-#: the `session_config` member of this package's generated `schema.json`.
+#: What this skill adds to a session's `SessionConfig`. The server checks values
+#: against these Python annotations (`gongga_skill.check_session_config`) and reads
+#: the declared field names from `schema.json`'s `session_config` member.
 SESSION_CONFIG = {"subagent_config": SubagentConfig}
 
 

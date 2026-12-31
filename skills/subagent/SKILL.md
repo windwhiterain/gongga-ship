@@ -97,7 +97,7 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 用户定好的配置写在那个会话**自己的 `SessionConfig`** 里：字段 `subagent_config`，形状是
 `SubagentConfig = {config, roles}`——`config` 是子会话要用的那份 `SessionConfig`，`roles` 是
 `advisor` / `worker` / `explorer` 三个可选角色，每个是一份要叠上去的 `SessionConfig`。server 知道
-`subagent_config` 这个名字，只因为这个包在 `schema.json` 里声明了它；记配置是操作者的活（sticky，
+`subagent_config` 这个名字，只因为这个包在 `__init__.py` 的 `SESSION_CONFIG` 里声明了它（值由服务端调用 Python 按 `SubagentConfig` 这个 Python 类型注解检查；里面 `model_config.model` 写 `{provider, model}` 对象）；记配置是操作者的活（sticky，
 只影响那么会话）：
 
 ```bash
@@ -107,7 +107,7 @@ gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config
 `roles` 是**封闭对象**：只有 `advisor`、`worker`、`explorer` 这三个可选键，每个的值是一份
 `SessionConfig`，写出的顶层键（`model_config`、`workspace`、`dream`、`subagent_config`）**覆盖**
 `config`，没写的留在 `config` 那份上；`model_config` 写出来就是那个角色的整张 `model_config`，
-里面没写的子项由服务端按新模型重新默认。第四个键会被 schema 直接拒。角色里的 `config` 自己也
+里面没写的子项由服务端按新模型重新默认。第四个键会被 Python 类型检查直接拒。角色里的 `config` 自己也
 可以再带 `subagent_config`（给孙子辈的）。
 
 给这种会话的用法提示不在这个包里，而是子 skill **`subagent/config`**：
