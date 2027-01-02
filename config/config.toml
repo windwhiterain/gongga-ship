@@ -517,8 +517,13 @@ exit_from_marker = true
 
 [channel.python]
 spawn = ["-u", "-i"]
-write = "{{input}}\n"
-until = ">>> "
+# The reply ends where the sentinel this server wrote ends it, never at the prompt:
+# an interactive interpreter prints `>>> ` when it starts, before it has read the
+# input a call writes, so a prompt for a marker would answer the first call with the
+# banner. The blank line closes a block the input left open, which is how the prompt
+# ends one; the sentinel is printed after it.
+write = "{{input}}\n\nprint(\"{{sentinel}}\")\n"
+until = "{{sentinel}}"
 alias = ["python3"]
 
 [channel.ptc]
@@ -529,8 +534,10 @@ exit_from_marker = true
 
 [channel.powershell]
 spawn = ["-NoLogo", "-NoProfile"]
-write = "{{input}}\n"
-until = "PS "
+# The same per-write sentinel as python's: `PS ` is printed when the shell starts,
+# before any input a call writes, so it is the shell being ready and not a reply.
+write = "{{input}}\nWrite-Output \"{{sentinel}}\"\n"
+until = "{{sentinel}}"
 alias = ["pwsh"]
 
 # `uv` is a raw program: `config::detect_uv` places it on this home's PATH.
@@ -566,12 +573,12 @@ sentence = '''Its words, one per element: the program's arguments, or the `gongg
 [[tool.exec.parameters]]
 name = "input"
 type = "optional[str]"
-sentence = '''Text written to the program's stdin. It may contain newlines: start `bash -s` (or `python -`) and put the script here instead of putting code in `args`. A `[channel.<name>]` row decides the framing.'''
+sentence = '''Text written to the program's stdin. It may contain newlines: start `bash -s` (or `python -`) and put the script here instead of putting code in `args`. A `[channel.<name>]` row decides the framing. A non-persistent channel is one write: its stdin ends after this one, so a program that reads its whole program from stdin runs and exits, and a later write to that channel is refused.'''
 
 [[tool.exec.parameters]]
 name = "persistent"
 type = "bool"
-sentence = '''Read only when this call starts a channel. `true` keeps the channel after command exit or a successful `until` match so later calls can write more `input`; without it either event ends the channel. Timeout, cancellation and an arriving message never end it. An existing channel keeps the value it was started with.'''
+sentence = '''Read only when this call starts a channel. `true` keeps the channel after command exit or a successful `until` match so later calls can write more `input`, and leaves its stdin open for them; without it either event ends the channel, and the call that writes its `input` ends its stdin there, so a second write is refused. Timeout, cancellation and an arriving message never end it. An existing channel keeps the value it was started with.'''
 
 [[tool.exec.parameters]]
 name = "detached"
