@@ -1,0 +1,85 @@
+{
+  "functions": {
+    "dispatch": {
+      "type": "object",
+      "properties": {
+        "chief": {
+          "description": "the chief's session path -- a name it owns, with no `/`."
+        },
+        "item": {
+          "description": "the work line's own name; it is the level between chief and worker."
+        },
+        "words": {
+          "description": "the user's own wording, put in the brief as it was given."
+        },
+        "acceptance": {
+          "description": "what being done means, stated for this task; may be empty."
+        },
+        "cwd": {
+          "description": "where the worker works, as SPEC's path; empty is the caller's own."
+        },
+        "tier": {
+          "description": "the model_pool tier the work calls for (flash, pro, sota); empty keeps the default model."
+        }
+      },
+      "description": "Start one worker under the chief for one item, send it the brief, answer its name.",
+      "required": [
+        "chief",
+        "item",
+        "words"
+      ],
+      "harness_control": true
+    },
+    "inbox": {
+      "type": "object",
+      "properties": {
+        "chief": {
+          "description": "the chief's name; only sessions under it are reported."
+        },
+        "since": {
+          "description": "the cursor the previous answer gave; omitted starts at the newest event."
+        }
+      },
+      "description": "Read the worker notices the chief has not read yet, and answer the new cursor.",
+      "required": [
+        "chief"
+      ],
+      "harness_control": false
+    },
+    "wait": {
+      "type": "object",
+      "properties": {
+        "chief": {
+          "description": "the chief's name; only sessions under it are reported."
+        },
+        "since": {
+          "description": "the cursor the previous answer gave; omitted starts at the newest event."
+        },
+        "time": {
+          "description": "how long to wait, in milliseconds; omitted waits until one arrives."
+        }
+      },
+      "description": "Wait for the next worker turn end under the chief, then answer what arrived.",
+      "required": [
+        "chief"
+      ],
+      "harness_control": false
+    },
+    "ls": {
+      "type": "object",
+      "properties": {
+        "chief": {
+          "description": "the chief's name."
+        },
+        "item": {
+          "description": "one item to list under it; omitted lists every item."
+        }
+      },
+      "description": "List the sessions under a chief, one row each, as `ls_session` states them.",
+      "required": [
+        "chief"
+      ],
+      "harness_control": false
+    }
+  }
+}
