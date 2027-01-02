@@ -1042,21 +1042,21 @@
       ],
       "harness_control": true
     },
-    "mark_session": {
+    "mark_path": {
       "type": "object",
       "properties": {
-        "session": {
+        "path": {
           "type": "string",
-          "x-type": "Session",
-          "description": "The session to pin or unpin. Omitted is the caller's own session."
+          "x-type": "SessionPath",
+          "description": "The path to pin or unpin; a session's name or a prefix of one. Omitted is the caller's own session's path."
         },
         "marked": {
           "type": "boolean",
           "x-type": "bool",
-          "description": "True pins the session, False unpins it. Omitted is true."
+          "description": "True pins the path, False unpins it. Omitted is true."
         }
       },
-      "description": "Pin or unpin one session: a marked session is drawn in the list's own bottom section and the archive sweep never moves it out of the live database.",
+      "description": "Pin or unpin one path. A marked path and every session under it are drawn in the list's own bottom section as a tree, and the archive sweep never moves a session the path covers out of the live database. The path need not name a session: a group nothing sits under yet is a path like any other.",
       "harness_control": true
     },
     "clone_session": {

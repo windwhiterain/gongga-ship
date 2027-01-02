@@ -77,7 +77,7 @@ use their manuals rather than guessing a second shape here:
 | subject | commands |
 |---|---|
 | a turn | `send_message`, `interrupt_session`, `cancel` |
-| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session`, `mark_session` |
+| sessions | `new_session`, `set_session`, `del_session`, `ls_session`, `clone_session`, `sync_session`, `mark_path` |
 | channels | `new_channel`, `new_channel_id`, `input_channel`, `ls_channel`, `rename_channel`, `del_channel` |
 | reading | `get_trajectory`, `ls_outline`, `set_outline_mark`, `events` |
 | subscriptions | `subscribe`, `ls_subscription`, `del_subscription`, `trigger_event` |
@@ -676,19 +676,22 @@ nodes, and the mark outlives a connection because the row it names is append-onl
 gongga-cli '{"name":"set_outline_mark","args":{"session":"mentor","index":42,"marked":true}}'
 ```
 
-### `mark_session` -- pin a session out of the archive
+### `mark_path` -- pin a path out of the archive
 
 | argument | spelling | required | meaning |
 |---|---|---|---|
-| `session` | named (`--session`), kind `session` | no | the session to pin; omitted is the caller's session |
+| `path` | named (`--path`), kind `session` | no | the path to pin; omitted is the caller's own session's path |
 | `marked` | named (`--marked`), kind `bool` | no | `true` pins, `false` unpins; omitted is `true` |
 
-A marked session is drawn in the session list's fixed bottom section and the archive
-sweep never moves it out of the live database into `archive.db`. The mark is a column
-of the session row, published in the session's `state` and in `ls_session`.
+A mark is a path and never a session's own column: marking `work` marks `work/main`
+and everything else under `work`, and the path need not name a session at all. The
+marked path and every session under it are drawn in the session list's fixed bottom
+section as a tree, and the archive sweep never moves a session a marked path covers
+out of the live database into `archive.db`. The marks are server state, shared by
+every client of the server and published in a greeting and in `ls_session`.
 
 ```bash
-gongga-cli '{"name":"mark_session","args":{"session":"work/main","marked":true}}'
+gongga-cli '{"name":"mark_path","args":{"path":"work","marked":true}}'
 ```
 
 ### `events` -- the server's event log as a cursor

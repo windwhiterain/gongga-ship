@@ -214,7 +214,12 @@
 # values against each package's Python `SESSION_CONFIG` annotations. A protocol-59
 # server reads `session_config.properties`, finds none, and stops declaring
 # `subagent_config` / `reviewer_config` on `SessionConfig`; keep content 59 for it.
-protocol = 60
+# 61: the gongga skill publishes `mark_path` in place of `mark_session` (a mark is a
+# path, holding every session under it), and `29-to-30.py` moves the pin onto
+# `path_marks` and drops `sessions.marked`. A protocol-60 build dispatches no
+# `mark_path` and reads `sessions.marked`, which the migration removes, so it must
+# keep the last content that speaks 60.
+protocol = 61
 
 # Which path in this repository is the home's config.
 config = "config/config.toml"

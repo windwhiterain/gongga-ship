@@ -738,17 +738,17 @@ def set_outline_mark(
     return _run("set_outline_mark", index=index, session=session, marked=marked)
 
 
-def mark_session(
-    session: typing.Optional[Session] = None,
+def mark_path(
+    path: typing.Optional[SessionPath] = None,
     marked: bool = True,
 ):
-    """Pin or unpin one session: a marked session is drawn in the list's own bottom section and the archive sweep never moves it out of the live database.
+    """Pin or unpin one path. A marked path and every session under it are drawn in the list's own bottom section as a tree, and the archive sweep never moves a session the path covers out of the live database. The path need not name a session: a group nothing sits under yet is a path like any other.
 
     Args:
-        session: The session to pin or unpin. Omitted is the caller's own session.
-        marked: True pins the session, False unpins it. Omitted is true.
+        path: The path to pin or unpin; a session's name or a prefix of one. Omitted is the caller's own session's path.
+        marked: True pins the path, False unpins it. Omitted is true.
     """
-    return _run("mark_session", session=session, marked=marked)
+    return _run("mark_path", path=path, marked=marked)
 
 
 def clone_session(
