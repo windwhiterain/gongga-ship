@@ -34,7 +34,7 @@ name = subagent.new_configured_subagent("impl", role="worker") # roles 缺失时
 和别的子会话一样：
 
 ```bash
-$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(<path>) 里的第一步。\n验收：mbx test 绿。不要动 docs/。"}}'
+$G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(<path>) 里的第一步。\n验收：cargo test 绿。不要动 docs/。"}}'
 $G '{"name":"get_trajectory","args":{"session":"'"$name"'","range":"-1:"}}'
 ```
 

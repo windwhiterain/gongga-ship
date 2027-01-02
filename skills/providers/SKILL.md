@@ -197,7 +197,7 @@ name = subagent.new_configured_subagent("quota-guard")   # -> <你的会话>/quo
 - 本会话没有 `subagent_config` 时省略 `role` 就会复制本会话配置（见 `@skill(subagent/config)`）。
 - brief 必须自足——它看不到你的 trajectory：**现象**（哪一刻、哪条 `server.log` / 哪条事件）、
   **你已经量到的证据**（时间戳、读数、复现命令与输出）、**要守的契约**（哪条 `# Invariant`、
-  哪份 `docs/notes`），以及**门**：worktree / feature 分支、`mbx build`、`mbx fmt --check`、
+  哪份 `docs/notes`），以及**门**：worktree / feature 分支、`cargo build`、`cargo fmt --check`、
   `comments-check`、`test-layout-check`、`git_check`，做完合回 main 并回报 commit sha
   （规矩在 @file(AGENTS.md) 与 @skill(whiting-dev)）。
 - `turn_end` 已经替你订好：它的回执会作为一条消息落回这里。那是通知不是证明——用

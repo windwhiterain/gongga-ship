@@ -740,7 +740,7 @@
         "clean": {
           "type": "boolean",
           "x-type": "bool",
-          "description": "stage: the successor runs `mbx clean` after the old server is gone, before it binds."
+          "description": "stage: the successor runs `cargo clean` after the old server is gone, before it binds."
         },
         "artifacts": {
           "type": "boolean",

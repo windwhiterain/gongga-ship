@@ -293,7 +293,7 @@ def test_handoff_moves_every_row_then_empties():
         sid = h.session("main")
         source = trajectory(
             ("text", {"role": "user", "text": "改服务端"}),
-            ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"mbx test\"}"}),
+            ("tool_call", {"call_id": "c1", "name": "bash", "arguments": "{\"command\":\"cargo test\"}"}),
             ("tool_result", {"call_id": "c1", "output": "407 passed", "attachments": []}),
             ("text", {"role": "assistant", "text": "绿了"}),
         )

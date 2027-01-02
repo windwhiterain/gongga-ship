@@ -1,7 +1,7 @@
 """The chief's hand inside the harness: dispatch one level down, and see the roster.
 
     worker = dispatch(chief="main", item="docs", words="<the user's own words>",
-                      acceptance="mbx fmt --check 绿")
+                      acceptance="cargo fmt --check 绿")
 
 # Invariant
 

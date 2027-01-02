@@ -195,7 +195,7 @@ $G '{"name":"events","args":{"kind":"subscription","session":"'"$GONGGA_SESSION"
 
 ```bash
 $G '{"name":"send_message","args":{"session":"'"$name"'","message":"实现 @file(<path>) 里的第一步。约定见 @skill(<name>)。
-验收：mbx test -p gongga-server 绿。不要动 docs/。"}}'
+验收：cargo test -p gongga-server 绿。不要动 docs/。"}}'
 ```
 
 brief 里有引号、反引号、多行，所以用 heredoc，不要单引号。`send_message` 在**回合被接收时

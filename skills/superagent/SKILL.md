@@ -32,7 +32,7 @@ worker = superagent.dispatch(
     chief="main",                 # 你自己的会话名
     item="docs",                  # 事项
     words="<用户的原话，原样贴>",
-    acceptance="mbx fmt --check 绿；docs/x.md 里没有 TODO",
+    acceptance="cargo fmt --check 绿；docs/x.md 里没有 TODO",
     cwd="C:/resource/gongga",     # worker 在哪干活；省略是当前目录
     tier="worker",                # 模型档：flash / pro / sota 由 model_pool 抽
 )

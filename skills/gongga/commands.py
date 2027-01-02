@@ -522,7 +522,7 @@ def evolve(
         stamp: The stage to swap, as `stage` reports it. Only the newest stage may take the home.
         parts: The parts to replace, as a list: server, client, ui. ui includes client. Omitted is server.
         owner: The Windows pid of the TUI that owns the client to replace; omitted is this server's own --parent.
-        clean: stage: the successor runs `mbx clean` after the old server is gone, before it binds.
+        clean: stage: the successor runs `cargo clean` after the old server is gone, before it binds.
         artifacts: clean: also delete the staged files of every stamp but the current one.
     """
     return _run(
