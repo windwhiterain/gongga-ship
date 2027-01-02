@@ -18,7 +18,7 @@ name = subagent.new_configured_subagent("impl", role="worker") # roles 缺失时
 ```
 
 - **不传 config**。一份 config 都不传：要起的就是用户替你定好的那份。
-- `name` 是名字的最后一段：`<本会话>/<name>`，撞了照旧加 `/2`、`/3`……取回来的名字是真正占到的那个。
+- `name` 和 `new_subagent` 的同一个：调用者下面的一段或几段 `/` 分隔的路径，`<本会话>/<name>`，撞了照旧在整条路径下面加 `/2`、`/3`……取回来的名字是真正占到的那个。
 - `role` 只能是 `advisor`、`worker`、`explorer` 之一。`roles` 存在时，它按**顶层键**叠在
   `config` 上（`model_config`、`workspace`、`dream`、`subagent_config`）——角色只写了
   `model_config` 的话，其余留在 `config` 那份上。不是这三个、或 `roles` 存在却没写那一条，会被
