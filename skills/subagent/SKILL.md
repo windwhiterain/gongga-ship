@@ -55,7 +55,8 @@ name = subagent.new_subagent(cfg, name="impl")          # -> main/impl
 缺键就是"用 model 的默认值"，这也是 `model_pool.pick_config` 用 `null` 表示默认的原因。
 
 **`new_subagent(config, name="worker")` 只做两件事**：建会话，然后订阅。名字是
-`<父会话>/<name>`，撞了就 `/2`、`/3`……；建会话走服务端的 `new_session`（`id` 加一整份
+`<父会话>/<name>`（`name` 自己可以是一段，也可以是用 `/` 分开的几段），撞了就 `/2`、`/3`……；
+建会话走服务端的 `new_session`（`id` 加一整份
 `config` JSON），撞名是**被拒绝**而不是"注进别人的会话"。订阅用 `^turn_end:<名字>$` 两端
 锚死，动作是发给你的一条 `send_message`（`persistant true`）。它自己读那一行、自己发
 `new_session`、自己订阅：不经过任何别的 skill，所以"子会话是什么"只有一处定义。
@@ -82,7 +83,13 @@ Python 客户端，`gongga.connect()` 自己读 home 的 key 和端口），一�
 ```
 <父会话>/<名字>          例：main/impl、main/scan
 <父会话>/<名字>/<n>      那个名字已被占：main/impl/2、main/impl/3
+<父会话>/<段>/<段>       `name` 自己是几段：main/scan/3、main/scan/3/2
 ```
+
+`name` 是**调用者下面的一段，或几段 `/` 分隔的路径**：空、只剩 `/`、或中间有空段
+（`a//b`）都拒绝——服务端的 `checked_path` 同样拒绝空段。给你的 worker 分层的调用方
+（`<chief>/<item>/<n>`）直接把那几段写进 `name`，它们就是会话树里的几层；撞名时补的 `/2`
+接在整条路径下面，不改你写的那几段。
 
 从 `main` 起的子 agent 叫 `main/impl`，它自己再起的叫 `main/impl/review`；跨父撞名不可能。
 名字就是它在会话列表树里的位置。**没有 `parent` 参数**：能自己指定父会话的调用方，就能把工作
@@ -119,8 +126,8 @@ gongga-cli '{"name":"set_session","args":{"id":"main","config":{"subagent_config
 就把那一条叠到 `config` 上，再走 `new_subagent(config, name)` 的同一套（挑名字、订阅 `turn_end`、回答名字）。
 不是这三个之一、或 `roles` 存在却没写那一个的，会被**拒绝**（拼错一个字就悄悄退回默认 config，是它不肯做的事）。
 **整个 `roles` 表缺失时不报错**：有 `config` 就用它；`config` 也缺失时，省略 `role` 复制本会话，
-显式 `advisor` 从 `sota` 抽，`worker` / `explorer` 从 `flash` 抽。`name` 是子会话名字的最后一段，
-撞了照旧加 `/2`。
+显式 `advisor` 从 `sota` 抽，`worker` / `explorer` 从 `flash` 抽。`name` 和 `new_subagent` 的同一个：
+调用者下面的一段或几段 `/` 分隔的路径，撞了照旧在整条路径下面加 `/2`。
 
 ```python
 name = subagent.new_configured_subagent()                      # 有配置：config 那份；没配置：本会话自己

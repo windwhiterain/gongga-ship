@@ -31,9 +31,11 @@ because the second is worthless when it is a step somebody has to remember:
 
 The name is a path, `<parent>/<name>`, with `/2`, `/3`, ... added when it is taken:
 two callers asking for `main/impl` get `main/impl` and `main/impl/2`, and neither
-gets the other's context. The parent is `GONGGA_SESSION`, which the server exports
-to every shell it starts. There is no `parent` argument: a session that could name
-its parent could plant work in somebody else's subtree.
+gets the other's context. `name` is itself one segment or a path of several
+(`item/3`), so a caller that tiers its work places each tier in the session tree.
+The parent is `GONGGA_SESSION`, which the server exports to every shell it starts.
+There is no `parent` argument: a session that could name its parent could plant work
+in somebody else's subtree.
 
 The name is the answer, one string, so `name = new_subagent(config)` is the whole
 interface -- the command line prints it, a caller keeps it. What a human wants to
@@ -374,14 +376,15 @@ def new_configured_subagent(name: str = "worker", role: typing.Optional[str] = N
     """Start a subagent with the config this session's `SessionConfig` states; answer its name.
 
     Args:
-        name: the segment the child's session name is built from.
+        name: one or more `/`-separated segments the child's session name is built from;
+            the whole of it is one path below the caller.
         role: advisor, worker or explorer; a missing roles table uses config, or the model
             pool when config is absent.
 
     # Invariant
 
-    No config argument: the caller names only the child's `name` segment and an
-    optional `role`. When `subagent_config.roles` exists, a role picks one of `advisor`,
+    No config argument: the caller names only the child's `name` and an optional `role`.
+    When `subagent_config.roles` exists, a role picks one of `advisor`,
     `worker`, `explorer` that it states, whose keys override `config`; a role that object
     does not state is refused. When the whole `roles` table is absent, `config` is the
     child config instead, with no error for the missing table.
@@ -424,22 +427,38 @@ def new_subagent(config: dict, name: str = "worker"):
     Args:
         config: SPEC's `SessionConfig` as one dict -- `self_config()` with this child's
             own settings set on it.
-        name: the segment the child's session name is built from.
+        name: one or more `/`-separated segments the child's session name is built from;
+            the whole of it is one path below the caller.
 
     `config` is SPEC's `SessionConfig` as one dict -- in practice `self_config()`
     with the keys this child should differ in set on it, which is how a child gets
-    a model its caller does not run. `name` is the segment the child's session name is
-    built from: the child is `<parent>/<name>`, with `/2` and onwards added while that
-    name is taken. The name answered is the one that was taken, not the one asked for.
+    a model its caller does not run. `name` is one segment or a path of several, and
+    the child is `<parent>/<name>`: the caller's levels are kept as written, and `/2`
+    and onwards are added as the last segment while that whole name is taken. The name
+    answered is the one that was taken, not the one asked for.
+
+    # Invariant
+
+    A name is a path of one or more segments, so a caller that tiers its work names the
+    tier it owns (`<item>/<n>`) and the session tree states it. The number appended to
+    a taken name is a segment of its own below the whole path, never a rewrite of a
+    level the caller chose. An empty segment is refused here rather than passed on: the
+    server's own `checked_path` refuses it too, and refusing it here quotes the
+    argument instead of a session name.
     """
     if not isinstance(config, dict):
         _die(
             f"a config is SPEC's SessionConfig, one dict, not {type(config).__name__}: "
             "start from self_config()"
         )
-    segment = (name or "").strip().strip("/")
-    if not segment or "/" in segment:
-        _die(f"a name is one segment, not {name!r}: the path is built from it")
+    asked = (name or "").strip().strip("/")
+    segments = [piece.strip() for piece in asked.split("/")] if asked else []
+    if not segments or any(not piece for piece in segments):
+        _die(
+            f"a name is one or more /-separated segments, not {name!r}: "
+            "the path is built from it"
+        )
+    named = "/".join(segments)
     parent = _caller()
     # Sent as the object it is: SPEC's `Cmd.args` is `dict[str, any]` end to end, so the
     # server reads `config` as the table it was given. Serialised here it would arrive as
@@ -452,7 +471,7 @@ def new_subagent(config: dict, name: str = "worker"):
     payload = config
 
     for attempt in range(ATTEMPTS):
-        child = f"{parent}/{segment}" if attempt == 0 else f"{parent}/{segment}/{attempt + 1}"
+        child = f"{parent}/{named}" if attempt == 0 else f"{parent}/{named}/{attempt + 1}"
         accepted, message, _data = _command(
             {"name": "new_session", "args": {"id": child, "config": payload}}
         )
@@ -477,7 +496,7 @@ def new_subagent(config: dict, name: str = "worker"):
             )
         print(f"new_subagent: {said}", file=sys.stderr)
         return child
-    _die(f"gave up after {ATTEMPTS} names under {parent}/{segment}: nothing was created")
+    _die(f"gave up after {ATTEMPTS} names under {parent}/{named}: nothing was created")
 
 
 # Per-function harness-control requirements; omitted functions default to true.
